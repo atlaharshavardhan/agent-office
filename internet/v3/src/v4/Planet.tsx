@@ -87,7 +87,7 @@ export const earthTexNight = (img: HTMLImageElement) => { const W = 4096, H = 20
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 export const rimBlue = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 3.0) * (1. - smoothstep(0.7, 1.0, d)); gl_FragColor = vec4(vec3(.25,.5,1.) * f * 0.8, f); }' });
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 3.4) * (1. - smoothstep(0.7, 1.0, d)); gl_FragColor = vec4(vec3(.25,.5,1.) * f * 0.3, f); }' });
 export const atmoMat = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1. - abs(dot(normalize(vN), normalize(vV))), 0., 1.), 2.6); gl_FragColor = vec4(vec3(.25, .6, 1.) * f * 0.9, f * 0.7); }' });
