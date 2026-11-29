@@ -328,7 +328,7 @@ export const LondonRoom: React.FC = () => {
           <g transform={`translate(${cx + 7} ${pcy + 10}) rotate(${th})`}><rect x={-PW2 / 2} y={-PH2 / 2} width={PW2} height={PH2} rx={20} fill="#000" opacity={0.45} filter="url(#blur3)" /></g>
         </svg>
         <div style={{ position: 'absolute', left: cx - PW2 / 2 + buzz, top: pcy - PH2 / 2, width: PW2, height: PH2, transform: `rotate(${th}deg)`, transformOrigin: '50% 50%' }}>
-          <IPhone v18="silver" left={0} top={0} o={1} name="" avatar="#000" k={PK}><Lock banner={banner} lit={lit} press={press} /></IPhone>
+          <IPhone v18="silver" left={0} top={0} o={1} name="" avatar="#000" k={PK} time="3:42"><Lock banner={banner} lit={lit} press={press} /></IPhone>
         </div>
       </div>
       {/* things that stand up: shadow first, then the object, each with its base on the desk */}
@@ -406,7 +406,7 @@ export const Notif: React.FC<{ who?: string; ms?: number }> = ({ who = 'Arjun', 
     <AbsoluteFill style={{ background: 'linear-gradient(180deg,#2a1a20 0%,#7a3f3a 50%,#2a1a20 100%)' }}>
       <Bokeh n={12} seed={31} cols={['#ffb454', '#ff7a59', '#ffd89a', '#2bb5a3']} y0={100} y1={1600} />
       <div style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, transform: `scale(${zoom})`, transformOrigin: '540px 900px' }}>
-        <IPhone v18 left={186} top={250} o={1} name="" avatar="#000" k={3.0}><Lock banner={banner} lit={1} who={who} /></IPhone>
+        <IPhone v18 left={186} top={250} o={1} name="" avatar="#000" k={3.0} time="3:42"><Lock banner={banner} lit={1} who={who} /></IPhone>
         <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}>
           {[0, 1, 2].map((i) => { const p = prog(f, 0.3 + i * 0.12, 0.9 + i * 0.12); return p > 0 && p < 1 ? <rect key={i} x={186 - 20 * p} y={250 - 20 * p} width={708 + 40 * p} height={1452 + 40 * p} rx={130} fill="none" stroke="#ffd89a" strokeWidth={5 * (1 - p)} opacity={0.5 * (1 - p)} /> : null; })}
         </svg>

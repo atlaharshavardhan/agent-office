@@ -94,7 +94,6 @@ export const SeaCable: React.FC = () => {
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
         <Tag t={t} at={along(o.poly * 0.55, 0.74, 0)} text="PLASTIC" sub="keeps the sea water out" a={6.0} b={9.6} dx={-40} dy={-230} col="#9fa8ff" />
-        <Tag t={t} at={along(8.0, 0.15, 0)} text="GLASS FIBRES" sub="each as thin as a human hair" a={11.6} b={15.0} dx={-250} dy={-190} col="#ffb454" />
       </svg></AbsoluteFill>
       
     </AbsoluteFill>

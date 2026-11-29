@@ -144,7 +144,7 @@ export const GlobeCut: React.FC<{ real?: boolean; sat?: boolean }> = ({ real = f
     <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}><defs><radialGradient id="gc2"><stop offset="0" stopColor="#ffffff" stopOpacity={0.95} /><stop offset="0.35" stopColor="#ffe27a" stopOpacity={0.8} /><stop offset="1" stopColor="#ffd23a" stopOpacity={0} /></radialGradient><radialGradient id="gcr"><stop offset="0" stopColor="#8a1c34" stopOpacity={0.95} /><stop offset="1" stopColor="#8a1c34" stopOpacity={0} /></radialGradient></defs>
       {cfront && t >= TC - 0.7 && <g transform={`translate(${cx} ${cy})`}>
         {/* the anchor: a solid steel anchor on its chain, dropping from above, swinging a little, then resting on the cable */}
-        <g transform={`translate(0 ${-(1 - drop) * 560}) rotate(${Math.sin(t * 3.2) * 7 * (1 - cut)}) scale(0.92)`} opacity={sm2(drop * 3)} style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.7))' }}>
+        <g transform={`translate(0 ${-58 - (1 - drop) * 560}) rotate(${Math.sin(t * 3.2) * 7 * (1 - cut)}) scale(0.92)`} opacity={sm2(drop * 3)} style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.7))' }}>
           <defs><linearGradient id="anG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="0.5" stopColor="#aab8d8" /><stop offset="1" stopColor="#5f6e94" /></linearGradient></defs>
           {Array.from({ length: 9 }).map((_, q) => <ellipse key={q} cx={0} cy={-104 - q * 26} rx={q % 2 ? 5 : 9} ry={13} fill="none" stroke="#9fb0d6" strokeWidth={5} opacity={0.9} />)}
           <circle cy={-78} r={13} fill="none" stroke="url(#anG)" strokeWidth={8} />
@@ -157,8 +157,8 @@ export const GlobeCut: React.FC<{ real?: boolean; sat?: boolean }> = ({ real = f
           <circle r={12 + 4 * Math.sin(t * 9)} fill="#ff4a56" opacity={0.85} /><circle r={5} fill="#fff" /></g></g>}
 </svg>
     {(() => { const [mx, my, mf] = project(tt, ll(routeAt(MAIN, d1) as unknown as LL, R * 1.012)); const mo = easeOut(clamp01((t - 0.7) / 0.4)) * (1 - easeOut(clamp01((t - TC) / 0.25))), ao = easeOut(clamp01((t - 5.0) / 0.4));
-      const one = (px: number, py: number, o: number, k: string) => { if (o <= 0.01) return null; const cx2 = Math.max(150, Math.min(930, px + 60)), cy2 = Math.max(470, Math.min(1560, py + 300));
-        return <g key={k} opacity={o}><line x1={px} y1={py} x2={cx2} y2={cy2 - 100} stroke="#ffc94a" strokeWidth={3} />
+      const one = (px: number, py: number, o: number, k: string) => { if (o <= 0.01) return null; const hang = Math.min(300, 1235 - py), side = hang < 170, CX = Math.max(150, Math.min(930, side ? px + (px > 540 ? -250 : 250) : px + 60)), CY = side ? Math.max(470, Math.min(1235, py - 40)) : py + hang; const cx2 = CX, cy2 = CY;
+        return <g key={k} opacity={o}><line x1={px} y1={py} x2={side ? cx2 + (cx2 > px ? -100 : 100) : cx2} y2={side ? cy2 : cy2 - 100} stroke="#ffc94a" strokeWidth={3} />
           <g transform={`translate(${cx2} ${cy2})`} style={{ filter: 'drop-shadow(0 8px 16px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(255,201,74,.55))' }}><rect x={-100} y={-100} width={200} height={200} rx={20} fill="#0b1230" stroke="#ffc94a" strokeWidth={5} /><svg x={-92} y={-92} width={184} height={184} viewBox="0 0 190 190"><clipPath id="phc"><rect x={0} y={0} width={190} height={190} rx={12} /></clipPath><g clipPath="url(#phc)"><DogBetter /></g></svg></g></g>; };
       return <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}>{mf && one(mx, my, mo, 'm')}{afront && one(ax, ay, ao, 'a')}</svg>; })()}
     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#04061a 45%, rgba(4,6,26,0))', opacity: op }} />
