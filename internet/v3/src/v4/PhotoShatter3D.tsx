@@ -4,14 +4,14 @@ import { ThreeCanvas } from '@remotion/three';
 import { useThree, useLoader } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import { DOG_N } from './dog-tiles';
 
 /* Part 2 v6c: the sharp photo lies as a tile picture, bursts from the middle, the pieces FLY (no landing), gather into a 3D cloud ring
    facing the camera, and the next shot (PktStoryV) takes one packet out of that ring and opens it as the card. The camera starts above the photo,
    moves slowly down and round with the pieces, then settles in front of the ring. 9:16. */
 export const SHATTER_FRAMES = 120;
 const warp = (T: number) => (T < 0.8 ? T : T < 2.6 ? 0.8 + (T - 0.8) * 0.75 : T < 3.1 ? 2.15 + (T - 2.6) * 1.3 : T < 3.6 ? 2.8 + (T - 3.1) * 0.3 : 2.95 + (T - 3.6) * 0.5);   // slower through the break, then 0.5 s of real slow motion on the floating pieces, then the zoom
-const N = DOG_N, COUNT = N * N, SZ = 4.5, S = SZ / N, G = 2.4, RY = 4.3;
+const N = 44, NZ = 55, COUNT = N * NZ, SZ = 4.5, S = SZ / N;   // 44 x 55 tiles: the tall 4:5 photo
+const G = 2.4, RY = 4.3;
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const AMBER = ['#ffd27a', '#f2a93a', '#d9921f', '#ffe3a0'].map((c) => new THREE.Color(c));
@@ -38,18 +38,18 @@ const Cam: React.FC<{ t: number; T: number }> = ({ t, T }) => { const { camera }
 
 const Tiles: React.FC<{ t: number }> = ({ t }) => {
   const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]);
-  const photo = useLoader(THREE.TextureLoader, staticFile('dog-photo.png')); useMemo(() => { photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 8; photo.minFilter = THREE.LinearMipmapLinearFilter; photo.generateMipmaps = true; photo.needsUpdate = true; }, [photo]);
-  const uvOff = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { a[i * 2] = (i % N) / N; a[i * 2 + 1] = 1 - (Math.floor(i / N) + 1) / N; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
+  const photo = useLoader(THREE.TextureLoader, staticFile('dog-photo-tall.png')); useMemo(() => { photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 8; photo.minFilter = THREE.LinearMipmapLinearFilter; photo.generateMipmaps = true; photo.needsUpdate = true; }, [photo]);
+  const uvOff = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { a[i * 2] = (i % N) / N; a[i * 2 + 1] = 1 - (Math.floor(i / N) + 1) / NZ; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
   const card = useMemo(() => cardTex(), []), aMix = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1), []), aCell = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { const v = i === 968 ? 0 : 1 + ((i * 5 + 3) % 7); a[i * 2] = v % 4; a[i * 2 + 1] = 1 - Math.floor(v / 4); } return new THREE.InstancedBufferAttribute(a, 2); }, []);
   const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ map: photo, roughness: 0.45, metalness: 0.1 }); m.onBeforeCompile = (sh) => { sh.uniforms.cardTex = { value: card };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; attribute vec2 aCell; varying float vMix; varying vec2 vCard;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vCard = ((vec2(1.0) - uv) + aCell) * vec2(0.25, 0.5);\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * (1.0 / ' + N.toFixed(1) + ') + uvOff;\n#endif');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; attribute vec2 aCell; varying float vMix; varying vec2 vCard;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vCard = ((vec2(1.0) - uv) + aCell) * vec2(0.25, 0.5);\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * vec2(1.0 / ' + N.toFixed(1) + ', 1.0 / ' + NZ.toFixed(1) + ') + uvOff;\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cardTex; varying float vMix; varying vec2 vCard;').replace('#include <map_fragment>', 'vec4 ph = texture2D(map, vMapUv); vec4 cd = texture2D(cardTex, vCard); diffuseColor *= mix(ph, cd, vMix);'); }; return m; }, [photo, card]);
   const tex = useMemo(() => NUMS.map((n) => numTex(n)), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n * 3 % COUNT, q])), []);
   const rnd = useMemo(() => { let a = 987654321; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R(), R()]); }, []);
   useLayoutEffect(() => {
     const m = ref.current!, o = new THREE.Object3D(), col = new THREE.Color(), u2 = sm((t - 1.9) / 0.9);
     for (let i = 0; i < COUNT; i++) {
-      const ix = i % N, iy = Math.floor(i / N), x0 = (ix - (N - 1) / 2) * S, z0 = (iy - (N - 1) / 2) * S, [h1, h2, h3, h4, h5, h6] = rnd[i];
+      const ix = i % N, iy = Math.floor(i / N), x0 = (ix - (N - 1) / 2) * S, z0 = (iy - (NZ - 1) / 2) * S, [h1, h2, h3, h4, h5, h6] = rnd[i];
       const r = Math.hypot(x0, z0) / (SZ * 0.55), t0 = 0.9 + r * 0.6 + h1 * 0.2, tau = Math.max(0, t - t0);
       const vy = 2.2 + h2 * 3.2 * (1.15 - Math.min(1, r)), ang = Math.atan2(z0, x0) + (h3 - 0.5) * 1.0, vh = 0.6 + h4 * 1.6;
       let px = x0 + Math.cos(ang) * vh * tau, pz = z0 + Math.sin(ang) * vh * tau, py = Math.max(0.03, 0.03 + vy * tau - 0.5 * G * tau * tau);     // flying, no landing

@@ -75,6 +75,7 @@ export const Root: React.FC = () => (
     <Composition id="Flight" component={() => <Horiz><Flight /></Horiz>} durationInFrames={FLIGHT_FRAMES} fps={30} width={1920} height={1080} />
     <Composition id="LondonV4" component={() => <Horiz><LondonV4 /></Horiz>} durationInFrames={LONDON_FRAMES} fps={30} width={1920} height={1080} />
     <Composition id="SeabedV" component={() => <Vert><Seabed /></Vert>} durationInFrames={SEABED_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="DogPhotoTallV" component={() => <svg width={1080} height={1350} viewBox="0 -24 190 237.5"><DogBetter tall /></svg>} durationInFrames={1} fps={30} width={1080} height={1350} />
     <Composition id="DogPhotoV" component={() => <svg width={1080} height={1080} viewBox="0 0 190 190"><DogBetter /></svg>} durationInFrames={1} fps={30} width={1080} height={1080} />
     <Composition id="PhotoShatterV" component={PhotoShatter3D} durationInFrames={SHATTER_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelRefV" component={() => <Vert><HookGlobeTravel refLook /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />

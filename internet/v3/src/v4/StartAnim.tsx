@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { hash } from '../lib/anim';
 import { FONT } from '../lib/palette';
 import { DogPhoto } from './Story';
+import { DogBetter, TALL_VB } from './DogBetter';
 import { City, Ph } from './PacketsHyd';
 import { Bg, Ms, Block, Bits, Grid, Lock, DogBits } from './Encrypt';
 /* Part 2 video, steps 1 to 6: tap send, zoom into the photo, it breaks into blocks, ones and zeros, the dog in ones and zeros, the lock, the magnifier. 9:16, 30 fps. */
@@ -14,7 +15,7 @@ export const S1Phone: React.FC = () => { const t = useCurrentFrame() / 30 * SP, 
   return (<AbsoluteFill><Bg /><div style={{ position: 'absolute', inset: 0, opacity: 1 - sm((t - 2.0) / 2.0) }}><SVG><City /></SVG></div>
     <Ph k={k} left={540 - 133 * k} top={cy - 246 * k} press={press} />
     <div style={{ position: 'absolute', inset: 0, opacity: fade }}><Bg /></div>
-    <SVG><svg x={92} y={432} width={896} height={896} viewBox="0 0 190 190" opacity={fade}><DogPhoto /></svg></SVG><Ms v="000" /></AbsoluteFill>); };
+    <SVG><svg x={92} y={320} width={896} height={1120} viewBox={TALL_VB} opacity={fade}><DogBetter tall /></svg></SVG><Ms v="000" /></AbsoluteFill>); };
 const N = 14, PITCH = 64;
 export const blockAt = (i: number, j: number, u: number, t = 0) => { const k = i * N + j, dx = j - 6.5, dy = i - 6.5, d = Math.hypot(dx, dy) + 0.4; const x1 = 540 + dx * 64 * (1 + 0.012 * d) + (hash(k) - 0.5) * 26, y1 = 880 + dy * 64 * (1 + 0.012 * d) + (hash(k + 3) - 0.5) * 26, r1 = (hash(k + 7) - 0.5) * 60 * Math.min(1, d / 3);
   return { x: lp(540 + dx * PITCH, x1, u) + (Math.sin(t * 2.3 + k * 1.7) * 22) * u, y: lp(880 + dy * PITCH, y1, u) + (Math.cos(t * 2.0 + k * 1.3) * 22) * u, rot: lp(0, r1, u) + Math.sin(t * 1.9 + k) * 22 * u, s: lp(PITCH, 52, u) }; };
@@ -33,10 +34,10 @@ export const S4Dog: React.FC = () => { const t = useCurrentFrame() / 30 * SP, u 
     <g opacity={1 - u}>{Array.from({ length: N * N }).map((_, k) => { const i = Math.floor(k / N), j = k % N, b = blockAt(i, j, 1, tb); return <Block key={k} x={540 + (b.x - 540) * (1 + 0.25 * u)} y={880 + (b.y - 880) * (1 + 0.25 * u)} s={b.s * (1 - 0.4 * u)} rot={b.rot} i={i} j={j} n={N} />; })}</g>
     <DogBits reveal={sm((t - 0.3) / 1.3)} tick={Math.floor(t * 30)} o={sm((t - 0.1) / 0.5)} /></SVG><Ms v="001" /></AbsoluteFill>); };
 export const S5_FRAMES = 59;
-export const S5Lock: React.FC = () => { const t = useCurrentFrame() / 30 * SP, pop = t < 0.5 ? 0 : t < 0.8 ? lp(0, 1.18, (t - 0.5) / 0.3) : lp(1.18, 1, Math.min(1, (t - 0.8) / 0.3)), ring = t < 0.8 ? 0 : lp(0, 800, sm((t - 0.8) / 1.7));
+export const S5Lock: React.FC = () => { const t = useCurrentFrame() / 30 * SP, pop = t < 0.5 ? 0 : t < 0.8 ? lp(0, 1.18, (t - 0.5) / 0.3) : lp(1.18, 1, Math.min(1, (t - 0.8) / 0.3)), ring = t < 0.8 ? 0 : lp(0, 900, sm((t - 0.8) / 1.7));
   /* the lock snaps shut on the dog made of ones and zeros; from the lock a ring spreads and everything it passes turns into scrambled symbols (that IS the encryption) */
-  return (<AbsoluteFill><Bg /><SVG><g opacity={0.5 * sm((t - 1.2) / 1.0)} transform="translate(0 150)"><Grid scramble seed={4} /></g><DogBits ring={ring} tick={Math.floor(t * 30)} o={1} />
-    {pop > 0 && <g opacity={sm((t - 0.5) / 0.2)}><Lock x={540} y={900} k={2.6 * pop} />{t > 0.8 && ring < 790 && <circle cx={540} cy={940} r={ring} fill="none" stroke="#7fd4ff" strokeWidth={7} opacity={Math.max(0, 1 - ring / 800)} />}</g>}</SVG><Ms v="001" /></AbsoluteFill>); };
+  return (<AbsoluteFill><Bg /><SVG><g opacity={0.5 * sm((t - 1.2) / 1.0)} transform="translate(0 150)"><Grid scramble seed={4} /></g><DogBits tall ring={ring} tick={Math.floor(t * 30)} o={1} />
+    {pop > 0 && <g opacity={sm((t - 0.5) / 0.2)}><Lock x={540} y={900} k={2.6 * pop} />{t > 0.8 && ring < 890 && <circle cx={540} cy={940} r={ring} fill="none" stroke="#7fd4ff" strokeWidth={7} opacity={Math.max(0, 1 - ring / 900)} />}</g>}</SVG><Ms v="001" /></AbsoluteFill>); };
 export const S6_FRAMES = 72;
 export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, ex = eo((t - 0.2) / 1.2), lx = lp(-260, 600, ex) + Math.sin(t * 1.4) * 8, ly = 840 + Math.sin(t * 1.1) * 8, seed = 4 + Math.floor(t * 2) * 5, txt = sm((t - 2.0) / 0.6);
   return (<AbsoluteFill><Bg /><SVG>
@@ -72,5 +73,5 @@ export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, e
 export const S2B_FRAMES = 59;
 export const S2Bits: React.FC = () => { const t = useCurrentFrame() / 30 * SP, k = lp(0.8615, 1, eo((t - 0.2) / 1.4)), ph = 1 - sm((t - 0.35) / 1.0);
   return (<AbsoluteFill><Bg /><SVG>
-    <g transform={`translate(540 880) scale(${k}) translate(-540 -940)`}><DogBits reveal={sm((t - 0.3) / 1.3)} tick={Math.floor(t * 30)} o={sm((t - 0.2) / 0.5)} /></g>
-    <svg x={92} y={432} width={896} height={896} viewBox="0 0 190 190" opacity={ph}><DogPhoto /></svg></SVG><Ms v="001" /></AbsoluteFill>); };
+    <g transform={`translate(540 880) scale(${k}) translate(-540 -940)`}><DogBits tall reveal={sm((t - 0.3) / 1.3)} tick={Math.floor(t * 30)} o={sm((t - 0.2) / 0.5)} /></g>
+    <svg x={92} y={320} width={896} height={1120} viewBox={TALL_VB} opacity={ph}><DogBetter tall /></svg></SVG><Ms v="001" /></AbsoluteFill>); };

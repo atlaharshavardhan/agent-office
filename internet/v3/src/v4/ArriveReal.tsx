@@ -12,8 +12,8 @@ import { CatPhoto } from './CatPhoto';
 /* Part 2 arrival, REAL 3D (Harsh: the flat board did not look real): numbered gold packets fall in the wrong order, tumble, land with a bounce in a numbered grid; three stay missing (big red numbers float above their slots, the camera comes close); they arrive; the packets turn into the whole photo. 9:16. */
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, lp = (a: number, b: number, u: number) => a + (b - a) * u;
 export const REAL_FRAMES = 420;
-const COLS = 36, ROWS = 56, NT = COLS * ROWS, SW = 1.12, SH = 0.72, BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
-const LOST = [30 * COLS + 17, 33 * COLS + 18, 36 * COLS + 19];
+const COLS = 36, ROWS = 70, NT = COLS * ROWS, SW = 1.12, SH = 0.72, BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
+const LOST = [37 * COLS + 17, 40 * COLS + 18, 43 * COLS + 19];
 const rank = Array.from({ length: NT }).map((_, i) => i).sort((a, b) => hash(a + 900) - hash(b + 900)), rk = new Array(NT); rank.forEach((n, r) => { rk[n] = r; });
 const SX = (n: number) => ((n % COLS) + 0.5) * SW - BW / 2, SZ = (n: number) => (Math.floor(n / COLS) + 0.5) * SH - BH / 2;
 const TA = (n: number) => (LOST.indexOf(n) >= 0 ? TL + LOST.indexOf(n) * 0.25 : 0.4 + (rk[n] / NT) * 4.6);
@@ -37,7 +37,7 @@ const redTex = (txt: string) => { const c = cv(512, 200), g = c.getContext('2d')
 const slotTex = () => { const c = cv(224, 144), g = c.getContext('2d')!; g.fillStyle = 'rgba(255,60,80,.16)'; g.beginPath(); g.roundRect(8, 8, 208, 128, 14); g.fill(); g.setLineDash([22, 14]); g.strokeStyle = '#ff5a68'; g.lineWidth = 9; g.beginPath(); g.roundRect(8, 8, 208, 128, 14); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const K = [
   { t: 0, p: [-14, 17, 25], l: [0, 0, -2], f: 46 }, { t: 2.6, p: [-6, 8, 19], l: [-1, 0, 2], f: 44 }, { t: 4.7, p: [2, 7, 19], l: [0.4, 0, 4], f: 42 },
-  { t: 6.2, p: [0.6, 8.6, 17.5], l: [0.56, 0.2, 3.9], f: 42 }, { t: 7.7, p: [0.6, 9, 18], l: [0.56, 0.2, 3.9], f: 42 }, { t: 9.3, p: [0, 112, 0.4], l: [0, 0, 0], f: 36 },
+  { t: 6.2, p: [0.6, 8.6, 17.5], l: [0.56, 0.2, 3.9], f: 42 }, { t: 7.7, p: [0.6, 9, 18], l: [0.56, 0.2, 3.9], f: 42 }, { t: 9.3, p: [0, 112, 5.0], l: [0, 0, 4.6], f: 36 },
 ];
 const camAt = (t: number) => { let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++; const a = K[i], b = K[i + 1], u = sm((t - a.t) / (b.t - a.t)); return { p: a.p.map((v, j) => lp(v, b.p[j], u)) as number[], l: a.l.map((v, j) => lp(v, b.l[j], u)) as number[], f: lp(a.f, b.f, u) }; };
 const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree(); useLayoutEffect(() => { const c = camAt(t), cam = camera as THREE.PerspectiveCamera; cam.position.set(c.p[0], c.p[1], c.p[2]); cam.fov = c.f; cam.near = 0.05; cam.far = 400; cam.lookAt(c.l[0], c.l[1], c.l[2]); cam.updateProjectionMatrix(); }, [t, camera]); return null; };
@@ -81,9 +81,9 @@ export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[
 };
 const lerp3 = (a: number, b: number, u: number) => a + (b - a) * u;
 export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' }> = ({ pal = 'card', cat = 'dog' }) => {
-  const Photo: React.FC = () => { const tt = useCurrentFrame() / 30, bv = Math.max(0, 1 - Math.abs((tt - 12.15) / 0.12))   /* ONE blink only (Harsh) */; return (cat === 'dog' ? <DogBetter blink={Math.min(1, bv * 1.4)} /> : <CatPhoto gold={cat === 'gold'} />); }; const f = useCurrentFrame(), t = f / 30, ms = Math.round(lp(62, 65, sm((t - 0.3) / 9.6)));
+  const Photo: React.FC<{ tallP?: boolean }> = ({ tallP }) => { const tt = useCurrentFrame() / 30, bv = Math.max(0, 1 - Math.abs((tt - 12.15) / 0.12))   /* ONE blink only (Harsh) */; return (cat === 'dog' ? <DogBetter blink={Math.min(1, bv * 1.4)} tall={!!tallP} /> : <CatPhoto gold={cat === 'gold'} />); }; const f = useCurrentFrame(), t = f / 30, ms = Math.round(lp(62, 65, sm((t - 0.3) / 9.6)));
   let landed = 0; const got: boolean[] = []; for (let n = 0; n < NT; n++) { const g = t >= TA(n) + FALL; got.push(g); if (g) landed++; }
-  const count = Math.round((2000 * landed) / NT), pct = landed >= NT ? 100 : Math.min(99, Math.floor((100 * landed) / NT)), TWd = 230 / COLS, THd = 230 / ROWS, hot = t < TL + 0.7 && landed >= NT - LOST.length;
+  const count = NT - landed <= LOST.length ? 2000 - (NT - landed) : Math.min(1996, Math.round((2000 * landed) / NT)), pct = landed >= NT ? 100 : Math.min(99, Math.floor((100 * landed) / NT)), TWd = 230 / COLS, THd = 230 / ROWS, hot = t < TL + 0.7 && landed >= NT - LOST.length;
   const cap = (txt: string, o: number) => <div style={{ position: 'absolute', left: 0, right: 0, top: 1700, display: 'flex', justifyContent: 'center', opacity: o }}><div style={{ padding: '16px 36px', borderRadius: 40, background: '#2a1630', border: '3px solid #ffb454', font: `800 46px/1 ${FONT.ui}`, color: '#fff1dc', textAlign: 'center' }}>{txt}</div></div>;
   return (<AbsoluteFill style={{ background: '#03051a' }}>
     <ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 44, near: 0.05, far: 400 }}>
@@ -96,10 +96,10 @@ export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' 
       <rect x={56} y={116} width={238} height={290} rx={16} fill="#0b1230" stroke="#4a63c8" strokeWidth={3} /><svg x={60} y={120} width={230} height={230} viewBox="0 0 190 190"><Photo /></svg>
       {got.map((g, n) => g ? null : <rect key={n} x={60 + (n % COLS) * TWd} y={120 + Math.floor(n / COLS) * THd} width={TWd + 0.4} height={THd + 0.4} fill="#070b22" />)}
       <text x={175} y={392} textAnchor="middle" fill={pct >= 100 ? '#7dffb0' : '#ffd38a'} style={{ font: `900 40px ${FONT.ui}` }}>PHOTO {pct}%</text></svg></div>
-    <div style={{ position: 'absolute', left: 0, top: 414, width: 1080, height: 1080, opacity: sm((t - 9.4) / 0.8), overflow: 'hidden', borderRadius: 6 }}><svg width={1080} height={1080} viewBox="0 0 190 190"><Photo /></svg>
-      {(() => { const g = sm((t - 9.3) / 0.4) * (1 - sm((t - 10.5) / 0.8)); return g > 0.01 ? <svg width={1080} height={1080} style={{ position: 'absolute', left: 0, top: 0, opacity: g, filter: 'drop-shadow(0 0 5px #ffb347)' }}>
-        {Array.from({ length: COLS + 1 }).map((_, k) => <line key={'v' + k} x1={(k * 1080) / COLS} y1={0} x2={(k * 1080) / COLS} y2={1080} stroke="#ffd68a" strokeWidth={2.6} />)}
-        {Array.from({ length: ROWS + 1 }).map((_, k) => <line key={'h' + k} x1={0} y1={(k * 1080) / ROWS} x2={1080} y2={(k * 1080) / ROWS} stroke="#ffd68a" strokeWidth={2.2} />)}</svg> : null; })()}
+    <div style={{ position: 'absolute', left: 0, top: 164, width: 1080, height: 1350, opacity: sm((t - 9.4) / 0.8), overflow: 'hidden', borderRadius: 6 }}><svg width={1080} height={1350} viewBox="0 -24 190 237.5"><Photo tallP /></svg>
+      {(() => { const g = sm((t - 9.3) / 0.4) * (1 - sm((t - 10.5) / 0.8)); return g > 0.01 ? <svg width={1080} height={1350} style={{ position: 'absolute', left: 0, top: 0, opacity: g, filter: 'drop-shadow(0 0 5px #ffb347)' }}>
+        {Array.from({ length: COLS + 1 }).map((_, k) => <line key={'v' + k} x1={(k * 1080) / COLS} y1={0} x2={(k * 1080) / COLS} y2={1350} stroke="#ffd68a" strokeWidth={2.6} />)}
+        {Array.from({ length: ROWS + 1 }).map((_, k) => <line key={'h' + k} x1={0} y1={(k * 1350) / ROWS} x2={1080} y2={(k * 1350) / ROWS} stroke="#ffd68a" strokeWidth={2.2} />)}</svg> : null; })()}
     </div>
     <div style={{ position: 'absolute', left: 50, right: 50, top: 1560, textAlign: 'center', opacity: sm((t - 9.9) / 0.6), transform: `translateY(${(1 - sm((t - 9.9) / 0.6)) * 30}px)`, font: `900 80px/1.1 ${FONT.ui}`, color: '#fff', textShadow: '0 8px 24px rgba(0,0,0,.7)' }}>All of this can happen in the <span style={{ color: '#7fd4ff' }}>blink</span> of an eye.</div>
     <div style={{ position: 'absolute', left: 48, top: 330, opacity: 1 - sm((t - 9.4) / 0.4), padding: '16px 30px 16px 40px', borderRadius: 26, background: 'linear-gradient(#24357e, #0a1030)', border: `3.5px solid ${hot ? '#ff5a68' : t >= TL + 0.7 ? '#7dffb0' : '#ffc94a'}`, boxShadow: '0 10px 18px rgba(0,0,0,.6), inset 0 20px 20px rgba(255,255,255,.12)' }}><div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 9, borderRadius: 5, background: hot ? '#ff5a68' : t >= TL + 0.7 ? '#7dffb0' : '#ffc94a' }} />

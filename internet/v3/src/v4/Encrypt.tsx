@@ -4,6 +4,7 @@ import { AbsoluteFill, delayRender, continueRender } from 'remotion';
 import { hash } from '../lib/anim';
 import { FONT } from '../lib/palette';
 import { DogPhoto } from './Story';
+import { DogBetter } from './DogBetter';
 /* Part 2, after the hook: the photo breaks into blocks, becomes ones and zeros, is ENCRYPTED, a zoom lens finds nothing, then the gold packets and the address label (STILL STORYBOARD, 9:16). The tower comes later. */
 const GOLD = '#ffb454', GOLD2 = '#ffd38a', INK = '#2a1630', CREAM = '#fff1dc';
 export const Bg: React.FC = () => <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}><defs><radialGradient id="eb" cx="50%" cy="42%" r="75%"><stop offset="0" stopColor="#101a4a" /><stop offset="1" stopColor="#04061a" /></radialGradient></defs><rect width={1080} height={1920} fill="url(#eb)" />{[...Array(50)].map((_, k) => <circle key={k} cx={hash(k) * 1080} cy={hash(k + 40) * 1920} r={1 + hash(k + 3) * 1.4} fill="#cfd8ff" opacity={0.35} />)}</svg>;
@@ -28,16 +29,16 @@ export const Grid: React.FC<{ scramble?: boolean; mask?: boolean; seed?: number 
   </g>);
 };
 /* the dog drawn only with ones and zeros: the photo is sampled on a grid, bright where the dog is, dark on the background */
-export const DogBits: React.FC<{ reveal?: number; p?: number; tick?: number; o?: number; ring?: number }> = ({ reveal = 1, p = 0, tick = 0, o = 1, ring }) => {
-  const G = 52, [cells, setCells] = useState<number[][] | null>(null), [h] = useState(() => delayRender('dog bits'));
-  useEffect(() => { const url = URL.createObjectURL(new Blob([renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" width={190} height={190} viewBox="0 0 190 190"><DogPhoto /></svg>)], { type: 'image/svg+xml' })), im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = G; const g = c.getContext('2d')!; g.drawImage(im, 22, 28, 146, 146, 0, 0, G, G); const d = g.getImageData(0, 0, G, G).data, out: number[][] = [];
-      for (let k = 0; k < G * G; k++) { const r = d[k * 4], gg = d[k * 4 + 1], b = d[k * 4 + 2], y = (k / G) | 0, bgR = 251 - (y / G) * 9, bgG = 232 - (y / G) * 48, bgB = 200 - (y / G) * 62, dist = Math.hypot(r - bgR, gg - bgG, b - bgB) / 255; out.push([Math.min(1, dist * 7), r, gg, b]); }
+export const DogBits: React.FC<{ reveal?: number; p?: number; tick?: number; o?: number; ring?: number; tall?: boolean }> = ({ reveal = 1, p = 0, tick = 0, o = 1, ring, tall = false }) => {
+  const G = 52, GR = tall ? 65 : 52, SY = tall ? 9.75 : 28, [cells, setCells] = useState<number[][] | null>(null), [h] = useState(() => delayRender('dog bits'));
+  useEffect(() => { const url = URL.createObjectURL(new Blob([renderToStaticMarkup(tall ? <svg xmlns="http://www.w3.org/2000/svg" width={190} height={237.5} viewBox="0 -24 190 237.5"><DogBetter tall /></svg> : <svg xmlns="http://www.w3.org/2000/svg" width={190} height={190} viewBox="0 0 190 190"><DogPhoto /></svg>)], { type: 'image/svg+xml' })), im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = G; c.height = GR; const g = c.getContext('2d')!; g.drawImage(im, 22, tall ? SY + 24 : 28, 146, tall ? 182.5 : 146, 0, 0, G, GR); const d = g.getImageData(0, 0, G, GR).data, out: number[][] = [];
+      for (let k = 0; k < G * GR; k++) { const r = d[k * 4], gg = d[k * 4 + 1], b = d[k * 4 + 2], y = (k / G) | 0, bgR = 251 - (y / G) * 9, bgG = 232 - (y / G) * 48, bgB = 200 - (y / G) * 62, dist = Math.hypot(r - bgR, gg - bgG, b - bgB) / 255; out.push([Math.min(1, dist * 7), r, gg, b]); }
       setCells(out); URL.revokeObjectURL(url); continueRender(h); };
     im.onerror = () => continueRender(h); im.src = url; }, []);
   const cw = 20, syms = '#%@&$?*+=<>/\\|~^';
-  return (<g opacity={o} transform={`translate(${(1080 - G * cw) / 2} 420)`}><defs><clipPath id="dbc"><rect width={G * cw} height={G * cw} /></clipPath></defs><g clipPath="url(#dbc)" opacity={0.42 * (1 - (ring != null ? Math.min(1, ring / 760) : p))}><g transform={`scale(${(G * cw) / 146}) translate(-22 -28)`}><DogPhoto /></g></g>
-    {cells && cells.map(([v, cr, cg, cb], k) => { const c = k % G, r = (k / G) | 0; if (r > reveal * G) return null; const hs = hash(k * 7 + 3 + Math.floor(tick / 5) * 31), sym = ring != null ? Math.hypot((c - G / 2 + 0.5) * cw, (r - G / 2 + 0.5) * cw) < ring + (hash(k * 3 + 1) - 0.5) * 60 : hash(k * 3 + 1) < p, ch = sym ? syms[Math.floor(hs * syms.length)] : hs > 0.5 ? '1' : '0', lit = v > 0.35;
+  return (<g opacity={o} transform={`translate(${(1080 - G * cw) / 2} ${940 - (GR * cw) / 2})`}><defs><clipPath id="dbc"><rect width={G * cw} height={GR * cw} /></clipPath></defs><g clipPath="url(#dbc)" opacity={0.42 * (1 - (ring != null ? Math.min(1, ring / 860) : p))}><g transform={`scale(${(G * cw) / 146}) translate(-22 ${-SY})`}>{tall ? <DogBetter tall /> : <DogPhoto />}</g></g>
+    {cells && cells.map(([v, cr, cg, cb], k) => { const c = k % G, r = (k / G) | 0; if (r > reveal * GR) return null; const hs = hash(k * 7 + 3 + Math.floor(tick / 5) * 31), sym = ring != null ? Math.hypot((c - G / 2 + 0.5) * cw, (r - GR / 2 + 0.5) * cw) < ring + (hash(k * 3 + 1) - 0.5) * 60 : hash(k * 3 + 1) < p, ch = sym ? syms[Math.floor(hs * syms.length)] : hs > 0.5 ? '1' : '0', lit = v > 0.35;
       return <g key={k}>{lit && !sym && <rect x={c * cw} y={r * cw} width={cw} height={cw} fill={`rgb(${Math.round(cr * 0.8)},${Math.round(cg * 0.74)},${Math.round(cb * 0.7)})`} opacity={0.62} />}<text x={c * cw + cw / 2} y={r * cw + 22} textAnchor="middle" fill={sym ? (hs > 0.5 ? '#7fd4ff' : '#c58bff') : lit ? (ch === '1' ? '#fff3c4' : '#6fe0ff') : '#5a6aa8'} opacity={sym ? 0.6 : lit ? 1 : 0.18} style={{ font: `800 ${cw * 0.9}px ${FONT.mono}` }}>{ch}</text></g>; })}</g>);
 };
 export const Lock: React.FC<{ x: number; y: number; k: number }> = ({ x, y, k }) => (<g transform={`translate(${x} ${y}) scale(${k})`} style={{ filter: 'drop-shadow(0 14px 24px rgba(0,0,0,.65)) drop-shadow(0 0 34px rgba(127,212,255,.55))' }}>

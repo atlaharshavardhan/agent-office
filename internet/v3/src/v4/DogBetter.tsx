@@ -1,7 +1,9 @@
 import React from 'react';
 import { hash } from '../lib/anim';
 /* the same golden-brown puppy with the red collar, drawn with more care: shaded fur, floppy ears with depth, glossy eyes with catchlights, a light muzzle, a shiny nose, a soft pink tongue, short fur strokes, a gold tag. Same 190x190 box as DogPhoto. */
-export const DogBetter: React.FC<{ blink?: number }> = ({ blink = 0 }) => {
+/* tall = the 4:5 phone photo (Harsh, 29 Nov): the same picture with more background above (y -24..0) and more of the dog's chest below (y 190..213.5); use viewBox="0 -24 190 237.5" */
+export const TALL_VB = '0 -24 190 237.5', TALL_K = 1.25;
+export const DogBetter: React.FC<{ blink?: number; tall?: boolean }> = ({ blink = 0, tall = false }) => {
   const fur: React.ReactNode[] = [];
   for (let i = 0; i < 520; i++) { const a = hash(i) * 6.283, rr = 0.1 + hash(i + 3) * 0.95, x = 95 + Math.cos(a) * 50 * rr, y = 100 + Math.sin(a) * 46 * rr, ang = Math.atan2(y - 112, x - 95) + (hash(i + 7) - 0.5) * 0.6, L = 2 + hash(i + 5) * 3;
     fur.push(<line key={i} x1={x} y1={y} x2={x + Math.cos(ang) * L} y2={y + Math.sin(ang) * L} stroke={hash(i + 9) > 0.5 ? '#f0c27a' : '#8a5420'} strokeWidth={0.5 + hash(i + 11) * 0.6} strokeLinecap="round" opacity={0.1 + 0.2 * hash(i + 13)} />); }
@@ -17,10 +19,11 @@ export const DogBetter: React.FC<{ blink?: number }> = ({ blink = 0 }) => {
       <linearGradient id="dco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e03a40" /><stop offset="1" stopColor="#a8141e" /></linearGradient>
       <filter id="dsh"><feGaussianBlur stdDeviation="2.2" /></filter>
     </defs>
-    <rect width={190} height={190} fill="url(#dbg)" />
+    <rect y={tall ? -24 : 0} width={190} height={tall ? 237.5 : 190} fill="url(#dbg)" />
+    {tall && [[150, -10, 9], [40, -14, 7], [100, -6, 5], [14, 204, 8], [178, 198, 6]].map(([x, y, r], i) => <circle key={'t' + i} cx={x} cy={y} r={r} fill="#f0d9a8" opacity={0.2} />)}
     {[[24, 30, 12], [168, 26, 9], [152, 62, 14], [30, 70, 8], [176, 100, 7], [12, 112, 10]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#f0d9a8" opacity={0.2} />)}
     <ellipse cx={95} cy={172} rx={60} ry={14} fill="#7a4a20" opacity={0.25} filter="url(#dsh)" />
-    <path d="M 40 190 Q 44 152 70 148 L 120 148 Q 146 152 150 190 Z" fill="#b57a3a" /><path d="M 70 148 Q 95 160 120 148" fill="none" stroke="#e8b068" strokeWidth={2} opacity={0.5} />
+    <path d={tall ? "M 30 214 Q 40 152 70 148 L 120 148 Q 150 152 160 214 Z" : "M 40 190 Q 44 152 70 148 L 120 148 Q 146 152 150 190 Z"} fill="#b57a3a" />{tall && <path d="M 78 214 Q 95 186 112 214 Z" fill="#dcb87e" opacity={0.55} />}<path d="M 70 148 Q 95 160 120 148" fill="none" stroke="#e8b068" strokeWidth={2} opacity={0.5} />
     <path d="M 38 74 Q 14 84 18 128 Q 22 154 46 148 Q 54 120 54 92 Z" fill="url(#dea)" /><path d="M 152 74 Q 176 84 172 128 Q 168 154 144 148 Q 136 120 136 92 Z" fill="url(#dea)" />
     <path d="M 40 84 Q 26 96 28 124" fill="none" stroke="#c88a4a" strokeWidth={1.6} opacity={0.55} strokeLinecap="round" /><path d="M 150 84 Q 164 96 162 124" fill="none" stroke="#c88a4a" strokeWidth={1.6} opacity={0.55} strokeLinecap="round" />
     <path d="M 95 46 Q 140 44 150 90 Q 156 130 128 146 Q 95 158 62 146 Q 34 130 40 90 Q 50 44 95 46 Z" fill="url(#dhd)" />
