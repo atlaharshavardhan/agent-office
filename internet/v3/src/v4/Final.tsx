@@ -119,7 +119,7 @@ export const GlobeRoute: React.FC = () => {
   return (<AbsoluteFill style={{ backgroundColor: '#04061a' }}>
     <Sequence from={-Math.round(T0 * 30)}><Planet /></Sequence>
     <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}><defs><radialGradient id="gr2"><stop offset="0" stopColor="#ffffff" stopOpacity={0.95} /><stop offset="0.35" stopColor="#ffe27a" stopOpacity={0.8} /><stop offset="1" stopColor="#ffd23a" stopOpacity={0} /></radialGradient></defs>
-      {front && <g transform={`translate(${x} ${y})`} opacity={op}><circle r={46} fill="url(#gr2)" /><circle r={9} fill="#fff" /></g>}</svg>
+      {front && <g transform={`translate(${x} ${y})`} opacity={op}><circle r={26} fill="url(#gr2)" /><circle r={7} fill="#fff" /></g>}</svg>
     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#04061a 45%, rgba(4,6,26,0))', opacity: op }} />
     <div style={{ position: 'absolute', left: 0, right: 0, top: 270, textAlign: 'center', opacity: op, textShadow: '0 6px 14px rgba(0,0,0,.7)' }}><div style={{ font: `900 100px/1.05 ${FONT.ui}`, color: '#fff' }}>Almost all data</div><div style={{ font: `800 60px/1.2 ${FONT.ui}`, color: '#7fd4ff' }}>travels in cables</div></div>
     
@@ -134,7 +134,7 @@ const warp = (x: number) => (x < 6.7 ? (x / 6.7) * 3.4 : x < 10.6 ? 3.4 + ((x - 
 export const GlobeCut: React.FC<{ real?: boolean; sat?: boolean }> = ({ real = false, sat = false }) => {
   const f = useCurrentFrame(), tr = f / 30, W = warp, t = W(tr), T0 = 7.0, tt = T0 + tr, UC = 0.36, TC = 3.4, d1 = easeInOut(clamp01((t - 0.6) / (TC - 0.6))) * UC, ua = easeInOut(clamp01((t - 5.0) / 5.2));
   ov.lon = (x: number) => { const q = W(x - T0); return q < 3.4 ? lerp(72, 42, easeInOut(clamp01(q / 3.4))) : lerp(42, 12, easeInOut(clamp01((q - 3.4) / 7))); };
-  ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = real; ov.sat = sat; ov.blue = false; ov.ref = false; ov.u = (x: number) => { const q = W(x - T0); return easeInOut(clamp01((q - 0.6) / (TC - 0.6))) * UC; }; ov.alt = (x: number) => easeInOut(clamp01((W(x - T0) - 5.0) / 5.2)); ov.cut = (x: number) => (W(x - T0) >= TC ? 1 : 0);
+  ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = real; ov.sat = sat; ov.blue = false; ov.ref = true; ov.u = (x: number) => { const q = W(x - T0); return easeInOut(clamp01((q - 0.6) / (TC - 0.6))) * UC; }; ov.alt = (x: number) => easeInOut(clamp01((W(x - T0) - 5.0) / 5.2)); ov.cut = (x: number) => (W(x - T0) >= TC ? 1 : 0);
   const [cx, cy, cfront] = project(tt, ll(routeAt(MAIN, UC) as unknown as LL, R * 1.012)), [ax, ay, afront] = project(tt, ll(routeAt(ALT, ua) as unknown as LL, R * 1.012));
   const cut = easeOut(clamp01((t - TC) / 0.35)), drop = easeOut(clamp01((t - (TC - 0.7)) / 0.7)), blink = 0.5 + 0.5 * Math.sin(t * 10), ms = Math.round(lerp(50, 52, d1 / UC) + 8 * ua), op = easeOut(clamp01(t / 0.6));
   const c1 = easeOut(clamp01((t - 0.3) / 0.5)) * (1 - easeOut(clamp01((t - 3.0) / 0.4))), c2 = easeOut(clamp01((t - 3.4) / 0.5)) * (1 - easeOut(clamp01((t - 5.2) / 0.4))), c3 = easeOut(clamp01((t - 5.3) / 0.5)) * (1 - easeOut(clamp01((t - 10.0) / 0.4))), c4 = easeOut(clamp01((t - 10.2) / 0.5));
@@ -147,8 +147,8 @@ export const GlobeCut: React.FC<{ real?: boolean; sat?: boolean }> = ({ real = f
         <g opacity={cut}><circle r={40 + 130 * (1 - cut)} fill="url(#gcr)" /></g></g>}
 </svg>
     {(() => { const [mx, my, mf] = project(tt, ll(routeAt(MAIN, d1) as unknown as LL, R * 1.012)); const mo = easeOut(clamp01((t - 0.7) / 0.4)) * (1 - easeOut(clamp01((t - TC) / 0.25))), ao = easeOut(clamp01((t - 5.0) / 0.4));
-      const one = (px: number, py: number, o: number, k: string) => { if (o <= 0.01) return null; const cx2 = Math.max(150, Math.min(930, px + 150)), cy2 = Math.max(470, Math.min(1500, py + 150));
-        return <g key={k} opacity={o}><line x1={px} y1={py} x2={cx2 - 60} y2={cy2 - 80} stroke="#ffc94a" strokeWidth={3} />
+      const one = (px: number, py: number, o: number, k: string) => { if (o <= 0.01) return null; const cx2 = Math.max(150, Math.min(930, px + 60)), cy2 = Math.max(470, Math.min(1560, py + 300));
+        return <g key={k} opacity={o}><line x1={px} y1={py} x2={cx2} y2={cy2 - 100} stroke="#ffc94a" strokeWidth={3} />
           <g transform={`translate(${cx2} ${cy2})`} style={{ filter: 'drop-shadow(0 8px 16px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(255,201,74,.55))' }}><rect x={-100} y={-100} width={200} height={200} rx={20} fill="#0b1230" stroke="#ffc94a" strokeWidth={5} /><svg x={-92} y={-92} width={184} height={184} viewBox="0 0 190 190"><clipPath id="phc"><rect x={0} y={0} width={190} height={190} rx={12} /></clipPath><g clipPath="url(#phc)"><DogBetter /></g></svg></g></g>; };
       return <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}>{mf && one(mx, my, mo, 'm')}{afront && one(ax, ay, ao, 'a')}</svg>; })()}
     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#04061a 45%, rgba(4,6,26,0))', opacity: op }} />
