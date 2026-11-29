@@ -101,10 +101,10 @@ export default {
    "file": "p2v6/bw.mp4",
    "off": 0,
    "a": 4.0,
-   "b": 6.4,
+   "b": 6.22,
    "at": 6.5012,
    "end": 10.5022,
-   "speed": 0.5999,
+   "speed": 0.5549,
    "fade": false
   },
   {
@@ -114,10 +114,10 @@ export default {
    "file": "p2v6/pbn.mp4",
    "off": 0,
    "a": 0.0,
-   "b": 10.0,
+   "b": 9.82,
    "at": 10.5022,
    "end": 18.9034,
-   "speed": 1.1903,
+   "speed": 1.1689,
    "fade": true
   },
   {
@@ -166,10 +166,10 @@ export default {
    "file": "p2v6/shn.mp4",
    "off": 0,
    "a": 0.0,
-   "b": 5.0,
+   "b": 4.82,
    "at": 32.5571,
    "end": 36.7633,
-   "speed": 1.1887,
+   "speed": 1.1459,
    "fade": true
   },
   {
@@ -205,10 +205,10 @@ export default {
    "file": "p2v6/cbf.mp4",
    "off": 0,
    "a": 1.6,
-   "b": 5.4,
+   "b": 5.22,
    "at": 41.4475,
    "end": 46.0086,
-   "speed": 0.8331,
+   "speed": 0.7937,
    "fade": false
   },
   {
@@ -217,11 +217,11 @@ export default {
    "folder": "rf6",
    "file": "p2v6/rp.mp4",
    "off": 0,
-   "a": 0.0,
+   "a": 0.5,
    "b": 7.5,
    "at": 46.0086,
    "end": 51.5492,
-   "speed": 1.3536,
+   "speed": 1.2634,
    "fade": true
   },
   {
@@ -296,10 +296,10 @@ export default {
    "file": "p2v6/arn.mp4",
    "off": 0,
    "a": 7.9,
-   "b": 13.3,
+   "b": 13.15,
    "at": 72.0647,
    "end": 76.9167,
-   "speed": 1.1129,
+   "speed": 1.082,
    "fade": false
   },
   {

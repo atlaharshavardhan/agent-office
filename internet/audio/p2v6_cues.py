@@ -45,22 +45,22 @@ RAW = [
  ('s1', 's1', R6, 's1n', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
  ('bw1', 'bw', R6, 'bw', 0, 0.0, 2.0, s_('n1', 'b'), s_('n1', 'c1')),      # the photo becomes a wall of ones and zeros
  ('bw2', 'bw', R6, 'bw', 0, 2.0, 4.0, s_('n1', 'c1'), s_('n1', 'c2')),   # the gold lock snaps shut on it
- ('bw3', 'bw', R6, 'bw', 0, 4.0, 6.4, s_('n1', 'c2'), s_('n2', 'a')),      # same gold wall, now scrambled: the lens and the eye find nothing to see (replaces the blue lens shot)
- ('pb', 'pb', R6, 'pbn', 0, 0.0, 10.0, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
+ ('bw3', 'bw', R6, 'bw', 0, 4.0, 6.22, s_('n1', 'c2'), s_('n2', 'a')),      # same gold wall, now scrambled: the lens and the eye find nothing to see (replaces the blue lens shot)
+ ('pb', 'pb', R6, 'pbn', 0, 0.0, 9.82, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
  ('rt', 'rt', R6, 'rt', 0, 0.0, 6.0, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
- ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
+ ('sh', 'sh', R6, 'shn', 0, 0.0, 4.82, s_('n4', 'c'), s_('n5', 'a')),
  ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
  ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.6, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
- ('cb2', 'cb', R6, 'cbf', 0, 1.6, 5.4, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
- ('rp', 'rp', R6, 'rp', 0, 0.0, 7.5, s_('n6', 'a'), s_('n7', 'a')),
+ ('cb2', 'cb', R6, 'cbf', 0, 1.6, 5.22, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
+ ('rp', 'rp', R6, 'rp', 0, 0.5, 7.5, s_('n6', 'a'), s_('n7', 'a')),
  ('gc1', 'gc', R6, 'gcn', 0, 0.0, 6.7, s_('n7', 'a'), cutT),
  ('gc2', 'gc', R6, 'gcn', 0, 6.7, 10.6, cutT, s_('n8', 'a')),
  ('tw', 'tw', R6, 'tw', 0, 0.0, 3.5, s_('n8', 'a'), tw_end),
  ('nt', 'nt', R6, 'nt', 0.3, 0.3, 2.0, tw_end, arS),
  ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
- ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.3, decT, ar_end),
+ ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.15, decT, ar_end),
  ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 2.6)]   # end card 2.6 s (was 3.8)
 segs = []; seen = set(); os.makedirs('v3/public/p2v6', exist_ok=True)
 for cid, grp, folder, name, off, a, b, at, end in RAW:
