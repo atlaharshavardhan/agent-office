@@ -249,3 +249,4 @@ Mapping for Part 2: Hook = locked 12 s (v10). Lead = your phone, send, photo bre
 - 29 Nov 2026: Harsh: NO stroke round the globe in the green look either. Done: outer shell removed, rim is a soft inner glow fading to nothing at the edge. Still nostroke.png. Not rendered. RULE: never a ring/stroke round the globe.
 - 29 Nov 2026: Harsh: less edge gradient on the globe. Done: rim glow strength 0.8 -> 0.3. Still edge.png. Not rendered.
 - 29 Nov 2026: Harsh: remove the globe edge glow completely (done: no rim mesh in the night look) and reduce the green a little (done: land base #1f3539). Still edge2.png. Not rendered.
+- 29 Nov 2026: Harsh: London and Hyderabad as Google-Maps style points, and fix the name labels. Done in Planet.tsx (night look): red map pins with white dot and ground shadow; names in dark rounded pill labels with a thin light border, London's to the right of its pin, Hyderabad's to the left, clamped inside the frame. Still pins.png. Not rendered.

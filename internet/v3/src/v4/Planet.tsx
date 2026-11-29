@@ -186,7 +186,12 @@ export const Planet: React.FC = () => {
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
         {!ov.ref && <><Pin t={t} at={LONDON} name="LONDON" col="#ff9c8a" a={5.6} dx={110} dy={-80} /><Pin t={t} at={HYD} name="HYDERABAD" col="#ffe08a" a={0.4} dx={-200} dy={-110} /></>}
-        {ov.ref && [[LONDON, 'London', -1], [HYD, 'Hyderabad', 1]].map(([at, name, sd]: any) => { const [x, y, fr] = project(t, ll(at, R * 1.01)); return fr && x > 20 && x < 1060 ? <g key={name}><circle cx={x} cy={y} r={7} fill="#fff" style={{ filter: 'drop-shadow(0 0 10px #9fd0ff)' }} /><text x={Math.min(x + 18, 1040 - name.length * 30)} y={y + (sd > 0 ? 58 : -24)} fill="#fff" style={{ font: `800 54px ${FONT.ui}`, filter: 'drop-shadow(0 0 10px rgba(120,180,255,.95)) drop-shadow(0 2px 4px #000)' }}>{name}</text></g> : null; })}
+        {ov.ref && [[LONDON, 'London', -1], [HYD, 'Hyderabad', 1]].map(([at, name, sd]: any) => { const [x, y, fr] = project(t, ll(at, R * 1.01)); if (!fr || x < 20 || x > 1060) return null;
+          const w = name.length * 25 + 44, lx = Math.max(w / 2 + 24, Math.min(1056 - w / 2, x + (sd > 0 ? -(w / 2 + 40) : w / 2 + 40))), ly = y - 62;     // London's name to the right of its pin, Hyderabad's to the left: always inside the frame
+          return <g key={name}><ellipse cx={x} cy={y + 2} rx={13} ry={5} fill="#000" opacity={0.5} />
+            <g transform={`translate(${x} ${y}) scale(0.82)`} style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.6))' }}><path d="M 0 0 C -8 -16 -30 -30 -30 -56 A 30 30 0 1 1 30 -56 C 30 -30 8 -16 0 0 Z" fill="#ea4335" stroke="#b3261a" strokeWidth={3} strokeLinejoin="round" /><circle cx={0} cy={-56} r={11} fill="#fff" /></g>
+            <g style={{ filter: 'drop-shadow(0 4px 8px rgba(0,0,0,.65))' }}><rect x={lx - w / 2} y={ly - 27} width={w} height={54} rx={27} fill="#0b1230" fillOpacity={0.88} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={2} />
+              <text x={lx} y={ly + 13} textAnchor="middle" fill="#fff" style={{ font: `800 36px ${FONT.ui}`, letterSpacing: '0.01em' }}>{name}</text></g></g>; })}
         <g opacity={seg(t, 0.5, 0.9) * (1 - seg(t, 3.6, 4.1))} {...EDGE} transform={tr(120, 890)}><text fill="#eef1ff" style={{ font: `800 54px ${FONT.ui}` }}>Arabian Sea</text><text y={46} fill="#ffc24a" style={{ font: `500 30px ${FONT.mono}` }}>our packet, on its way to the Red Sea</text></g>
       </svg></AbsoluteFill>
     </AbsoluteFill>
