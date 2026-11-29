@@ -20,13 +20,14 @@ const numTex = (n: number) => { const c = document.createElement('canvas'); c.wi
 
 const HERO = [0.35, RY + 0.4, 1.6];   // the packet the camera flies to at the end (the card opens from it in the next shot)
 /* the flying cards are small copies of the LOCKED packet details card (PacketsAnim AddressCard): beige body, purple header, three coloured rows, bar, barcode, green stamp, gold frame */
-const cardTex = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d')!; const rr = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const CARD_NUMS = ['#1204', '#0087', '#0456', '#0931', '#1377', '#1650', '#1802', '#1999'];
+const cardTex = () => { const c = document.createElement('canvas'); c.width = 2048; c.height = 640; const g = c.getContext('2d')!; for (let v = 0; v < 8; v++) { g.save(); g.translate((v % 4) * 512, Math.floor(v / 4) * 320); const rr = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const fr = g.createLinearGradient(0, 0, 512, 320); fr.addColorStop(0, '#ffe9a8'); fr.addColorStop(0.3, '#f0b23a'); fr.addColorStop(0.55, '#b8741a'); fr.addColorStop(1, '#f6c862'); g.fillStyle = fr; g.fillRect(0, 0, 512, 320);
   g.fillStyle = '#e6dfd0'; rr(10, 10, 492, 300, 22); const hd = g.createLinearGradient(0, 10, 0, 76); hd.addColorStop(0, '#3a2046'); hd.addColorStop(1, '#1e0f2a'); g.fillStyle = hd; g.beginPath(); g.roundRect(10, 10, 492, 66, [22, 22, 0, 0]); g.fill(); g.fillStyle = '#f0b23a'; g.fillRect(10, 74, 492, 4);
-  g.fillStyle = '#e8b84a'; rr(30, 28, 36, 28, 6); g.fillStyle = '#ffd38a'; g.font = '900 30px sans-serif'; g.textBaseline = 'middle'; g.fillText('PACKET', 80, 44); g.fillStyle = '#ffe9c0'; g.textAlign = 'right'; g.fillText('#1204', 486, 44); g.textAlign = 'left';
+  g.fillStyle = '#e8b84a'; rr(30, 28, 36, 28, 6); g.fillStyle = '#ffd38a'; g.font = '900 30px sans-serif'; g.textBaseline = 'middle'; g.fillText('PACKET', 80, 44); g.fillStyle = '#ffe9c0'; g.textAlign = 'right'; g.fillText(CARD_NUMS[v], 486, 44); g.textAlign = 'left';
   [['#c2412b', 96], ['#2a6fb0', 148], ['#9a6a14', 200]].forEach(([col, y]: any, q) => { g.fillStyle = col; rr(28, y, 34, 34, 8); g.fillStyle = '#24102a'; rr(74, y + 12, 200 - q * 14, 14, 4); g.fillStyle = '#8a7a66'; rr(74, y, 110, 7, 3); g.fillStyle = col; rr(370, y + 2, 116, 30, 15); if (q < 2) { g.fillStyle = '#cdb88e'; g.fillRect(28, y + 43, 458, 2); } });
   g.fillStyle = '#d3c6a8'; rr(28, 246, 458, 12, 6); g.fillStyle = '#f0b23a'; rr(28, 246, 276, 12, 6);
-  g.fillStyle = '#24102a'; for (let k = 0; k < 34; k++) g.fillRect(28 + k * 6.4, 268, k % 3 ? 2 : 4, 30); g.fillStyle = '#2a9a62'; rr(318, 266, 168, 34, 8); g.fillStyle = '#f4fff8'; g.font = '900 18px sans-serif'; g.fillText('ENCRYPTED', 346, 284);
+  g.fillStyle = '#24102a'; for (let k = 0; k < 34; k++) g.fillRect(28 + k * 6.4, 268, k % 3 ? 2 : 4, 30); g.fillStyle = '#2a9a62'; rr(318, 266, 168, 34, 8); g.fillStyle = '#f4fff8'; g.font = '900 18px sans-serif'; g.fillText('ENCRYPTED', 346, 284); g.restore(); }
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const Cam: React.FC<{ t: number; T: number }> = ({ t, T }) => { const { camera } = useThree(); useLayoutEffect(() => {
   const k = sm((t - 0.2) / 2.0), f = sm((t - 1.9) / 0.9), z = sm((T - 3.55) / 0.45);     // k: down and round with the pieces, f: settle in front, z: the zoom to one packet
@@ -39,9 +40,9 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
   const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]);
   const photo = useLoader(THREE.TextureLoader, staticFile('dog-photo.png')); useMemo(() => { photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 8; photo.minFilter = THREE.LinearMipmapLinearFilter; photo.generateMipmaps = true; photo.needsUpdate = true; }, [photo]);
   const uvOff = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { a[i * 2] = (i % N) / N; a[i * 2 + 1] = 1 - (Math.floor(i / N) + 1) / N; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
-  const card = useMemo(() => cardTex(), []), aMix = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1), []);
+  const card = useMemo(() => cardTex(), []), aMix = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1), []), aCell = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { const v = i === 968 ? 0 : (i * 7 + 3) % 8; a[i * 2] = v % 4; a[i * 2 + 1] = 1 - Math.floor(v / 4); } return new THREE.InstancedBufferAttribute(a, 2); }, []);
   const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ map: photo, roughness: 0.45, metalness: 0.1 }); m.onBeforeCompile = (sh) => { sh.uniforms.cardTex = { value: card };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; varying float vMix; varying vec2 vCard;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vCard = vec2(1.0) - uv;\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * (1.0 / ' + N.toFixed(1) + ') + uvOff;\n#endif');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; attribute vec2 aCell; varying float vMix; varying vec2 vCard;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vCard = ((vec2(1.0) - uv) + aCell) * vec2(0.25, 0.5);\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * (1.0 / ' + N.toFixed(1) + ') + uvOff;\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cardTex; varying float vMix; varying vec2 vCard;').replace('#include <map_fragment>', 'vec4 ph = texture2D(map, vMapUv); vec4 cd = texture2D(cardTex, vCard); diffuseColor *= mix(ph, cd, vMix);'); }; return m; }, [photo, card]);
   const tex = useMemo(() => NUMS.map((n) => numTex(n)), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n * 3 % COUNT, q])), []);
   const rnd = useMemo(() => { let a = 987654321; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R(), R()]); }, []);
@@ -64,7 +65,7 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
     }
     aMix.needsUpdate = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [t, rnd, pi]);
-  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]}><primitive object={uvOff} attach="attributes-uvOff" /><primitive object={aMix} attach="attributes-aMix" /></boxGeometry><primitive object={mat} attach="material" /></instancedMesh></>;
+  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]}><primitive object={uvOff} attach="attributes-uvOff" /><primitive object={aMix} attach="attributes-aMix" /><primitive object={aCell} attach="attributes-aCell" /></boxGeometry><primitive object={mat} attach="material" /></instancedMesh></>;
 };
 
 export const PhotoShatter3D: React.FC = () => {
