@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, staticFile } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
-import { useThree } from '@react-three/fiber';
+import { useThree, useLoader } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { hash } from '../lib/anim';
@@ -12,8 +12,9 @@ import { CatPhoto } from './CatPhoto';
 /* Part 2 arrival, REAL 3D (Harsh: the flat board did not look real): numbered gold packets fall in the wrong order, tumble, land with a bounce in a numbered grid; three stay missing (big red numbers float above their slots, the camera comes close); they arrive; the packets turn into the whole photo. 9:16. */
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, lp = (a: number, b: number, u: number) => a + (b - a) * u;
 export const REAL_FRAMES = 420;
-const COLS = 36, ROWS = 70, NT = COLS * ROWS, SW = 1.12, SH = 0.72, BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
-const LOST = [37 * COLS + 17, 40 * COLS + 18, 43 * COLS + 19];
+const COLS = 18, ROWS = 45, NT = COLS * ROWS, SW = 2.24, SH = 1.12,   /* 29 Nov: the SAME small rectangles as the break (18 x 45, twice as wide as tall) */
+  BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
+const LOST = [24 * COLS + 8, 26 * COLS + 9, 28 * COLS + 10];
 const rank = Array.from({ length: NT }).map((_, i) => i).sort((a, b) => hash(a + 900) - hash(b + 900)), rk = new Array(NT); rank.forEach((n, r) => { rk[n] = r; });
 const SX = (n: number) => ((n % COLS) + 0.5) * SW - BW / 2, SZ = (n: number) => (Math.floor(n / COLS) + 0.5) * SH - BH / 2;
 const TA = (n: number) => (LOST.indexOf(n) >= 0 ? TL + LOST.indexOf(n) * 0.25 : 0.4 + (rk[n] / NT) * 4.6);
@@ -44,10 +45,10 @@ const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree();
 const dummy = new THREE.Object3D(), labelLocal = new THREE.Matrix4().compose(new THREE.Vector3(0, REST + 0.002, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)), labelBack = new THREE.Matrix4().compose(new THREE.Vector3(0, -REST - 0.002, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)), mtmp = new THREE.Matrix4();
 const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
   const PAL = PALS[pal] || PALS.gold;
-  const plate = useMemo(plateTex, []), atlas = useMemo(() => atlasTex(PAL.text), []), reds = useMemo(() => LOST.map((n) => redTex('#' + lab(n))), []), slot = useMemo(slotTex, []);
+  const plate = useMemo(plateTex, []), photoT = useLoader(THREE.TextureLoader, staticFile('dog-photo-tall.png')), atlas = useMemo(() => { /* 29 Nov: the arriving pieces are the SAME numbered photo rectangles as in the break */ const c = cv(COLS * 120, ROWS * 60), g = c.getContext('2d')!; g.drawImage(photoT.image as any, 0, 0, c.width, c.height); for (let n = 0; n < NT; n++) { const x = (n % COLS) * 120, y = Math.floor(n / COLS) * 60; g.strokeStyle = 'rgba(255,214,140,.6)'; g.lineWidth = 2.5; g.strokeRect(x + 1.5, y + 1.5, 117, 57); g.fillStyle = 'rgba(22,10,32,.86)'; g.beginPath(); g.roundRect(x + 5, y + 5, 58, 22, 6); g.fill(); g.fillStyle = '#ffc24a'; g.font = '800 16px monospace'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('#' + lab(n), x + 9, y + 17); } const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 8; return tt; }, [photoT]), reds = useMemo(() => LOST.map((n) => redTex('#' + lab(n))), []), slot = useMemo(slotTex, []);
   const inst = useRef<THREE.InstancedMesh>(null), labm = useRef<THREE.InstancedMesh>(null), labb = useRef<THREE.InstancedMesh>(null);
   const uvOff = useMemo(() => { const a = new Float32Array(NT * 2); for (let n = 0; n < NT; n++) { a[n * 2] = (n % COLS) / COLS; a[n * 2 + 1] = 1 - (Math.floor(n / COLS) + 1) / ROWS; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
-  const labGeo = useMemo(() => { const g = new THREE.PlaneGeometry(0.99, 0.59); g.setAttribute('uvOff', uvOff); return g; }, [uvOff]);
+  const labGeo = useMemo(() => { const g = new THREE.PlaneGeometry(SW * 0.955, SH * 0.93); g.setAttribute('uvOff', uvOff); return g; }, [uvOff]);
   const labMat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, uniforms: { map: { value: atlas } }, vertexShader: `attribute vec2 uvOff; varying vec2 vUv; void main(){ vUv = uv * vec2(${(1 / COLS).toFixed(6)}, ${(1 / ROWS).toFixed(6)}) + uvOff; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); \n#include <colorspace_fragment>\n }' }), [atlas]);
   useLayoutEffect(() => { const m = inst.current, l = labm.current; if (!m || !l) return; const col = new THREE.Color();
     for (let n = 0; n < NT; n++) { const ta = TA(n), u = (t - ta) / FALL; let heat = 0, fall = 0;
@@ -62,14 +63,14 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
     <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[BW, BH]} /><meshBasicMaterial map={plate} toneMapped={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}><planeGeometry args={[BW, BH]} /><meshBasicMaterial color="#ffa53a" transparent opacity={0.6 * sm((t - 4.4) / 1.5)} depthWrite={false} toneMapped={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.05, 0]}><planeGeometry args={[BW + 6, BH + 6]} /><meshBasicMaterial color="#050818" /></mesh>
-    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[1.04, 0.05, 0.64]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
+    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[SW * 0.97, 0.05, SH * 0.95]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
     <instancedMesh ref={labm} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     <instancedMesh ref={labb} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     {LOST.map((n, i) => miss > 0.01 && <group key={n} position={[SX(n), 0, SZ(n)]}>
-      <mesh position={[0, 0.014, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.1, 0.7]} /><meshBasicMaterial color="#1c0710" transparent opacity={miss} toneMapped={false} /></mesh>
-      <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.12, 0.72]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
+      <mesh position={[0, 0.014, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[SW * 0.98, SH * 0.97]} /><meshBasicMaterial color="#1c0710" transparent opacity={miss} toneMapped={false} /></mesh>
+      <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[SW, SH]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.5, 28]} /><meshBasicMaterial color="#ff2a3a" transparent opacity={miss * (0.08 + 0.1 * bl)} depthWrite={false} /></mesh>
-      <sprite position={[-1.62, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
+      <sprite position={[-2.2, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
   </>); };
 export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[]; emis: string; text: string }> = {
   card: { base: [0.78, 0.62, 0.3], fall: [0.72, 0.57, 0.28], hot: [1, 0.93, 0.74], emis: '#3a2a10', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
