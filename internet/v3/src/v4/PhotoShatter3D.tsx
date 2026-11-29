@@ -4,68 +4,64 @@ import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import { FONT } from '../lib/palette';
 import { DOG_N, DOG_C } from './dog-tiles';
 
-/* Part 2 v6: the photo breaks into real 3D pieces (1,936 tiles), they tumble through the air, then turn into the ring of amber packets
-   (the next shot, PktStoryV, continues from that ring). 9:16. Tiles take their colour from the dog photo. */
+/* Part 2 v6b: the photo LIES on the floor as a clean tile picture, then really breaks: the middle bursts, the tiles fly up with weight, tumble,
+   fall back, bounce and settle as numbered amber packets. The camera starts above the picture and swoops down to the LOW grazing angle of the arrival scene. 9:16. */
 export const SHATTER_FRAMES = 120;
-/* real time -> simulation time: normal until the photo starts to split, then SLOW MOTION through the split, then a little faster while the cloud forms */
-const warp = (T: number) => (T < 1.0 ? T : T < 3.0 ? 1.0 + (T - 1.0) * 0.6 : T < 4.0 ? 2.2 + (T - 3.0) * 1.2 : 3.4 + (T - 4.0));
-const N = DOG_N, COUNT = N * N, SZ = 4.5, S = SZ / N;
+const warp = (T: number) => (T < 1.0 ? T : T < 3.0 ? 1.0 + (T - 1.0) * 0.6 : T < 4.0 ? 2.2 + (T - 3.0) * 1.2 : 3.4 + (T - 4.0));   // slow motion through the break
+const N = DOG_N, COUNT = N * N, SZ = 4.5, S = SZ / N, G = 7.5;
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
-const AMBER = ['#ffd27a', '#f2a93a', '#c98318', '#ffe3a0'].map((c) => new THREE.Color(c));
-
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+const AMBER = ['#ffd27a', '#f2a93a', '#d9921f', '#ffe3a0'].map((c) => new THREE.Color(c));
+const NUMS = Array.from({ length: 40 }, (_, q) => q * 47 + 11);
+const numTex = (n: number) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#c98a22'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#3a2208'; g.font = '800 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('#' + n, 64, 34); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; };
+const floorTex = () => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!; g.fillStyle = '#080f3a'; g.fillRect(0, 0, 1024, 1024); g.strokeStyle = '#1b2c7a'; g.lineWidth = 3; g.fillStyle = '#233a99'; g.font = '700 20px sans-serif'; g.textAlign = 'center';
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.strokeRect(i * 64 + 4, j * 64 + 4, 56, 56); g.fillText('#' + String(1000 + i * 16 + j).slice(-4), i * 64 + 32, j * 64 + 38); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(5, 5); return x; };
+
 const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree(); useLayoutEffect(() => {
-  // the photo stays still: the CAMERA flies straight in towards the centre as the hole opens, passes close to the tumbling pieces, then pulls back to the ring
-  const k1 = sm((t - 0.35) / 1.6), k2 = sm((t - 2.05) / 0.95);
-  const pz = lerp(lerp(11.2, 3.2, k1), 10.8, k2), px = lerp(Math.sin(t * 1.3) * 0.5 * k1, 0, k2), py = lerp(-0.35 * k1, 0.1, k2), roll = lerp(-0.3 * k1 + 0.05 * Math.sin(t * 1.7) * k1, 0, k2);
-  camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); camera.rotateZ(roll); (camera as THREE.PerspectiveCamera).fov = lerp(42, 62, k1 * (1 - k2)); (camera as THREE.PerspectiveCamera).updateProjectionMatrix(); }, [t, camera]); return null; };
+  const k = sm((t - 0.9) / 1.7);                                             // from above the picture down to the low grazing angle
+  const elev = lerp(78, 20, k) * Math.PI / 180, az = lerp(0, 38, k) * Math.PI / 180, dist = lerp(11.8, 6.0, k), roll = -0.14 * Math.sin(Math.PI * k);
+  camera.position.set(dist * Math.cos(elev) * Math.sin(az), 0.3 + dist * Math.sin(elev), dist * Math.cos(elev) * Math.cos(az)); camera.up.set(0, 1, 0); camera.lookAt(0, lerp(0, 0.5, k), lerp(0, -0.6, k)); camera.rotateZ(roll);
+  (camera as THREE.PerspectiveCamera).fov = lerp(42, 52, k); (camera as THREE.PerspectiveCamera).updateProjectionMatrix(); }, [t, camera]); return null; };
 
 const Tiles: React.FC<{ t: number }> = ({ t }) => {
-  const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]); const tex = useMemo(() => NUMS.map((n) => numTex(100 + ((n * 37) % 1900))), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n, q])), []);
-  const base = useMemo(() => DOG_C.map((c) => new THREE.Color('#' + c)), []);
-  const rnd = useMemo(() => { let a = 123456789; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R()]); }, []);
+  const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]);
+  const base = useMemo(() => DOG_C.map((c) => new THREE.Color('#' + c)), []), tex = useMemo(() => NUMS.map((n) => numTex(n)), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n * 3 % COUNT, q])), []);
+  const rnd = useMemo(() => { let a = 987654321; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R(), R()]); }, []);
   useLayoutEffect(() => {
-    const m = ref.current!; const o = new THREE.Object3D(), col = new THREE.Color();
+    const m = ref.current!, o = new THREE.Object3D(), col = new THREE.Color();
     for (let i = 0; i < COUNT; i++) {
-      const ix = i % N, iy = Math.floor(i / N), x = (ix - (N - 1) / 2) * S, y = ((N - 1) / 2 - iy) * S, [h1, h2, h3, h4, h5] = rnd[i];
-      const r = Math.hypot(x, y) / (SZ * 0.62), t0 = 1.0 + r * 1.15 + h1 * 0.3, tau = Math.max(0, t - t0), a = Math.atan2(y, x);
-      // free flight
-      const v = 1.0 + h2 * 2.0, vz = (h3 - 0.45) * 4.2, g = 0.45;
-      let px = x + Math.cos(a + (h4 - 0.5) * 0.9) * v * tau, py = y + Math.sin(a + (h4 - 0.5) * 0.9) * v * tau - g * tau * tau, pz = vz * tau;
-      const wx = (h2 - 0.5) * 9, wy = (h3 - 0.5) * 9, wz = (h5 - 0.5) * 9; let rx = wx * tau, ry = wy * tau, rz = wz * tau;
-      // before the break: a trembling photo
-      if (t < t0) { const k = sm((t - 0.45) / 0.5) * 0.022; px += Math.sin(t * 61 + h4 * 90) * k; py += Math.cos(t * 53 + h5 * 90) * k; pz += Math.sin(t * 47 + h3 * 90) * k * 0.6; }
-      // then the pieces gather into the ring of amber packets
-      const u = sm((t - 1.95) / 1.15); let sx = S * 0.97, sy = S * 0.97, sz = S * 0.55;
-      col.copy(base[i]);
-      if (u > 0) {
-        const th = h1 * Math.PI * 2 + t * 0.55, rho = 1.3 + Math.sqrt(h2) * 1.1, lx = Math.cos(th) * rho, ly = Math.sin(th) * rho, lz = (h3 - 0.5) * 2.2, tl = 0.95 + 0.15 * Math.sin(t * 0.8), sp = t * 0.5;
-        const y1 = ly * Math.cos(tl) - lz * Math.sin(tl), z1 = ly * Math.sin(tl) + lz * Math.cos(tl), tx = lx * Math.cos(sp) + z1 * Math.sin(sp), ty = y1, tz = -lx * Math.sin(sp) + z1 * Math.cos(sp);
-        px += (tx - px) * u; py += (ty - py) * u; pz += (tz - pz) * u; rx = rx * (1 - u) + (0.4 + h4) * u; ry = ry * (1 - u) + (h5 - 0.5) * 0.8 * u; rz = rz * (1 - u) + (th + Math.PI / 2 + (h3 - 0.5)) * u;
-        sx = S * 0.97 + (0.17 - S * 0.97) * u; sy = S * 0.97 + (0.11 - S * 0.97) * u; sz = S * 0.55 + (0.07 - S * 0.55) * u;
-        col.lerp(AMBER[Math.floor(h5 * 4) % 4], u);
-      }
-      o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col);
-      const q = pi.get(i); if (q !== undefined && plates.current[q]) { const pl = plates.current[q]; pl.position.copy(o.position); pl.quaternion.copy(o.quaternion); pl.translateZ(o.scale.z * 0.5 + 0.003); pl.scale.set(o.scale.x * 0.95, o.scale.x * 0.95 * 0.5, 1); pl.visible = u < 0.15 && t > 0.9; }
+      const ix = i % N, iy = Math.floor(i / N), x0 = (ix - (N - 1) / 2) * S, z0 = (iy - (N - 1) / 2) * S, [h1, h2, h3, h4, h5, h6] = rnd[i];
+      const r = Math.hypot(x0, z0) / (SZ * 0.55), t0 = 1.05 + r * 0.9 + h1 * 0.25, tau = Math.max(0, t - t0);
+      const vy = 2.4 + h2 * 3.6 * (1.15 - Math.min(1, r)), ang = Math.atan2(z0, x0) + (h3 - 0.5) * 1.0, vh = 0.7 + h4 * 1.8, vx = Math.cos(ang) * vh, vz = Math.sin(ang) * vh;
+      const tf = 2 * vy / G, vy1 = 0.32 * vy, tb = 2 * vy1 / G, tr = tf + tb;        // flight, one small bounce, then rest
+      let y = 0.03, te = Math.min(tau, tr * 1.0);
+      if (tau > 0 && tau < tf) y = 0.03 + vy * tau - 0.5 * G * tau * tau; else if (tau >= tf && tau < tr) { const q = tau - tf; y = 0.03 + vy1 * q - 0.5 * G * q * q; }
+      const slide = tau > tr ? Math.min(0.4, (tau - tr) * 0.8) / 0.4 : 0;               // a short skid after landing
+      const px = x0 + vx * (te + 0.15 * slide), pz = z0 + vz * (te + 0.15 * slide);
+      const w = [(h2 - 0.5) * 16, (h3 - 0.5) * 16, (h5 - 0.5) * 16]; let rx = w[0] * te, ry = w[1] * te, rz = w[2] * te;
+      if (tau > tr) { const k = sm((tau - tr) / 0.25); rx = rx * (1 - k) + 0; rz = rz * (1 - k); }   // settles flat
+      const u = sm(tau / 0.55); const sx = S * 0.995 + (0.17 - S * 0.995) * u, sy = S * 0.3 + (0.05 - S * 0.3) * u, sz = S * 0.995 + (0.11 - S * 0.995) * u;
+      col.copy(base[i]); if (u > 0) col.lerp(AMBER[Math.floor(h6 * 4) % 4], u);
+      o.position.set(px, y + sy * 0.5, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col);
+      const q = pi.get(i); if (q !== undefined && plates.current[q]) { const pl = plates.current[q]; pl.position.copy(o.position); pl.quaternion.copy(o.quaternion); pl.rotateX(-Math.PI / 2); pl.translateZ(sy * 0.5 + 0.004); pl.scale.set(sx * 0.92, sz * 0.92, 1); pl.visible = tau > 0.5 || t > 2.6; }
     }
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [t, base, rnd, pi]);
-  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.42} metalness={0.2} emissive="#2a1a05" emissiveIntensity={0.25} /></instancedMesh>{NUMS.map((n, q) => <mesh key={q} ref={(r) => { if (r) plates.current[q] = r; }}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tex[q]} toneMapped={false} /></mesh>)}</>;
+  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.4} metalness={0.18} /></instancedMesh>
+    {NUMS.map((n, q) => <mesh key={q} ref={(r) => { if (r) plates.current[q] = r; }}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tex[q]} toneMapped={false} /></mesh>)}</>;
 };
 
-const NUMS = Array.from({ length: 36 }, (_, q) => q * 53 + 7);
-const numTex = (n: number) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#1a1405'; g.fillRect(0, 0, 128, 64); g.strokeStyle = '#ffd27a'; g.lineWidth = 4; g.strokeRect(3, 3, 122, 58); g.fillStyle = '#ffd27a'; g.font = '800 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 34); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; };
 export const PhotoShatter3D: React.FC = () => {
-  const f = useCurrentFrame(), t = warp(f / 30), cnt = Math.round(COUNT * sm((t - 1.1) / 1.6) / 10) * 10, ms = 1 + Math.round(1 * sm((t - 1.5) / 2.0));
-  return (<AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, #0b1440 0%, #04061a 70%)' }}>
-    <ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 42, near: 0.1, far: 100 }}>
-      <Cam t={t} /><ambientLight intensity={0.95} /><directionalLight position={[3, 5, 9]} intensity={1.7} color="#fff1d8" /><directionalLight position={[-6, 2, -3]} intensity={0.7} color="#7f96ff" /><pointLight position={[0, 0, 5]} intensity={18} color="#ffb454" distance={14} />
+  const f = useCurrentFrame(), t = warp(f / 30), ft = useMemo(() => floorTex(), []);
+  return (<AbsoluteFill style={{ background: '#04061a' }}>
+    <ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 42, near: 0.1, far: 120 }}>
+      <color attach="background" args={['#04061a']} /><fog attach="fog" args={['#04061a', 9, 26]} /><Cam t={t} />
+      <ambientLight intensity={0.85} /><directionalLight position={[3, 7, 6]} intensity={1.9} color="#fff1d8" /><directionalLight position={[-6, 3, -4]} intensity={0.6} color="#7f96ff" /><pointLight position={[0, 2.5, 1.5]} intensity={14} color="#ffb454" distance={9} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial map={ft} roughness={0.8} metalness={0.1} /></mesh>
       <Tiles t={t} />
-      <EffectComposer><Bloom intensity={0.35} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.25} darkness={0.7} /></EffectComposer>
+      <EffectComposer><Bloom intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.25} darkness={0.7} /></EffectComposer>
     </ThreeCanvas>
-    
   </AbsoluteFill>);
 };
