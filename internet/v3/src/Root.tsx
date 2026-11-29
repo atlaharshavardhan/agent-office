@@ -22,7 +22,7 @@ import { PacketBurst2, PACKETS2_FRAMES } from './v4/Packets2';
 import { London as LondonV4, LONDON_FRAMES } from './v4/London';
 import { Flight, FLIGHT_FRAMES } from './v4/Flight';
 import { Planet, PLANET_FRAMES } from './v4/Planet';
-import { SeaCable, SEACABLE_FRAMES } from './v4/SeaCable';
+import { SeaCable, SEACABLE_FRAMES, SEACABLE_FAST_FRAMES } from './v4/SeaCable';
 import { Shore, SHORE_FRAMES } from './v4/Shore';
 import { Arrive, ARRIVE_FRAMES } from './v4/Arrive';
 import { ArriveGrid } from './v4/ArriveGrid';
@@ -83,6 +83,7 @@ export const Root: React.FC = () => (
     <Composition id="RefBinTilesV" component={RefBinTiles} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="RefEarthV" component={RefEarth} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="RefShoreV" component={RefShore} durationInFrames={1} fps={30} width={1080} height={1920} />
+    <Composition id="SeaCableFastV" component={() => <Vert><SeaCable fast /></Vert>} durationInFrames={SEACABLE_FAST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PhotoShatterV" component={PhotoShatter3D} durationInFrames={SHATTER_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelRefV" component={() => <Vert><HookGlobeTravel refLook /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelV" component={() => <Vert><HookGlobeTravel /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />

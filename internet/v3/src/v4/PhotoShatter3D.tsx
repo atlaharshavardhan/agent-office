@@ -9,8 +9,9 @@ import * as THREE from 'three';
    facing the camera, and the next shot (PktStoryV) takes one packet out of that ring and opens it as the card. The camera starts above the photo,
    moves slowly down and round with the pieces, then settles in front of the ring. 9:16. */
 export const SHATTER_FRAMES = 120;
-const warp = (T: number) => (T < 0.8 ? T : T < 2.6 ? 0.8 + (T - 0.8) * 0.75 : T < 3.1 ? 2.15 + (T - 2.6) * 1.3 : T < 3.6 ? 2.8 + (T - 3.1) * 0.3 : 2.95 + (T - 3.6) * 0.5);   // slower through the break, then 0.5 s of real slow motion on the floating pieces, then the zoom
-const N = 44, NZ = 55, COUNT = N * NZ, SZ = 4.5, S = SZ / N;   // 44 x 55 tiles: the tall 4:5 photo
+const warp = (T: number) => (T < 0.8 ? T : T < 2.6 ? 0.8 + (T - 0.8) * 0.75 : T < 3.1 ? 2.15 + (T - 2.6) * 1.3 : T < 3.6 ? 2.8 + (T - 3.1) * 0.5 : 3.05 + (T - 3.6) * 0.6);   // slower through the break, then 0.5 s of real slow motion on the floating pieces, then the zoom
+const N = 12, NZ = 15, HI = 90,   /* 29 Nov: CHUNKY numbered photo tiles (Harsh's 15 Nov look), 12 x 15; tile HI is the one the camera flies to */
+  COUNT = N * NZ, SZ = 4.5, S = SZ / N;   // 44 x 55 tiles: the tall 4:5 photo
 const G = 2.4, RY = 4.3;
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -31,7 +32,7 @@ const cardTex = () => { const c = document.createElement('canvas'); c.width = 20
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const Cam: React.FC<{ t: number; T: number }> = ({ t, T }) => { const { camera } = useThree(); useLayoutEffect(() => {
   const k = sm((t - 0.2) / 2.0), f = sm((t - 1.9) / 0.9), z = sm((T - 3.55) / 0.45);     // k: down and round with the pieces, f: settle in front, z: the zoom to one packet
-  const elev = lerp(lerp(84, 34, k), 4, f) * Math.PI / 180, az = lerp(lerp(0, 34, k), 0, f) * Math.PI / 180, dist = lerp(lerp(10.5, 4.6, k), 10.8, f), ty = lerp(lerp(0, 0.9, k), RY, f), roll = -0.14 * Math.sin(Math.PI * k) * (1 - f);
+  const elev = lerp(lerp(84, 16, k), 4, f) * Math.PI / 180, az = lerp(lerp(0, 34, k), 0, f) * Math.PI / 180, dist = lerp(lerp(10.5, 4.6, k), 10.8, f), ty = lerp(lerp(0, 0.9, k), RY, f), roll = -0.14 * Math.sin(Math.PI * k) * (1 - f);
   const px = dist * Math.cos(elev) * Math.sin(az), py = ty + dist * Math.sin(elev), pz = dist * Math.cos(elev) * Math.cos(az);
   camera.position.set(lerp(px, HERO[0], z), lerp(py, HERO[1], z), lerp(pz, HERO[2] + 1.5, z)); camera.up.set(0, 1, 0); camera.lookAt(lerp(0, HERO[0], z), lerp(ty, HERO[1], z), lerp(lerp(0, -0.3, k * (1 - f)), HERO[2], z)); camera.rotateZ(roll);
   (camera as THREE.PerspectiveCamera).fov = lerp(42, 50, k * (1 - f)); (camera as THREE.PerspectiveCamera).updateProjectionMatrix(); }, [t, T, camera]); return null; };
@@ -40,10 +41,11 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
   const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]);
   const photo = useLoader(THREE.TextureLoader, staticFile('dog-photo-tall.png')); useMemo(() => { photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 8; photo.minFilter = THREE.LinearMipmapLinearFilter; photo.generateMipmaps = true; photo.needsUpdate = true; }, [photo]);
   const uvOff = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { a[i * 2] = (i % N) / N; a[i * 2 + 1] = 1 - (Math.floor(i / N) + 1) / NZ; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
-  const card = useMemo(() => cardTex(), []), aMix = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1), []), aCell = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { const v = i === 968 ? 0 : 1 + ((i * 5 + 3) % 7); a[i * 2] = v % 4; a[i * 2 + 1] = 1 - Math.floor(v / 4); } return new THREE.InstancedBufferAttribute(a, 2); }, []);
-  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ map: photo, roughness: 0.45, metalness: 0.1 }); m.onBeforeCompile = (sh) => { sh.uniforms.cardTex = { value: card };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; attribute vec2 aCell; varying float vMix; varying vec2 vCard;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vCard = ((vec2(1.0) - uv) + aCell) * vec2(0.25, 0.5);\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * vec2(1.0 / ' + N.toFixed(1) + ', 1.0 / ' + NZ.toFixed(1) + ') + uvOff;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cardTex; varying float vMix; varying vec2 vCard;').replace('#include <map_fragment>', 'vec4 ph = texture2D(map, vMapUv); vec4 cd = texture2D(cardTex, vCard); diffuseColor *= mix(ph, cd, vMix);'); }; return m; }, [photo, card]);
+  const tileMap = useMemo(() => { const c = document.createElement('canvas'); c.width = N * 120; c.height = NZ * 120; const g = c.getContext('2d')!; g.drawImage(photo.image as any, 0, 0, c.width, c.height); for (let i = 0; i < COUNT; i++) { const x = (i % N) * 120, y = Math.floor(i / N) * 120; g.strokeStyle = 'rgba(255,214,140,.55)'; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, 117, 117); g.fillStyle = 'rgba(22,10,32,.86)'; g.beginPath(); g.roundRect(x + 7, y + 7, 70, 26, 7); g.fill(); g.fillStyle = '#ffc24a'; g.font = '800 19px monospace'; g.textBaseline = 'middle'; g.fillText('#' + (i === HI ? '1204' : String((i * 11 + 7) % 2000).padStart(4, '0')), x + 12, y + 21); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; }, [photo]);
+  const card = useMemo(() => cardTex(), []), aMix = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(COUNT), 1), []), aCell = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { const v = i === HI ? 0 : 1 + ((i * 5 + 3) % 7); a[i * 2] = v % 4; a[i * 2 + 1] = 1 - Math.floor(v / 4); } return new THREE.InstancedBufferAttribute(a, 2); }, []);
+  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ map: tileMap, roughness: 0.4, metalness: 0.15 }); m.onBeforeCompile = (sh) => { sh.uniforms.cardTex = { value: card };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff; attribute float aMix; attribute vec2 aCell; varying float vMix; varying vec2 vCard; varying float vSide;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMix = aMix; vSide = 1.0 - step(0.5, abs(normal.y)); vCard = ((vec2(1.0) - uv) + aCell) * vec2(0.25, 0.5);\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * vec2(1.0 / ' + N.toFixed(1) + ', 1.0 / ' + NZ.toFixed(1) + ') + uvOff;\n#endif');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cardTex; varying float vMix; varying vec2 vCard; varying float vSide;').replace('#include <map_fragment>', 'vec4 ph = mix(texture2D(map, vMapUv), vec4(0.40, 0.23, 0.06, 1.0), vSide); vec4 cd = texture2D(cardTex, vCard); diffuseColor *= mix(ph, cd, vMix);'); }; return m; }, [tileMap, card]);
   const tex = useMemo(() => NUMS.map((n) => numTex(n)), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n * 3 % COUNT, q])), []);
   const rnd = useMemo(() => { let a = 987654321; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R(), R()]); }, []);
   useLayoutEffect(() => {
@@ -53,12 +55,12 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
       const r = Math.hypot(x0, z0) / (SZ * 0.55), t0 = 0.9 + r * 0.6 + h1 * 0.2, tau = Math.max(0, t - t0);
       const vy = 2.2 + h2 * 3.2 * (1.15 - Math.min(1, r)), ang = Math.atan2(z0, x0) + (h3 - 0.5) * 1.0, vh = 0.6 + h4 * 1.6;
       let px = x0 + Math.cos(ang) * vh * tau, pz = z0 + Math.sin(ang) * vh * tau, py = Math.max(0.03, 0.03 + vy * tau - 0.5 * G * tau * tau);     // flying, no landing
-      let rx = (h2 - 0.5) * 14 * tau, ry = (h3 - 0.5) * 14 * tau, rz = (h5 - 0.5) * 14 * tau;
-      const u = sm(tau / 0.55); let sx = S * 0.995 + (0.27 - S * 0.995) * u, sy = S * 0.3 + (0.014 - S * 0.3) * u, sz = S * 0.995 + (0.17 - S * 0.995) * u; aMix.setX(i, sm((tau - 0.15) / 0.5));
+      let rx = (h2 - 0.5) * 7 * tau, ry = (h3 - 0.5) * 7 * tau, rz = (h5 - 0.5) * 7 * tau;
+      const u = sm(tau / 0.55), hz = i === HI ? sm((t - 2.6) / 0.5) : 0; let sx = lerp(S * lerp(0.995, 0.93, u), 0.27, hz), sy = lerp(S * 0.26, 0.014, hz), sz = lerp(S * lerp(0.995, 0.93, u), 0.17, hz); aMix.setX(i, hz);
       col.set(1, 1, 1); if (u > 0) col.lerp(AMBER[Math.floor(h6 * 4) % 4], u * 0.1);
       if (u2 > 0) {   // the pieces spread out and float everywhere (no ring), drifting slowly
-        const hero = i === 968, cx = hero ? HERO[0] : (h1 - 0.5) * 5.0 + Math.sin(t * 1.1 + i) * 0.12, cy = hero ? HERO[1] : RY + (h4 - 0.5) * 8.2 + Math.cos(t * 0.9 + i * 1.3) * 0.12, cz = hero ? HERO[2] : (h3 - 0.5) * 5.0;
-        px = lerp(px, cx, u2); py = lerp(py, cy, u2); pz = lerp(pz, cz, u2); rx = lerp(rx, Math.PI / 2 + (h2 - 0.5) * 1.2 + t * (h5 - 0.5) * 0.8, u2); ry = lerp(ry, (h3 - 0.5) * 1.2 + t * (h6 - 0.5) * 0.8, u2); rz = lerp(rz, h1 * 6.28, u2);
+        const hero = i === HI, dt = t - 1.9, cx = hero ? HERO[0] : (h1 - 0.5) * 5.4 + (h5 - 0.5) * 1.5 * dt + Math.sin(t * 2.1 + i) * 0.16, cy = hero ? HERO[1] : RY + (h4 - 0.5) * 8.4 + (h6 - 0.3) * 1.3 * dt + Math.cos(t * 1.7 + i * 1.3) * 0.16, cz = hero ? HERO[2] : (h3 - 0.5) * 5.0 + (h2 - 0.5) * 1.0 * dt;   /* they keep drifting and tumbling in the slow motion: never frozen (Harsh 29 Nov) */
+        px = lerp(px, cx, u2); py = lerp(py, cy, u2); pz = lerp(pz, cz, u2); rx = lerp(rx, Math.PI / 2 + (h2 - 0.5) * 1.4 + t * (h5 - 0.5) * 1.5, u2); ry = lerp(ry, (h3 - 0.5) * 1.4 + t * (h6 - 0.5) * 1.5, u2); rz = lerp(rz, h1 * 6.28 + t * (h4 - 0.5) * 2.0, u2);
         if (hero) { rx = lerp(rx, Math.PI / 2, u2) * 1 + 0; rx = Math.PI / 2 * u2 + rx * 0; ry = Math.PI; rz = 0; }   // the card the camera flies to faces us, upright
       }
       o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col);

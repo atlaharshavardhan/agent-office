@@ -78,8 +78,11 @@ const Tag: React.FC<{ t: number; at: THREE.Vector3; text: string; sub?: string; 
   return <g opacity={o}><line x1={x} y1={y} x2={lx} y2={ly + (dy < 0 ? 30 : -30)} stroke={col} strokeWidth={2.5} /><circle cx={x} cy={y} r={6} fill={col} stroke="#070a22" strokeWidth={2.5} />
     <g transform={`translate(${lx} ${ly})`}><defs><linearGradient id="cbF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#24357e" /><stop offset="1" stopColor="#0a1030" /></linearGradient><linearGradient id="cbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" stopOpacity={0.28} /><stop offset="1" stopColor="#ffffff" stopOpacity={0} /></linearGradient></defs><g style={{ filter: `drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 16px ${col}66)` }}><rect x={-w / 2} y={-46} width={w} height={sub ? 128 : 78} rx={24} fill="url(#cbF)" stroke={col} strokeWidth={3.5} /><path d={`M ${-w / 2 + 26} -45 H ${w / 2 - 26} Q ${w / 2 - 4} -45 ${w / 2 - 4} -22 V -12 H ${-w / 2 + 4} V -22 Q ${-w / 2 + 4} -45 ${-w / 2 + 26} -45 Z`} fill="url(#cbH)" /><rect x={-w / 2 + 16} y={-30} width={9} height={sub ? 98 : 48} rx={4.5} fill={col} /></g><text x={10} y={8} textAnchor="middle" fill="#ffffff" style={{ font: `800 46px ${FONT.ui}`, letterSpacing: '0.03em', filter: `drop-shadow(0 0 10px ${col}aa)` }}>{text}</text>{sub && <text x={10} y={52} textAnchor="middle" fill="#d6e4ff" style={{ font: `600 30px ${FONT.mono}` }}>{sub}</text>}</g></g>; };
 
-export const SeaCable: React.FC = () => {
-  const f = useCurrentFrame(), t = f / FPS, o = OUT(t);
+/* fast = the 5 second cut (Harsh 29 Nov): 0 to 1.8 s the hose, then the layers snap open in 0.6 s with no explanation, then 2.4 to 5 s the glass fibres */
+export const SEACABLE_FAST_FRAMES = 150;
+const fastT = (T: number) => (T < 1.8 ? 0.6 + (T / 1.8) * 2.8 : T < 2.4 ? 3.4 + smooth((T - 1.8) / 0.6) * 9.2 : 12.6 + ((T - 2.4) / 2.6) * 2.4);
+export const SeaCable: React.FC<{ fast?: boolean }> = ({ fast }) => {
+  const f = useCurrentFrame(), t = fast ? fastT(f / FPS) : f / FPS, o = OUT(t);
   return (
     <AbsoluteFill style={{ background: '#070a22' }}>
       <ThreeCanvas width={F.W} height={F.H} gl={{ antialias: true }} camera={{ fov: 36, near: 0.05, far: 300 }}>
@@ -93,7 +96,7 @@ export const SeaCable: React.FC = () => {
         <EffectComposer><Bloom intensity={0.5} luminanceThreshold={0.85} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.22} darkness={0.75} /></EffectComposer>
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
-        <Tag t={t} at={along(-0.5, -3.2, 0.4)} text="GARDEN HOSE" sub="about the same thickness" a={1.2} b={3.6} dx={-60} dy={150} col="#7dffb0" />
+        {!fast && <Tag t={t} at={along(-0.5, -3.2, 0.4)} text="GARDEN HOSE" sub="about the same thickness" a={1.2} b={3.6} dx={-60} dy={150} col="#7dffb0" />}
       </svg></AbsoluteFill>
       
     </AbsoluteFill>
