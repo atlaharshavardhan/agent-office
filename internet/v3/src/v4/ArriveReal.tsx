@@ -30,9 +30,9 @@ const atlasTex = (_txt: string) => { const c = cv(COLS * 96, ROWS * 62), g = c.g
     [['#c2412b', 34], ['#2a6fb0', 44], ['#9a6a14', 54]].forEach(([col, yy]: any, q) => { g.fillStyle = col; g.beginPath(); g.roundRect(x + 6, y + yy - 3, 7, 7, 2); g.fill(); g.fillStyle = '#24102a'; g.beginPath(); g.roundRect(x + 17, y + yy - 2, 40 - q * 7, 4.5, 2); g.fill(); g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.roundRect(x + 66, y + yy - 4, 24, 8, 4); g.fill(); g.globalAlpha = 1; }); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /* a missing packet: a neat red tag "MISSING #1089" with a pointer, floating over its empty slot */
-const redTex = (txt: string) => { const c = cv(512, 200), g = c.getContext('2d')!; g.shadowColor = 'rgba(255,50,70,.8)'; g.shadowBlur = 22; const gr = g.createLinearGradient(0, 20, 0, 150); gr.addColorStop(0, '#5a1420'); gr.addColorStop(1, '#2a0810'); g.fillStyle = gr; g.beginPath(); g.roundRect(30, 20, 452, 130, 30); g.fill(); g.shadowBlur = 0;
-  g.strokeStyle = '#ff5a68'; g.lineWidth = 6; g.beginPath(); g.roundRect(30, 20, 452, 130, 30); g.stroke(); g.fillStyle = '#ff5a68'; g.beginPath(); g.moveTo(232, 150); g.lineTo(256, 190); g.lineTo(280, 150); g.fill();
-  g.fillStyle = '#ff5a68'; g.beginPath(); g.roundRect(48, 38, 12, 94, 6); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffb0b6'; g.font = '800 34px Manrope, sans-serif'; g.fillText('MISSING', 262, 70); g.fillStyle = '#fff'; g.font = '900 62px "IBM Plex Mono", monospace'; g.fillText(txt, 262, 130);
+const redTex = (txt: string) => { const c = cv(512, 200), g = c.getContext('2d')!; g.shadowColor = 'rgba(255,50,70,.8)'; g.shadowBlur = 22; const gr = g.createLinearGradient(0, 20, 0, 150); gr.addColorStop(0, '#5a1420'); gr.addColorStop(1, '#2a0810'); g.fillStyle = gr; g.beginPath(); g.roundRect(20, 35, 440, 130, 30); g.fill(); g.shadowBlur = 0; g.fillStyle = '#ff5a68'; g.beginPath(); g.moveTo(458, 76); g.lineTo(506, 100); g.lineTo(458, 124); g.fill();
+  g.strokeStyle = '#ff5a68'; g.lineWidth = 6; g.beginPath(); g.roundRect(20, 35, 440, 130, 30); g.stroke(); 
+  g.fillStyle = '#ff5a68'; g.beginPath(); g.roundRect(38, 53, 12, 94, 6); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffb0b6'; g.font = '800 34px Manrope, sans-serif'; g.fillText('MISSING', 246, 85); g.fillStyle = '#fff'; g.font = '900 62px "IBM Plex Mono", monospace'; g.fillText(txt, 246, 145);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const slotTex = () => { const c = cv(224, 144), g = c.getContext('2d')!; g.fillStyle = 'rgba(255,60,80,.16)'; g.beginPath(); g.roundRect(8, 8, 208, 128, 14); g.fill(); g.setLineDash([22, 14]); g.strokeStyle = '#ff5a68'; g.lineWidth = 9; g.beginPath(); g.roundRect(8, 8, 208, 128, 14); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const K = [
@@ -67,7 +67,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
     {LOST.map((n, i) => miss > 0.01 && <group key={n} position={[SX(n), 0, SZ(n)]}>
       <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.12, 0.72]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.5, 28]} /><meshBasicMaterial color="#ff2a3a" transparent opacity={miss * (0.08 + 0.1 * bl)} depthWrite={false} /></mesh>
-      <sprite position={[0, 1.55 + Math.sin(t * 3 + i) * 0.08, 0]} scale={[2.6, 1.02, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
+      <sprite position={[-1.62, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
   </>); };
 export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[]; emis: string; text: string }> = {
   card: { base: [0.78, 0.62, 0.3], fall: [0.72, 0.57, 0.28], hot: [1, 0.93, 0.74], emis: '#3a2a10', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
