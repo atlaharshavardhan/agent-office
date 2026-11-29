@@ -76,7 +76,7 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
 const GoldCard: React.FC<{ T: number }> = ({ T }) => { const inn = sm((T - 3.85) / 0.5); if (inn <= 0) return null;
   const FONT = 'Manrope, "Helvetica Neue", Arial, sans-serif', MONO = '"IBM Plex Mono", "DejaVu Sans Mono", monospace', bob = Math.sin(T * 1.6) * 8, k = 0.3 + 0.7 * inn;
   const rows: [string, string, string, string, string, number][] = [['TO', 'where it goes', '86.14.203.57', 'London', '#a8321e', 5.25], ['FROM', 'where it came from', '49.37.118.202', 'Hyderabad', '#1f5c9a', 6.3], ['PIECE', 'its place in the photo', '1,204 of 2,000', '1,500 bytes', '#5a3a08', 7.4]];
-  const stamp = sm((T - 8.6) / 0.25), bar = sm((T - 7.6) / 0.6);
+  const stamp = sm((T - 7.9) / 0.25), bar = sm((T - 7.5) / 0.4);   // 29 Nov: the ENCRYPTED stamp lands 0.7 s earlier, so it is clearly seen before the scene ends
   return <AbsoluteFill><div style={{ position: 'absolute', inset: 0, background: 'rgba(3,4,16,.42)', opacity: inn }} />
     <svg width={1080} height={1920} style={{ position: 'absolute', filter: 'drop-shadow(0 26px 40px rgba(0,0,0,.6)) drop-shadow(0 0 44px rgba(255,190,70,.45))' }}>
       <defs><linearGradient id="gcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbd676" /><stop offset="0.55" stopColor="#f0b440" /><stop offset="1" stopColor="#dc9a26" /></linearGradient>
