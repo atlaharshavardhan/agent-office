@@ -6,7 +6,7 @@ import { Prototype } from './Prototype';
 import { Vert, Horiz } from './v4/frame';
 import { Part2V6, PART2V6_FRAMES } from './v4/Part2V6';
 import { DogBetter } from './v4/DogBetter';
-import { HookGlobeTravel, HOOK_TRAVEL_FRAMES } from './v4/HookTravel';
+import { HookGlobeTravel, HOOK_TRAVEL_FRAMES, HOOK_FAST_FRAMES } from './v4/HookTravel';
 import { PhotoShatter3D, SHATTER_FRAMES } from './v4/PhotoShatter3D';
 import { FiberJourney, FIBER_FRAMES } from './v4/Fiber';
 import { FbB2, FbB3, FbB4 } from './v4/FibreHyd';
@@ -86,6 +86,7 @@ export const Root: React.FC = () => (
     <Composition id="RefShoreV" component={RefShore} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="SeaCableFastV" component={() => <Vert><SeaCable fast /></Vert>} durationInFrames={SEACABLE_FAST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookFlashV" component={HookFlash} durationInFrames={HOOK_FLASH_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="HookTravelFastV" component={() => <Vert><HookGlobeTravel fast /></Vert>} durationInFrames={HOOK_FAST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PhotoShatterV" component={PhotoShatter3D} durationInFrames={SHATTER_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelRefV" component={() => <Vert><HookGlobeTravel refLook /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelV" component={() => <Vert><HookGlobeTravel /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
