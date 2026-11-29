@@ -70,7 +70,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
       <mesh position={[0, 0.014, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[SW * 0.98, SH * 0.97]} /><meshBasicMaterial color="#1c0710" transparent opacity={miss} toneMapped={false} /></mesh>
       <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[SW, SH]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.5, 28]} /><meshBasicMaterial color="#ff2a3a" transparent opacity={miss * (0.08 + 0.1 * bl)} depthWrite={false} /></mesh>
-      <sprite position={[-2.2, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
+      <sprite renderOrder={50} position={[-2.2, 0.95 + Math.sin(t * 3 + i) * 0.05, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} depthTest={false} toneMapped={false} /></sprite></group>)}
   </>); };
 export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[]; emis: string; text: string }> = {
   card: { base: [0.5, 0.3, 0.09], fall: [0.5, 0.3, 0.09], hot: [1, 0.86, 0.5], emis: '#2a1804', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
