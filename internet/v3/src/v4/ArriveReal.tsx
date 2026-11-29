@@ -68,7 +68,7 @@ export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[
 };
 const lerp3 = (a: number, b: number, u: number) => a + (b - a) * u;
 export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' }> = ({ pal = 'amber', cat = 'dog' }) => {
-  const Photo: React.FC = () => { const tt = useCurrentFrame() / 30, bv = Math.max(0, 1 - Math.abs((tt - 12.15) / 0.12), 1 - Math.abs((tt - 13.0) / 0.12)); return (cat === 'dog' ? <DogBetter blink={Math.min(1, bv * 1.4)} /> : <CatPhoto gold={cat === 'gold'} />); }; const f = useCurrentFrame(), t = f / 30, ms = Math.round(lp(62, 65, sm((t - 0.3) / 9.6)));
+  const Photo: React.FC = () => { const tt = useCurrentFrame() / 30, bv = Math.max(0, 1 - Math.abs((tt - 12.15) / 0.12))   /* ONE blink only (Harsh) */; return (cat === 'dog' ? <DogBetter blink={Math.min(1, bv * 1.4)} /> : <CatPhoto gold={cat === 'gold'} />); }; const f = useCurrentFrame(), t = f / 30, ms = Math.round(lp(62, 65, sm((t - 0.3) / 9.6)));
   let landed = 0; const got: boolean[] = []; for (let n = 0; n < NT; n++) { const g = t >= TA(n) + FALL; got.push(g); if (g) landed++; }
   const count = Math.round((2000 * landed) / NT), pct = Math.round((100 * landed) / NT), TWd = 230 / COLS, THd = 230 / ROWS, hot = t < TL + 0.7 && t > 4.9 && count > 1000;
   const cap = (txt: string, o: number) => <div style={{ position: 'absolute', left: 0, right: 0, top: 1700, display: 'flex', justifyContent: 'center', opacity: o }}><div style={{ padding: '16px 36px', borderRadius: 40, background: '#2a1630', border: '3px solid #ffb454', font: `800 46px/1 ${FONT.ui}`, color: '#fff1dc', textAlign: 'center' }}>{txt}</div></div>;
