@@ -18,7 +18,7 @@ let FAST = false; const prog = (t: number) => (FAST ? progFast(t) : progSlow(t))
 export const HookGlobeTravel: React.FC<{ refLook?: boolean; fast?: boolean }> = ({ refLook = true, fast }) => {
   FAST = !!fast; const f = useCurrentFrame(), t = f / 30, zm = fast ? zoomFast(t) : 0, tt = T0 + t, u = prog(t);
   const head = (x: number) => routeAt(MAIN, prog(x - T0)) as LL;
-  ov.lon = null as any; ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = false; ov.sat = false; ov.blue = false; ov.dy = 0; ov.alt = null; ov.cut = null; ov.ref = refLook;
+  ov.lon = null as any; ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = false; ov.sat = false; ov.blue = false; ov.dy = 0; ov.alt = null; ov.cut = null; ov.web = null; ov.ref = refLook;
   ov.u = (x: number) => prog(x - T0);
   ov.cam = (x: number) => { const h = head(x), q = clamp01((x - T0) / D); if (FAST) { const z = zoomFast(x - T0); return { lon: h[0] - 4 * (1 - z), lat: lerp(lerp(8, h[1] * 0.75 + 4, 0.6), h[1], z), d: lerp(19, 11.7, z), fov: 42 }; } return { lon: h[0] - 6 * (1 - q), lat: lerp(8, h[1] * 0.75 + 4, 0.6) , d: (refLook ? 17 : 24) + (refLook ? 3 : 7) * Math.sin(Math.PI * Math.min(1, q * 1.05)), fov: 42 }; };
   const [mx, my, mf] = project(tt, ll(routeAt(MAIN, u) as unknown as LL, R * 1.012));
