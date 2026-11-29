@@ -21,6 +21,7 @@ const Fx: React.FC<{ b?: number; th?: number }> = ({ b = 0.7, th = 0.6 }) => <Ef
 const Shell: React.FC<{ bg: string; children: React.ReactNode; over?: React.ReactNode }> = ({ bg, children, over }) => <AbsoluteFill style={{ background: bg }}><ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 40 }}><color attach="background" args={[bg]} />{children}</ThreeCanvas>{over}</AbsoluteFill>;
 
 /* ---------- 1. the photo as a wall of gold ones and zeros, a 3D lock in front ---------- */
+const SYM = '@#$%&*?<>/~+=!^';
 /* t = seconds. 0 to 0.7 s the photo turns into digits (top to bottom), the digits keep flickering; from 2.0 s a gold lock drops in and snaps shut at 2.7 s (encryption) */
 const WallTex: React.FC<{ t: number }> = ({ t }) => { const img = usePhoto(); const C = 46, Rw = 82, cs = 46;
   const d = useMemo(() => { const [s0, sg] = mk(C, Rw); sg.fillStyle = '#1a1208'; sg.fillRect(0, 0, C, Rw); sg.filter = 'contrast(1.45) saturate(1.3)'; sg.drawImage(img, 0, 12, C, C * img.height / img.width); sg.filter = 'none'; return sg.getImageData(0, 0, C, Rw).data; }, [img]);
@@ -28,23 +29,38 @@ const WallTex: React.FC<{ t: number }> = ({ t }) => { const img = usePhoto(); co
   const g = cv0.getContext('2d')!; g.fillStyle = '#050308'; g.fillRect(0, 0, cv0.width, cv0.height); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let y = 0; y < Rw; y++) for (let x = 0; x < C; x++) { const i = (y * C + x) * 4, lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, L = Math.pow(Math.max(0, Math.min(1, (lum - 0.1) / 0.75)), 1.2), hc = hash(x * 13.1 + y * 7.7);
     if ((y / Rw) * 0.75 + hc * 0.25 > t / 0.7) { g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.fillRect(x * cs, y * cs, cs, cs); continue; }
-    const h = hash(x * 3.7 + y * 9.1 + Math.floor(t * 7 + hc * 7) * 1.37), K = 0.8 + 1.0 * L, r = Math.min(255, Math.round((d[i] * 0.85 + 255 * 0.15 * lum) * K)), gg = Math.min(255, Math.round((d[i + 1] * 0.85 + 190 * 0.15 * lum) * K)), b = Math.min(255, Math.round(d[i + 2] * 0.75 * K));
+    const scr = Math.max(0, Math.min(1, (t - 2.74 - hc * 0.5) / 0.25)), h = hash(x * 3.7 + y * 9.1 + Math.floor(t * 7 + hc * 7) * 1.37);
+    if (scr > 0) { const v = 0.25 + 0.75 * hash(x * 5.3 + y * 2.9 + Math.floor(t * 5 + hc * 5)); g.fillStyle = `rgb(${Math.round(70 + 30 * hc)},${Math.round(44 + 18 * hc)},${Math.round(14 + 8 * hc)})`; g.fillRect(x * cs, y * cs, cs, cs); g.fillStyle = `rgb(${Math.round(255 * v)},${Math.round(196 * v)},${Math.round(70 * v)})`; g.font = `700 ${Math.round(cs * 0.82)}px ${MONO}`; g.fillText(SYM[Math.floor(h * SYM.length) % SYM.length], x * cs + cs / 2, y * cs + cs / 2 + 2); continue; }
+    const K = 0.8 + 1.0 * L, r = Math.min(255, Math.round((d[i] * 0.85 + 255 * 0.15 * lum) * K)), gg = Math.min(255, Math.round((d[i + 1] * 0.85 + 190 * 0.15 * lum) * K)), b = Math.min(255, Math.round(d[i + 2] * 0.75 * K));
     g.fillStyle = `rgb(${Math.round(d[i] * 0.6)},${Math.round(d[i + 1] * 0.5)},${Math.round(d[i + 2] * 0.38)})`; g.fillRect(x * cs, y * cs, cs, cs); g.fillStyle = `rgb(${r},${gg},${b})`; g.font = `${L > 0.5 ? 800 : 600} ${Math.round(cs * (0.78 + 0.3 * L))}px ${MONO}`; g.fillText(h > 0.5 ? '1' : '0', x * cs + cs / 2, y * cs + cs / 2 + 2); }
   tex.needsUpdate = true;
   return <mesh><planeGeometry args={[8.6, 15.33]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>; };
 const Lock: React.FC<{ t: number }> = ({ t }) => { const gold = { color: '#e9a92c', metalness: 0.95, roughness: 0.22, emissive: '#5a3200', emissiveIntensity: 0.55 }, steel = { color: '#d9dde6', metalness: 1, roughness: 0.16, emissive: '#20242c', emissiveIntensity: 0.5 };
   const sh = useMemo(() => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(V(-0.5, 0.1 + k * 0.1, 0)); for (let k = 1; k < 24; k++) { const a = Math.PI - (k / 24) * Math.PI; pts.push(V(Math.cos(a) * 0.5, 0.7 + Math.sin(a) * 0.5, 0)); } for (let k = 6; k >= 0; k--) pts.push(V(0.5, 0.1 + k * 0.1, 0)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.13, 20, false); }, []);
   const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, inn = sm((t - 2.0) / 0.35), shut = sm((t - 2.62) / 0.08), pop = Math.max(0, 1 - Math.abs(t - 2.74) / 0.22);
-  if (inn <= 0.001) return null;
-  return <group position={[0.45, -1.6 + (1 - inn) * 5.5, 2.4]} rotation={[0.06, -0.42 + (1 - inn) * 1.2, 0.04]} scale={1.5 * (0.6 + 0.4 * inn) * (1 + 0.06 * pop)}>
+  const away = sm((t - 3.85) / 0.4); if (inn <= 0.001 || away >= 0.999) return null;
+  return <group position={[0.45 + away * 1.6, -1.6 + (1 - inn) * 5.5 - away * 7.5, 2.4]} rotation={[0.06, -0.42 + (1 - inn) * 1.2, 0.04]} scale={1.5 * (0.6 + 0.4 * inn) * (1 + 0.06 * pop)}>
     <mesh geometry={sh} position={[0, 0.42 + 0.3 * (1 - shut), 0]}><meshStandardMaterial {...steel} /></mesh>
     <RoundedBox args={[1.7, 1.36, 0.6]} radius={0.16} smoothness={6} position={[0, -0.1, 0]}><meshStandardMaterial {...gold} emissiveIntensity={0.55 + 1.6 * pop} /></RoundedBox>
     <RoundedBox args={[1.46, 1.12, 0.06]} radius={0.1} smoothness={4} position={[0, -0.1, 0.3]}><meshStandardMaterial color="#f6c452" metalness={0.9} roughness={0.3} emissive="#6a3c00" emissiveIntensity={0.5 + 1.6 * pop} /></RoundedBox>
     <mesh position={[0, 0.02, 0.345]}><circleGeometry args={[0.15, 28]} /><meshBasicMaterial color="#1a0d02" /></mesh><mesh position={[0, -0.2, 0.345]}><planeGeometry args={[0.12, 0.36]} /><meshBasicMaterial color="#1a0d02" /></mesh>
     <pointLight position={[0, 0.2, 1.6]} intensity={5 + 30 * pop} color="#ffd9a0" distance={6} /></group>; };
-export const BINWALL_FRAMES = 120;
-export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 4), k = u * u * (3 - 2 * u);
-  return <Shell bg="#050308"><Cam p={[-1.5 + 1.1 * k, -0.4 + 0.2 * k, 12.6 - 1.2 * k]} l={[0.05, -0.1 - 0.5 * k, 0]} fov={62} roll={0.01 * (1 - k)} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
+/* 4.0 to 6.4 s, same gold wall (Harsh 29 Nov: the blue lens shot did not match): a gold magnifying glass comes in over the scrambled wall, an eye looks, blinks, and finds NOTHING TO SEE */
+const Lens: React.FC<{ t: number }> = ({ t }) => { const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, inn = sm((t - 4.0) / 0.45); if (inn <= 0) return null;
+  const cx = 540 + (1 - inn) * 760 + 16 * Math.sin(t * 1.7), cy = 860 + 14 * Math.cos(t * 1.3), r = 270, bl = Math.max(0, 1 - Math.abs(t - 5.05) / 0.12), card = sm((t - 5.35) / 0.3), look = Math.sin(t * 5) * 26 * (1 - card);
+  return <AbsoluteFill><svg width={1080} height={1920}><defs><clipPath id="lzC"><circle cx={cx} cy={cy} r={r - 10} /></clipPath><linearGradient id="lzR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0b8" /><stop offset="0.45" stopColor="#e9a92c" /><stop offset="1" stopColor="#8a5a12" /></linearGradient><radialGradient id="lzG" cx="0.35" cy="0.3"><stop offset="0" stopColor="#3a2608" stopOpacity={0.82} /><stop offset="1" stopColor="#0c0703" stopOpacity={0.93} /></radialGradient></defs>
+    <g style={{ filter: 'drop-shadow(0 18px 30px rgba(0,0,0,.6))' }}>
+      <g transform={`translate(${cx} ${cy}) rotate(42)`}><rect x={r - 4} y={-26} width={250} height={52} rx={24} fill="url(#lzR)" /><rect x={r + 40} y={-26} width={170} height={52} rx={24} fill="#3a2046" /></g>
+      <circle cx={cx} cy={cy} r={r} fill="url(#lzG)" stroke="url(#lzR)" strokeWidth={20} /></g>
+    <g clipPath="url(#lzC)">{Array.from({ length: 49 }).map((_, k) => { const gx = k % 7, gy = Math.floor(k / 7), h = hash(k * 7.3 + Math.floor(t * 4 + hash(k) * 4)); return <text key={k} x={cx - 240 + gx * 80} y={cy - 220 + gy * 80} fontFamily={MONO} fontWeight={800} fontSize={58} textAnchor="middle" fill={k % 3 ? '#ffc94a' : '#fff0c0'} opacity={0.5 + 0.5 * hash(k + 3)}>{SYM[Math.floor(h * SYM.length) % SYM.length]}</text>; })}
+      <path d={`M ${cx - 150} ${cy - 150} A 210 210 0 0 1 ${cx - 30} ${cy - 205}`} stroke="#fff" strokeOpacity={0.35} strokeWidth={10} fill="none" strokeLinecap="round" /></g>
+    <g opacity={1 - card} transform={`translate(${cx} ${cy})`}><path d={`M -150 0 Q 0 ${-92 * (1 - bl)} 150 0 Q 0 ${92 * (1 - bl)} -150 0 Z`} fill="#fff8ea" stroke="#2a1806" strokeWidth={6} />
+      {bl < 0.6 && <g><circle cx={look} cy={0} r={48} fill="#b4701c" /><circle cx={look} cy={0} r={24} fill="#1a0d02" /><circle cx={look - 14} cy={-14} r={9} fill="#fff" /></g>}</g>
+    <g opacity={card} transform={`translate(${cx} ${cy}) scale(${0.85 + 0.15 * card})`}><rect x={-215} y={-52} width={430} height={104} rx={22} fill="#1e0f2a" stroke="#ffc94a" strokeWidth={6} /><text x={0} y={16} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={46} fill="#ffe2a0" letterSpacing={1}>NOTHING TO SEE</text></g>
+  </svg></AbsoluteFill>; };
+export const BINWALL_FRAMES = 192;
+export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 6.4), k = u * u * (3 - 2 * u);
+  return <Shell bg="#050308" over={<Lens t={t} />}><Cam p={[-1.5 + 1.1 * k, -0.4 + 0.2 * k, 12.6 - 1.2 * k]} l={[0.05, -0.1 - 0.5 * k, 0]} fov={62} roll={0.01 * (1 - k)} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
     <WallTex t={t} /><Lock t={t} /><Fx b={0.55} th={0.72} /></Shell>; };
 
 /* ---------- tiles cut from the photo (thick boxes; the front face shows its piece of the atlas) ---------- */

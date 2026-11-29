@@ -43,7 +43,7 @@ RAW = [
  ('s1', 's1', R6, 's1n', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
  ('bw1', 'bw', R6, 'bw', 0, 0.0, 2.0, s_('n1', 'b'), s_('n1', 'c1')),      # the photo becomes a wall of ones and zeros
  ('bw2', 'bw', R6, 'bw', 0, 2.0, 4.0, s_('n1', 'c1'), s_('n1', 'c2')),   # the gold lock snaps shut on it
- ('s6', 's6', R6, 's6', 0, 0.0, 2.37, s_('n1', 'c2'), s_('n2', 'a')),
+ ('bw3', 'bw', R6, 'bw', 0, 4.0, 6.4, s_('n1', 'c2'), s_('n2', 'a')),      # same gold wall, now scrambled: the lens and the eye find nothing to see (replaces the blue lens shot)
  ('pb', 'pb', R6, 'pbn', 0, 0.0, 4.0, s_('n2', 'a'), s_('n2', 'a') + 3.9),
  ('pa', 'pa', R6, 'pa', 4.2, 4.2, 8.67, s_('n2', 'a') + 3.9, s_('n2', 'c')),   # from the moment one packet comes forward and opens as the card
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
