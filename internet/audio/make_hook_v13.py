@@ -36,26 +36,37 @@ CAM = {
 # 29 Nov: he taps Send > the photo shoots away on a streak of light (0.7 s, beam sound) > flash > her room and notification > globe, zoom in on the light > the beam in the sea cable > zoom out, same globe, London
 SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD - 0.1, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.05, 'nt.mp4', 60, 0),
          ('ga', 3.9, 5.3, 'ga.mp4', 42, 0), ('sea', 5.22, 6.35, 'sea.mp4', 36, 0), ('gb', 6.17, HL, 'gb.mp4', 102, 0)]
+def dups(f):      # indices of frames that repeat the previous one while the picture is moving (inside a source clip)
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', 'scale=216:384,format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(-1, 384, 216).astype(float); d = np.abs(a[1:] - a[:-1]).mean((1, 2))
+    return [i + 1 for i in range(1, len(d) - 1) if d[i] < 0.12 and (d[i - 1] + d[i + 1]) / 2 > 1.0]
 class Src:
-    def __init__(s, f, n): s.p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{f}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE); s.n = n; s.i = -1; s.cur = None
-    def get(s, idx):
-        idx = max(0, min(s.n - 1, idx))
+    """29 Nov: the hook stutter came from picking source frames with Python's round(): exact .5 positions round half-to-even, so some frames were shown twice. Now the source frame position is fractional and two neighbouring frames are BLENDED: no repeated frames."""
+    def __init__(s, f, n):
+        s.f = f'{SRC}/{f}'; s.dup = set(dups(s.f)); s.U = [i for i in range(n) if i not in s.dup]; s.n = len(s.U)
+        s.p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', s.f, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE); s.i = -1; s.buf = {}
+    def raw(s, idx):
         while s.i < idx:
             b = s.p.stdout.read(W * H * 3)
             if len(b) < W * H * 3: break
-            s.cur = Image.frombytes('RGB', (W, H), b); s.i += 1
-        return s.cur
-def view(img, z, fx, fy):
-    cw, ch = W / z, H / z; x0 = min(max(0, fx - cw / 2), W - cw); y0 = min(max(0, fy - ch / 2), H - ch)
+            s.i += 1; s.buf[s.i] = np.frombuffer(b, np.uint8).reshape(H, W, 3)
+            for k in [k for k in s.buf if k < s.i - 3]: del s.buf[k]
+        return s.buf[min(idx, s.i)]
+    def get(s, x):
+        x = max(0.0, min(s.n - 1.0, x - sum(1 for d in s.dup if d <= x))); a = int(x); b = min(s.n - 1, a + 1); u = x - a; A = s.raw(s.U[a])
+        if u < 0.02 or a == b: return A
+        return (A.astype(np.float32) * (1 - u) + s.raw(s.U[b]).astype(np.float32) * u).astype(np.uint8)
+def view(arr, z, fx, fy):
+    img = Image.fromarray(arr); cw, ch = W / z, H / z; x0 = min(max(0, fx - cw / 2), W - cw); y0 = min(max(0, fy - ch / 2), H - ch)
     return img.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-pix_fmt', 'yuv420p', f'{D}/camera.mp4'], stdin=subprocess.PIPE)
 srcs = {n: Src(f, k) for n, a, b, f, k, h in SHOTS}
 NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 5.3, 'gb': 6.25}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
 def frame_of(name, t):
     n, a, b, f, k, hold = next(s for s in SHOTS if s[0] == name); loc = t - NOM[name]
-    if name == 'hyd': idx = int(round(max(0, loc * FPS - hold)))                                  # real time, after a short hold on the first frame (the push-in towards his phone)
-    elif name in ('gs', 'cab', 'ga'): idx = int(round(max(0.0, loc) / (b - NOM[name]) * (k - 1)))      # the shot is stretched a little to fill its words
-    else: idx = int(round(max(0, loc * FPS)))
+    if name == 'hyd': idx = max(0.0, loc * FPS - hold)                                  # real time, after a short hold on the first frame (the push-in towards his phone)
+    elif name in ('gs', 'cab', 'ga'): idx = max(0.0, loc) / (b - NOM[name]) * (k - 1)      # the shot is stretched a little to fill its words
+    else: idx = max(0.0, loc * FPS)
     z, fx, fy = kf(CAM[name], loc); return view(srcs[name].get(idx), z, fx, fy)
 for i in range(int(round(HL * FPS))):
     t = i / FPS; vis = [s for s in SHOTS if s[1] - 1e-6 <= t <= s[2] + 1e-6] or [SHOTS[-1]]
