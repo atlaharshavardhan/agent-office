@@ -60,11 +60,13 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
   const miss = sm((t - 2.6) / 0.3) * (1 - sm((t - TL - 0.7) / 0.3)), bl = 0.5 + 0.5 * Math.sin(t * 10), ph = sm((t - 8.3) / 1.3);
   return (<>
     <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[BW, BH]} /><meshBasicMaterial map={plate} toneMapped={false} /></mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}><planeGeometry args={[BW, BH]} /><meshBasicMaterial color="#ffa53a" transparent opacity={0.6 * sm((t - 4.4) / 1.5)} depthWrite={false} toneMapped={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.05, 0]}><planeGeometry args={[BW + 6, BH + 6]} /><meshBasicMaterial color="#050818" /></mesh>
     <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[1.04, 0.05, 0.64]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
     <instancedMesh ref={labm} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     <instancedMesh ref={labb} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     {LOST.map((n, i) => miss > 0.01 && <group key={n} position={[SX(n), 0, SZ(n)]}>
+      <mesh position={[0, 0.014, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.1, 0.7]} /><meshBasicMaterial color="#1c0710" transparent opacity={miss} toneMapped={false} /></mesh>
       <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.12, 0.72]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.5, 28]} /><meshBasicMaterial color="#ff2a3a" transparent opacity={miss * (0.08 + 0.1 * bl)} depthWrite={false} /></mesh>
       <sprite position={[-1.62, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
@@ -86,7 +88,7 @@ export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' 
   return (<AbsoluteFill style={{ background: '#03051a' }}>
     <ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 44, near: 0.05, far: 400 }}>
       <Cam t={t} /><color attach="background" args={['#03051a']} /><fog attach="fog" args={['#03051a', 70, 260]} />
-      <ambientLight intensity={0.8} /><directionalLight position={[6, 14, 8]} intensity={1.3} color="#ffe9c0" /><pointLight position={[0, 6, 0]} intensity={26} color="#ffb454" distance={50} />
+      <ambientLight intensity={0.7} color="#ffe8cc" /><directionalLight position={[6, 14, 8]} intensity={1.2} color="#ffdca8" /><pointLight position={[0, 6, 0]} intensity={40} color="#ffb454" distance={50} /><pointLight position={[0.5, 4, 8]} intensity={70} color="#ffa63a" distance={26} decay={1.6} />
       <Scene t={t} pal={pal} />
       <EffectComposer><Bloom intensity={0.7} luminanceThreshold={0.78} luminanceSmoothing={0.25} mipmapBlur /><Vignette eskil={false} offset={0.25} darkness={0.7} /></EffectComposer>
     </ThreeCanvas>
@@ -94,7 +96,11 @@ export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' 
       <rect x={56} y={116} width={238} height={290} rx={16} fill="#0b1230" stroke="#4a63c8" strokeWidth={3} /><svg x={60} y={120} width={230} height={230} viewBox="0 0 190 190"><Photo /></svg>
       {got.map((g, n) => g ? null : <rect key={n} x={60 + (n % COLS) * TWd} y={120 + Math.floor(n / COLS) * THd} width={TWd + 0.4} height={THd + 0.4} fill="#070b22" />)}
       <text x={175} y={392} textAnchor="middle" fill={pct >= 100 ? '#7dffb0' : '#ffd38a'} style={{ font: `900 40px ${FONT.ui}` }}>PHOTO {pct}%</text></svg></div>
-    <div style={{ position: 'absolute', left: 0, top: 414, width: 1080, height: 1080, opacity: sm((t - 9.4) / 1.0), overflow: 'hidden', borderRadius: 6 }}><svg width={1080} height={1080} viewBox="0 0 190 190"><Photo /></svg></div>
+    <div style={{ position: 'absolute', left: 0, top: 414, width: 1080, height: 1080, opacity: sm((t - 9.4) / 0.8), overflow: 'hidden', borderRadius: 6 }}><svg width={1080} height={1080} viewBox="0 0 190 190"><Photo /></svg>
+      {(() => { const g = sm((t - 9.3) / 0.4) * (1 - sm((t - 10.5) / 0.8)); return g > 0.01 ? <svg width={1080} height={1080} style={{ position: 'absolute', left: 0, top: 0, opacity: g, filter: 'drop-shadow(0 0 5px #ffb347)' }}>
+        {Array.from({ length: COLS + 1 }).map((_, k) => <line key={'v' + k} x1={(k * 1080) / COLS} y1={0} x2={(k * 1080) / COLS} y2={1080} stroke="#ffd68a" strokeWidth={2.6} />)}
+        {Array.from({ length: ROWS + 1 }).map((_, k) => <line key={'h' + k} x1={0} y1={(k * 1080) / ROWS} x2={1080} y2={(k * 1080) / ROWS} stroke="#ffd68a" strokeWidth={2.2} />)}</svg> : null; })()}
+    </div>
     <div style={{ position: 'absolute', left: 50, right: 50, top: 1560, textAlign: 'center', opacity: sm((t - 9.9) / 0.6), transform: `translateY(${(1 - sm((t - 9.9) / 0.6)) * 30}px)`, font: `900 80px/1.1 ${FONT.ui}`, color: '#fff', textShadow: '0 8px 24px rgba(0,0,0,.7)' }}>All of this can happen in the <span style={{ color: '#7fd4ff' }}>blink</span> of an eye.</div>
     <div style={{ position: 'absolute', left: 48, top: 330, opacity: 1 - sm((t - 9.4) / 0.4), padding: '16px 30px 16px 40px', borderRadius: 26, background: 'linear-gradient(#24357e, #0a1030)', border: `3.5px solid ${hot ? '#ff5a68' : t >= TL + 0.7 ? '#7dffb0' : '#ffc94a'}`, boxShadow: '0 10px 18px rgba(0,0,0,.6), inset 0 20px 20px rgba(255,255,255,.12)' }}><div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 9, borderRadius: 5, background: hot ? '#ff5a68' : t >= TL + 0.7 ? '#7dffb0' : '#ffc94a' }} />
       <div style={{ font: `900 84px/1 ${FONT.ui}`, color: hot ? '#ff7a84' : t >= TL + 0.7 ? '#7dffb0' : '#fff' }}>{count.toLocaleString('en-US')}<span style={{ font: `700 40px ${FONT.ui}`, color: '#cfd8ff' }}> / 2,000</span></div><div style={{ font: `700 32px ${FONT.ui}`, color: '#d6e4ff', marginTop: 4 }}>{hot ? '3 packets missing' : 'packets arrived'}</div></div>
