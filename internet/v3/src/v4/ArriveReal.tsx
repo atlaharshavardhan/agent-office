@@ -13,7 +13,7 @@ import { CatPhoto } from './CatPhoto';
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, lp = (a: number, b: number, u: number) => a + (b - a) * u;
 export const REAL_FRAMES = 420;
 const COLS = 18, ROWS = 45, NT = COLS * ROWS, SW = 2.24, SH = 1.12,   /* 29 Nov: the SAME small rectangles as the break (18 x 45, twice as wide as tall) */
-  BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
+  BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.1;   /* 29 Nov: the SAME chunky gold-edged pieces as in the break (thickness and edge colour match) */ //   // thin cards, not bricks (Harsh)
 const LOST = [24 * COLS + 8, 26 * COLS + 9, 28 * COLS + 10];
 const rank = Array.from({ length: NT }).map((_, i) => i).sort((a, b) => hash(a + 900) - hash(b + 900)), rk = new Array(NT); rank.forEach((n, r) => { rk[n] = r; });
 const SX = (n: number) => ((n % COLS) + 0.5) * SW - BW / 2, SZ = (n: number) => (Math.floor(n / COLS) + 0.5) * SH - BH / 2;
@@ -63,7 +63,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
     <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[BW, BH]} /><meshBasicMaterial map={plate} toneMapped={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}><planeGeometry args={[BW, BH]} /><meshBasicMaterial color="#ffa53a" transparent opacity={0} depthWrite={false} toneMapped={false} />   {/* 29 Nov: no warm glow, the board behind stays BLUE until the photo forms (Harsh) */}</mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.05, 0]}><planeGeometry args={[BW + 6, BH + 6]} /><meshBasicMaterial color="#050818" /></mesh>
-    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[SW * 0.97, 0.05, SH * 0.95]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
+    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[SW * 0.97, REST * 2, SH * 0.95]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
     <instancedMesh ref={labm} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     <instancedMesh ref={labb} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     {LOST.map((n, i) => miss > 0.01 && <group key={n} position={[SX(n), 0, SZ(n)]}>
@@ -73,7 +73,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
       <sprite position={[-2.2, 0.4 + Math.sin(t * 3 + i) * 0.04, 0]} scale={[1.9, 0.74, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
   </>); };
 export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[]; emis: string; text: string }> = {
-  card: { base: [0.78, 0.62, 0.3], fall: [0.72, 0.57, 0.28], hot: [1, 0.93, 0.74], emis: '#3a2a10', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
+  card: { base: [0.5, 0.3, 0.09], fall: [0.5, 0.3, 0.09], hot: [1, 0.86, 0.5], emis: '#2a1804', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
   gold: { base: [1, 0.74, 0.2], fall: [0.62, 0.46, 0.12], hot: [1, 0.97, 0.7], emis: '#7a4a08', text: '#3a2008' },
   amber: { base: [0.9, 0.53, 0.05], fall: [0.6, 0.34, 0.04], hot: [0.95, 0.78, 0.32], emis: '#4a2202', text: '#2e1002' },
   cyan: { base: [0.22, 0.72, 1], fall: [0.12, 0.42, 0.62], hot: [0.85, 0.97, 1], emis: '#0a4a7a', text: '#04203a' },
