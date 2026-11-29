@@ -231,12 +231,12 @@ const HandShape: React.FC<{ side: 1 | -1; type: number; t: number; point: number
       return (<g key={i}>
         <rect x={x - w / 2} y={y0 - L} width={w} height={L + 8} rx={7} fill={skin} />
         <path d={`M ${x - w / 2} ${y0 - L * 0.38} h ${w} M ${x - w / 2} ${y0 - L * 0.7} h ${w}`} stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
-        {nail ? <><rect x={x - 5.4} y={y0 - L + 0.5} width={10.8} height={15} rx={5.4} fill={nail} /><rect x={x - 3} y={y0 - L + 3} width={2.4} height={7} rx={1.2} fill="#fff" opacity={0.55} /></> : <rect x={x - 4.5} y={y0 - L + 1.5} width={9} height={12} rx={4.5} fill={NAIL} opacity={0.9} />}
+        {nail ? <><path d={`M ${x - 5.8} ${y0 - L + 15} V ${y0 - L - 1} Q ${x - 5.8} ${y0 - L - 10} ${x} ${y0 - L - 11} Q ${x + 5.8} ${y0 - L - 10} ${x + 5.8} ${y0 - L - 1} V ${y0 - L + 15} Q ${x} ${y0 - L + 19} ${x - 5.8} ${y0 - L + 15} Z`} fill={nail} /><rect x={x - 3.2} y={y0 - L - 5} width={2.4} height={13} rx={1.2} fill="#fff" opacity={0.5} /></> : <rect x={x - 4.5} y={y0 - L + 1.5} width={9} height={12} rx={4.5} fill={NAIL} opacity={0.9} />}
         {curl > 0.3 && <ellipse cx={x} cy={y0 - L * 0.22} rx={w / 2 + 1} ry={6} fill={SKIN_D} opacity={0.3 * curl} />}
       </g>);
     })}
     <g transform={`translate(-30 -24) rotate(${lerp(-36, -14, point)})`}>
-      <rect x={-8} y={-44 + point * 10} width={16} height={54} rx={8} fill={skin} />{nail ? <><rect x={-5.4} y={-44 + point * 10} width={10.8} height={14} rx={5.4} fill={nail} /><rect x={-3} y={-41.5 + point * 10} width={2.4} height={6.5} rx={1.2} fill="#fff" opacity={0.55} /></> : <rect x={-4.5} y={-43 + point * 10} width={9} height={11} rx={4.5} fill={NAIL} opacity={0.9} />}<path d="M -8 -14 h 16" stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
+      <rect x={-8} y={-44 + point * 10} width={16} height={54} rx={8} fill={skin} />{nail ? <><path d={`M -5.8 ${-30 + point * 10} V ${-46 + point * 10} Q -5.8 ${-54 + point * 10} 0 ${-55 + point * 10} Q 5.8 ${-54 + point * 10} 5.8 ${-46 + point * 10} V ${-30 + point * 10} Q 0 ${-26 + point * 10} -5.8 ${-30 + point * 10} Z`} fill={nail} /><rect x={-3.2} y={-50 + point * 10} width={2.4} height={11} rx={1.2} fill="#fff" opacity={0.5} /></> : <rect x={-4.5} y={-43 + point * 10} width={9} height={11} rx={4.5} fill={NAIL} opacity={0.9} />}<path d="M -8 -14 h 16" stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
     </g>
   </g>);
 };
