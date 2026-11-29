@@ -7,7 +7,8 @@ from PIL import Image
 W, H, FPS = 1080, 1920, 30; SRC = 'video/part2hook12k'; D = 'video/part2hook13'; os.makedirs(D, exist_ok=True); SR = 48000
 # ---- timeline: Harsh's 6-line table (voice/p2v9) ----
 Ld = json.load(open('voice/p2v9/lengths.json'))['lengths']
-V = {'w1': 0.10, 'w2': 1.60, 'w3': 4.70, 'w5': 6.20, 'w4': 8.00, 'w6': 9.70}   # light in the cable now comes before the globe (Harsh)
+HL = 9.6   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
+V = {'w1': 0.10, 'w2': 1.60, 'w3': 4.70, 'w5': 6.20, 'w6': 7.95}   # light in the cable now comes before the globe (Harsh)
 T_HYD = 1.70                           # his room ends as the window breaks; then London
 T_LON = 2.60                           # her room glide ends, the phone notification begins
 T_GS = 4.50                            # the short cable shot ends, the globe starts
@@ -28,9 +29,9 @@ CAM = {
  'lon': [(0, 1.6, 780, 520, 's'), (0.25, 1.0, 560, 900, 's'), (T_LON - T_HYD, 1.12, 630, 1300, 's')],
  'nt':  [(0, 1.12, 560, 1180, 's'), (1.0, 1.28, 540, 1130, 's'), (2.1, 1.42, 540, 1110, 's')],
  
- 'gs':  [(0, 1.0, 540, 960, 's'), (12 - 4.5, 1.04, 540, 960, 's')],
+ 'gs':  [(0, 1.0, 540, 960, 's'), (HL - 4.5, 1.04, 540, 960, 's')],
 }
-SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('lon', T_HYD - 0.2, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.7, 'nt.mp4', 60, 0), ('gs', 4.5, 12.0, 'gt.mp4', 225, 0)]
+SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('lon', T_HYD - 0.2, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.7, 'nt.mp4', 60, 0), ('gs', 4.5, HL, 'gt.mp4', 225, 0)]
 class Src:
     def __init__(s, f, n): s.p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{f}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE); s.n = n; s.i = -1; s.cur = None
     def get(s, idx):
@@ -52,7 +53,7 @@ def frame_of(name, t):
     elif name in ('gs', 'cab'): idx = int(round(max(0.0, loc) / (b - NOM[name]) * (k - 1)))      # the shot is stretched a little to fill its words
     else: idx = int(round(max(0, loc * FPS)))
     z, fx, fy = kf(CAM[name], loc); return view(srcs[name].get(idx), z, fx, fy)
-for i in range(360):
+for i in range(int(round(HL * FPS))):
     t = i / FPS; vis = [s for s in SHOTS if s[1] - 1e-6 <= t <= s[2] + 1e-6] or [SHOTS[-1]]
     if len(vis) == 1: out = np.asarray(frame_of(vis[0][0], t))
     else:

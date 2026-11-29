@@ -2,7 +2,7 @@
 Existing sounds kept: the tap, the glass break, the one soft cable tone, the phone buzz and ding, the notification chime. Run from internet/ after make_hook_v8.py."""
 import json, subprocess, numpy as np, soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
-D = 'video/part2hook13'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); N = 12 * SR; out = np.zeros((N, 2)); rng = np.random.default_rng(7)
+D = 'video/part2hook13'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); HL = 9.6; N = int(HL * SR); out = np.zeros((N, 2)); rng = np.random.default_rng(7)
 def place(sig, at, g=1.0, pan=0.0):
     i = int(at * SR)
     if i < 0 or i >= N: return
@@ -28,7 +28,7 @@ place(tick(), 0.67, 0.5); g = load('audio/sfx-glass.wav')[: int(0.7 * SR)].copy(
 pass                           # the one soft tone for the light in the cable
 ring = TL['T_HYD'] + 0.1; place(buzz(), ring, 0.22, -0.2); place(tone(1318, 0.9, 0.003, 0.5, 5, 0.25) + 0.7 * tone(1760, 0.9, 0.003, 0.5, 5, 0.2), ring, 0.16, 0.2)    # her phone
 place(tone(880, 1.1, 0.004, 0.6, 5, 0.2), TL['T_LON'] + 0.35, 0.12); place(tone(1318, 1.1, 0.004, 0.7, 5, 0.2), TL['T_LON'] + 0.5, 0.09)                           # the notification chime
-f = np.minimum(1, np.arange(N) / (0.3 * SR)) * np.minimum(1, (N - np.arange(N)) / (0.8 * SR)); out *= f[:, None]; out = np.tanh(out * 1.2) / 1.2; out *= 0.7 / np.abs(out).max(); sf.write(f'{D}/mix.wav', out, SR)
+f = np.minimum(1, np.arange(N) / (0.3 * SR)) * np.minimum(1, (N - np.arange(N)) / (0.25 * SR)); out *= f[:, None]; out = np.tanh(out * 1.2) / 1.2; out *= 0.7 / np.abs(out).max(); sf.write(f'{D}/mix.wav', out, SR)
 # ---- captions: the approved pill style, in the free space of each shot ----
 fnt = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 50)
 PLUM = (42, 22, 48); NIGHT = (16, 20, 48); BROWN = (58, 28, 30)
@@ -62,8 +62,8 @@ def cap_frame(t):
                 xx += ww + 16; k += 1
     return im
 p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'qtrle', f'{D}/caps.mov'], stdin=subprocess.PIPE)
-for i in range(360): p.stdin.write(cap_frame(i / FPS).tobytes())
+for i in range(int(round(HL * FPS))): p.stdin.write(cap_frame(i / FPS).tobytes())
 p.stdin.close(); p.wait()
-r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/camera.mp4', '-i', f'{D}/caps.mov', '-loop', '1', '-framerate', '30', '-t', '12', '-i', 'video/part2v1/mark.png', '-i', f'{D}/mix.wav',
-    '-filter_complex', '[2:v]format=rgba,colorchannelmixer=aa=0.3[m];[0:v][m]overlay=x=24:y=926[a];[a][1:v]overlay=0:0[v]', '-map', '[v]', '-map', '3:a', '-t', '12', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', 'video/internet-part2-hook-v12.mp4'], capture_output=True, text=True)
+r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/camera.mp4', '-i', f'{D}/caps.mov', '-loop', '1', '-framerate', '30', '-t', str(HL), '-i', 'video/part2v1/mark.png', '-i', f'{D}/mix.wav',
+    '-filter_complex', '[2:v]format=rgba,colorchannelmixer=aa=0.3[m];[0:v][m]overlay=x=24:y=926[a];[a][1:v]overlay=0:0[v]', '-map', '[v]', '-map', '3:a', '-t', str(HL), '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', 'video/internet-part2-hook-v12.mp4'], capture_output=True, text=True)
 print('final', r.returncode, r.stderr[-200:])
