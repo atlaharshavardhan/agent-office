@@ -93,17 +93,17 @@ const PIN = <svg width={46} height={46} viewBox="0 0 24 24"><path d="M12 2a7 7 0
 const HOME = <svg width={46} height={46} viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="#fff" /></svg>;
 const PUZ = <svg width={46} height={46} viewBox="0 0 24 24"><path d="M10 3a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z" fill="#fff" /></svg>;
 const AddressCard: React.FC<{ rows: number[]; shine: number }> = ({ rows, shine }) => (<div style={{ width: 940, borderRadius: 60, padding: 12, background: 'linear-gradient(135deg, #ffe9a8 0%, #f0b23a 28%, #b8741a 55%, #f6c862 80%, #fff0c0 100%)', boxShadow: '0 50px 70px rgba(0,0,0,.65), 0 0 90px rgba(255,180,84,.45), inset 0 3px 0 #fff8dc', position: 'relative', overflow: 'hidden' }}>
-  <div style={{ borderRadius: 50, overflow: 'hidden', background: '#f6f3ec', position: 'relative' }}>
+  <div style={{ borderRadius: 50, overflow: 'hidden', background: '#e6dfd0', position: 'relative' }}>
     <div style={{ height: 120, background: 'linear-gradient(180deg, #3a2046, #1e0f2a)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 44px', borderBottom: '5px solid #f0b23a' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}><div style={{ width: 62, height: 46, borderRadius: 10, background: 'linear-gradient(145deg,#ffe08a,#c88a22)', boxShadow: 'inset 0 0 0 3px #8a5a10aa' }} /><div style={{ font: `900 46px ${FONT.ui}`, letterSpacing: '0.16em', color: '#ffd38a' }}>PACKET</div></div>
       <div style={{ font: `900 62px ${FONT.mono}`, color: '#fff1dc', textShadow: '0 0 22px rgba(255,200,100,.6)' }}>#1204</div></div>
     <div style={{ padding: '18px 44px 10px' }}>
       <Row k="TO" sub="where it goes" v="86.14.203.57" city="London" c="#c2412b" ic={PIN} o={rows[0]} />
-      <div style={{ height: 0, borderTop: '3px dashed #e3c9a0' }} />
+      <div style={{ height: 0, borderTop: '3px dashed #cdb88e' }} />
       <Row k="FROM" sub="where it came from" v="49.37.118.202" city="Hyderabad" c="#2a6fb0" ic={HOME} o={rows[1]} />
-      <div style={{ height: 0, borderTop: '3px dashed #e3c9a0' }} />
+      <div style={{ height: 0, borderTop: '3px dashed #cdb88e' }} />
       <Row k="PIECE" sub="its place in the photo" v="1,204 of 2,000" city="1,500 bytes" c="#9a6a14" ic={PUZ} o={rows[2]} />
-      <div style={{ marginTop: 6, height: 26, borderRadius: 13, background: '#ead9b8', boxShadow: 'inset 0 3px 6px #00000033', overflow: 'hidden', opacity: rows[2] }}><div style={{ width: `${60.2 * rows[2]}%`, height: '100%', background: 'linear-gradient(90deg,#f0b23a,#ffd77a)', borderRadius: 13 }} /></div></div>
+      <div style={{ marginTop: 6, height: 26, borderRadius: 13, background: '#d3c6a8', boxShadow: 'inset 0 3px 6px #00000033', overflow: 'hidden', opacity: rows[2] }}><div style={{ width: `${60.2 * rows[2]}%`, height: '100%', background: 'linear-gradient(90deg,#f0b23a,#ffd77a)', borderRadius: 13 }} /></div></div>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 44px 40px', opacity: rows[2] }}>
       <svg width={400} height={64}>{Array.from({ length: 39 }).map((_, k) => <rect key={k} x={k * 10.2} y={0} width={hash(k + 77) > 0.5 ? 6 : 3} height={64} fill="#24102a" />)}</svg>
       <div style={{ transform: 'rotate(-4deg)', border: '5px solid #1f7a4e', background: 'linear-gradient(#35a871, #1f8a57)', color: '#f4fff8', boxShadow: '0 6px 14px rgba(20,90,55,.35), inset 0 3px 0 rgba(255,255,255,.25)', borderRadius: 14, padding: '6px 18px', font: `900 34px ${FONT.ui}`, letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: 10 }}><svg width={36} height={36} viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z" fill="#f4fff8" /></svg>ENCRYPTED</div></div>
