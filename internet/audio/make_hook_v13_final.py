@@ -20,10 +20,8 @@ def load(f):
     if sr != SR: a = np.interp(np.linspace(0, len(a), int(len(a) * SR / sr), endpoint=False), np.arange(len(a)), a)
     return a
 for n, at in TL['V'].items(): x = load(f'voice/p2v6liam/{n}f.wav' if n in ('w3', 'w5', 'w6') else f'voice/p2v6liam/{n}.wav'); place(x * (0.14 / x.std()), at, 1.0)   # Liam (ElevenLabs), same loudness as the old hook voice
-midi = lambda m: 440 * 2 ** ((m - 69) / 12); CH = [[57, 64, 67, 71], [53, 60, 64, 69], [57, 64, 67, 72], [53, 60, 64, 69], [55, 62, 65, 71]]
-for j in range(5):
-    L = int(4.4 * SR); t = np.arange(L) / SR
-    for k, m in enumerate(CH[j]): f = midi(m); tn = sum(np.sin(2 * np.pi * f * (1 + d) * t) for d in (-0.003, 0, 0.003)) / 3; place(tn * np.minimum(1, t / 1.2) * np.minimum(1, (4.4 - t) / 1.2).clip(0), j * 3.0, 0.03, (k - 1.5) * 0.4)
+import sys; sys.path.insert(0, 'audio'); from p2_music import music
+bed = music(HL + 0.5)[:N] * 1.6; out += bed   # the same suspense music as the rest of the video, on the same beat (29 Nov)
 place(tick(), 0.67, 0.5); g = load('audio/sfx-glass.wav')[: int(0.7 * SR)].copy(); g *= np.minimum(1, (0.7 * SR - np.arange(len(g))) / (0.25 * SR)).clip(0); place(g, 1.27, 0.8)   # Harsh: the glass sound was too long, now 0.7 s                         # his tap, then the window breaks
 def sfx(fn, at, g, cut=None):   # 29 Nov: chosen ElevenLabs sounds (Harsh)
     x = load(f'audio/sfx/{fn}.mp3'); x = x[: int(cut * SR)] if cut else x; w = int(0.2 * SR); e = np.sqrt(np.convolve(x * x, np.ones(w) / w, 'same')); x = np.tanh(x * (g / max(1e-6, np.percentile(e, 95))) / 0.9) * 0.9; n = len(x); x = x * np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, at, 1.0)   # g = loudness target (hook voice is about 0.15)

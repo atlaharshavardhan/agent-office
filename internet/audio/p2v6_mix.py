@@ -11,12 +11,9 @@ def load(f):
 voice = np.zeros((N, 2)); vo = out
 for n, st in T['START'].items(): place(load(f'voice/p2v6/{n}.wav'), NA + st, 1.0)
 voice = out.copy(); out[:] = 0
-midi = lambda m: 440 * 2 ** ((m - 69) / 12); CH = [[57, 64, 67, 71], [53, 60, 64, 69], [57, 64, 67, 72], [53, 60, 64, 69], [55, 62, 65, 71]]
-j = 0
-while NA + j * 4.0 < TOTAL:
-    n = int(5.0 * SR); tt = np.arange(n) / SR
-    for k, m in enumerate(CH[j % 5]): f = midi(m); tn = sum(np.sin(2 * np.pi * f * (1 + d) * tt) for d in (-0.003, 0, 0.003)) / 3; place(tn * np.minimum(1, tt / 1.4) * np.minimum(1, (5.0 - tt) / 1.4).clip(0), NA + j * 4.0, 0.028, (k - 1.5) * 0.4)
-    j += 1
+# 29 Nov: Harsh chose the SUSPENSE music (audio/p2_music.py): low drone, pulsing bass, dark chords, tension grows, warm release when the photo appears
+import sys; sys.path.insert(0, 'audio'); from p2_music import music
+rev = NA + next(x['b'] for x in T['SENT'] if x['id'] == 'n8.d') - 0.5; bed = music((TOTAL + 1), reveal=rev)[:N] * 0.8; out[:len(bed)] += bed
 pad = out.copy(); out[:] = 0
 for fn, at, g in T.get('SFX', []):   # 29 Nov: a few chosen ElevenLabs sounds (Harsh), kept well under the voice
     x = load(f'audio/sfx/{fn}.mp3'); w = int(0.2 * SR); e = np.sqrt(np.convolve(x * x, np.ones(w) / w, 'same')); x = np.tanh(x * (g / max(1e-6, np.percentile(e, 95))) / 0.9) * 0.9; n = len(x); x *= np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, NA + at, 1.0)   # g = loudness target (the loud parts of the sound are set to that level, peaks softly limited)

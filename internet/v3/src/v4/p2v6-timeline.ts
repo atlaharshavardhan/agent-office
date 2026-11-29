@@ -267,13 +267,13 @@ export default {
    "id": "nt",
    "group": "nt",
    "folder": "rf6",
-   "file": "p2v6/nt.mp4",
-   "off": 0.3,
+   "file": "p2v6/ntn.mp4",
+   "off": 0,
    "a": 0.3,
-   "b": 2.0,
+   "b": 1.95,
    "at": 62.539,
    "end": 64.4996,
-   "speed": 0.8671,
+   "speed": 0.8416,
    "fade": true
   },
   {
