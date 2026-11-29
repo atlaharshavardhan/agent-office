@@ -1,1 +1,15 @@
 timeline {'w1': 0.1, 'w2': 1.6, 'w3': 4.7, 'w5': 6.2, 'w6': 7.95} {'T_HYD': 1.7, 'T_LON': 2.6, 'T_GS': 4.5}
+camera ok
+[vost#0:0/rawvideo @ 0x559505743280] Error submitting a packet to the muxer: Broken pipe
+[out#0/rawvideo @ 0x5595056c5700] Error muxing a packet
+[vost#0:0/rawvideo @ 0x5622c776b080] Error submitting a packet to the muxer: Broken pipe
+[out#0/rawvideo @ 0x5622c7769900] Error muxing a packet
+[out#0/rawvideo @ 0x5622c7769900] Error writing trailer: Broken pipe
+[out#0/rawvideo @ 0x5622c7769900] Error closing file: Broken pipe
+[vost#0:0/rawvideo @ 0x562543fe5240] Error submitting a packet to the muxer: Broken pipe
+[out#0/rawvideo @ 0x562543f9e200] Error muxing a packet
+[out#0/rawvideo @ 0x562543f9e200] Error writing trailer: Broken pipe
+[out#0/rawvideo @ 0x562543f9e200] Error closing file: Broken pipe
+[out#0/rawvideo @ 0x5595056c5700] Error writing trailer: Broken pipe
+[out#0/rawvideo @ 0x5595056c5700] Error closing file: Broken pipe
+final 0 

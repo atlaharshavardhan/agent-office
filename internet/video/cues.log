@@ -19,6 +19,5 @@ nt at 77.03 end 79.54 speed 0.6762
 ar1 at 79.54 end 86.85 speed 1.0807
 ar2 at 86.85 end 92.67 speed 0.9284
 en at 92.57 end 96.37 speed 1.0
-total 108.25 narration end 105.69 blink at 103.31
-audio ok 108.25
-caps ok 3249 frames 307 distinct
+total 105.85 narration end 103.29 blink at 100.91
+audio ok 105.85

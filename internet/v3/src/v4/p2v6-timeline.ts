@@ -1,8 +1,8 @@
 export default {
- "NA": 11.88,
- "HOOK": 12.0,
+ "NA": 9.48,
+ "HOOK": 9.6,
  "FADE": 0.12,
- "TOTAL": 108.249,
+ "TOTAL": 105.849,
  "START": {
   "n1": 0.0,
   "n2": 9.9505,
