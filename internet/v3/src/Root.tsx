@@ -1,3 +1,4 @@
+import { RefBinWall, RefChunky, RefBinTiles, RefEarth, RefShore } from './v4/RefLooks';
 import React from 'react';
 import { Composition } from 'remotion';
 import { Prototype } from './Prototype';
@@ -77,6 +78,11 @@ export const Root: React.FC = () => (
     <Composition id="SeabedV" component={() => <Vert><Seabed /></Vert>} durationInFrames={SEABED_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="DogPhotoTallV" component={() => <svg width={1080} height={1350} viewBox="0 -24 190 237.5"><DogBetter tall /></svg>} durationInFrames={1} fps={30} width={1080} height={1350} />
     <Composition id="DogPhotoV" component={() => <svg width={1080} height={1080} viewBox="0 0 190 190"><DogBetter /></svg>} durationInFrames={1} fps={30} width={1080} height={1080} />
+    <Composition id="RefBinWallV" component={RefBinWall} durationInFrames={1} fps={30} width={1080} height={1920} />
+    <Composition id="RefChunkyV" component={RefChunky} durationInFrames={1} fps={30} width={1080} height={1920} />
+    <Composition id="RefBinTilesV" component={RefBinTiles} durationInFrames={1} fps={30} width={1080} height={1920} />
+    <Composition id="RefEarthV" component={RefEarth} durationInFrames={1} fps={30} width={1080} height={1920} />
+    <Composition id="RefShoreV" component={RefShore} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="PhotoShatterV" component={PhotoShatter3D} durationInFrames={SHATTER_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelRefV" component={() => <Vert><HookGlobeTravel refLook /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelV" component={() => <Vert><HookGlobeTravel /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
