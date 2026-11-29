@@ -19,7 +19,7 @@ def load(f):
     a, sr = sf.read(f); a = a if a.ndim == 1 else a.mean(1)
     if sr != SR: a = np.interp(np.linspace(0, len(a), int(len(a) * SR / sr), endpoint=False), np.arange(len(a)), a)
     return a
-for n, at in TL['V'].items(): place(load(f'voice/p2v9/{n}.wav'), at, 1.0)
+for n, at in TL['V'].items(): x = load(f'voice/p2v6liam/{n}.wav'); place(x * (0.14 / x.std()), at, 1.0)   # Liam (ElevenLabs), same loudness as the old hook voice
 midi = lambda m: 440 * 2 ** ((m - 69) / 12); CH = [[57, 64, 67, 71], [53, 60, 64, 69], [57, 64, 67, 72], [53, 60, 64, 69], [55, 62, 65, 71]]
 for j in range(5):
     L = int(4.4 * SR); t = np.arange(L) / SR

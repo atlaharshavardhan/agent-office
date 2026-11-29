@@ -16,8 +16,10 @@ SC = {
  'n9': [('a', "All of this can happen in the blink of an eye.")],
  'n10': [('a', "Follow for more.")]}
 SP = {'n9': 1.0, 'n10': 1.0}   # 29 Nov: 95 s cut: the last line at normal speed
-k = Kokoro('/tmp/kokoro-models/kokoro-v1.0.onnx', '/tmp/kokoro-models/voices-v1.0.bin')
+k = None if os.environ.get('P2VOICE', 'liam') == 'liam' else Kokoro('/tmp/kokoro-models/kokoro-v1.0.onnx', '/tmp/kokoro-models/voices-v1.0.bin')
+LIAM = os.environ.get('P2VOICE', 'liam') == 'liam'; _K = {t: f'{n}.{q}' for n, items in SC.items() for q, t in items}   # 29 Nov: Harsh chose Liam (ElevenLabs, expressive); sentences are pre-recorded by voice/make_p2v6_liam.py
 def synth(t, sp):
+    if LIAM: a, sr = sf.read(f'voice/p2v6liam/{_K[t]}.wav'); return a * (0.068 / a.std()), sr
     a, sr = k.create(t, voice='am_michael', speed=sp, lang='en-us'); a = a if a.ndim == 1 else a.mean(1)
     e = np.convolve(np.abs(a), np.ones(int(.01 * sr)) / int(.01 * sr), 'same'); idx = np.where(e > 0.012)[0]
     return a[max(0, idx[0] - int(.015 * sr)):idx[-1] + int(.03 * sr)], sr
@@ -47,7 +49,7 @@ RAW = [
  ('pb', 'pb', R6, 'pbn', 0, 0.0, 10.0, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
- ('rt', 'rt', R6, 'rt', 0, 0.0, 7.6, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
+ ('rt', 'rt', R6, 'rt', 0, 0.0, 6.0, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
  ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
  ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
  ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.6, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken

@@ -8,7 +8,7 @@ W, H, FPS = 1080, 1920, 30; SRC = 'video/part2hook12k'; D = 'video/part2hook14';
 # ---- timeline: Harsh's 6-line table (voice/p2v9) ----
 Ld = json.load(open('voice/p2v9/lengths.json'))['lengths']
 HL = 9.6   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
-V = {'w1': 0.10, 'w2': 1.60, 'w3': 4.70, 'w5': 6.20, 'w6': 7.95}   # light in the cable now comes before the globe (Harsh)
+V = {'w1': 0.15, 'w2': 1.75, 'w3': 4.85, 'w5': 6.25, 'w6': 7.62}   # Liam's lines (29 Nov)   # light in the cable now comes before the globe (Harsh)
 T_HYD = 1.60                           # his room ends as the window breaks; then London
 T_FL = 2.30; T_LON = 3.00                           # her room glide ends, the phone notification begins
 T_GS = 4.50                            # the short cable shot ends, the globe starts

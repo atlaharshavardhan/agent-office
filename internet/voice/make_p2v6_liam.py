@@ -3,10 +3,10 @@ Uses Harsh's ElevenLabs allowance (about 1,900 characters). Usage: python make_p
 import json, re, subprocess, sys, numpy as np, soundfile as sf
 from pathlib import Path
 OUT = Path(__file__).parent / "p2v6liam"; OUT.mkdir(exist_ok=True)
-VOICE = "TX3LPaxmHKxFdv7VOQHJ"; SET = {"stability": 0.3, "similarity_boost": 0.8, "style": 0.55, "use_speaker_boost": True}
+VOICE = "TX3LPaxmHKxFdv7VOQHJ"; SET = {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True}
 src = open(Path(__file__).parent.parent / "audio" / "p2v6_cues.py").read()
 SC = eval(src[src.index("SC = {") + 5: src.index("\nSP = ")])      # the narration sentences, one place only
-HOOK = [("w1", "The moment you hit send,"), ("w2", "the photo pops up on your girlfriend's phone in London."), ("w3", "But how did it travel"), ("w5", "across an entire ocean,"), ("w4", "thousands of kilometres,"), ("w6", "in the blink of an eye?")]
+HOOK = [("w1", "The moment you hit send,"), ("w2", "the photo pops up on your girlfriend's phone in London."), ("w3", "But how did it travel"), ("w5", "across an entire ocean,"), ("w6", "in the blink of an eye?")]
 L = [(n, t) for n, t in HOOK] + [(f"{s}.{k}", t) for s, items in SC.items() for k, t in items]
 def say(text, prev, nxt, speed):
     body = {"text": text, "model_id": "eleven_multilingual_v2", "voice_settings": {**SET, "speed": speed}, "previous_text": prev, "next_text": nxt}
