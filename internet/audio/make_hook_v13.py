@@ -7,8 +7,8 @@ from PIL import Image
 W, H, FPS = 1080, 1920, 30; SRC = 'video/part2hook12k'; D = 'video/part2hook14'; os.makedirs(D, exist_ok=True); SR = 48000
 # ---- timeline: Harsh's 6-line table (voice/p2v9) ----
 Ld = json.load(open('voice/p2v9/lengths.json'))['lengths']
-HL = 7.9   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
-V = {'w1': 0.15, 'w2': 1.55, 'w3': 3.95, 'w5': 4.80, 'w6': 5.98}   # 29 Nov: faster hook (7.9 s): no gaps between the lines, the globe lines 12% quicker, globe shots sped up   # Liam's lines (29 Nov)   # light in the cable now comes before the globe (Harsh)
+HL = 9.6   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
+V = {'w1': 0.15, 'w2': 1.55, 'w3': 3.95, 'w5': 5.15, 'w6': 7.4}   # 29 Nov: faster hook (7.9 s): no gaps between the lines, the globe lines 12% quicker, globe shots sped up   # Liam's lines (29 Nov)   # light in the cable now comes before the globe (Harsh)
 T_HYD = 1.60                           # his room ends as the window breaks; then London
 T_FL = 2.30; T_LON = 3.00                           # her room glide ends, the phone notification begins
 T_GS = 4.50                            # the short cable shot ends, the globe starts
@@ -28,14 +28,14 @@ CAM = {
  'hyd': [(0, 1.0, 540, 960, 's'), (0.8, 1.14, 590, 1290, 's'), (1.2, 1.2, 640, 900, 's'), (T_HYD, 2.4, 741, 330, 'a')],   # the phone is bigger now (29 Nov)
  'fl': [(0, 1.0, 540, 960, 's'), (0.7, 1.0, 540, 960, 's')],
  'lon': [(0, 1.3, 700, 700, 's'), (0.25, 1.0, 560, 900, 's'), (T_LON - T_FL, 1.12, 630, 1300, 's')],
- 'ga': [(0, 1.0, 540, 960, 's'), (1.1, 1.0, 540, 960, 's')], 'sea': [(0, 1.0, 540, 960, 's'), (1.0, 1.1, 540, 900, 's')], 'gb': [(0, 1.0, 540, 960, 's'), (1.9, 1.03, 540, 960, 's')],
+ 'ga': [(0, 1.0, 540, 960, 's'), (1.4, 1.0, 540, 960, 's')], 'sea': [(0, 1.0, 540, 960, 's'), (1.1, 1.08, 540, 900, 's')], 'gb': [(0, 1.0, 540, 960, 's'), (3.4, 1.03, 540, 960, 's')],
  'nt':  [(0, 1.12, 560, 1180, 's'), (1.0, 1.28, 540, 1130, 's'), (2.1, 1.42, 540, 1110, 's')],
  
  'gs':  [(0, 1.0, 540, 960, 's'), (HL - 4.5, 1.04, 540, 960, 's')],
 }
 # 29 Nov: he taps Send > the photo shoots away on a streak of light (0.7 s, beam sound) > flash > her room and notification > globe, zoom in on the light > the beam in the sea cable > zoom out, same globe, London
 SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.05, 'nt.mp4', 60, 0),
-         ('ga', 3.9, 5.0, 'ga.mp4', 54, 0), ('sea', 4.92, 6.0, 'sea.mp4', 60, 0), ('gb', 5.92, HL, 'gb.mp4', 51, 0)]
+         ('ga', 3.9, 5.3, 'ga.mp4', 42, 0), ('sea', 5.22, 6.35, 'sea.mp4', 36, 0), ('gb', 6.17, HL, 'gb.mp4', 102, 0)]
 class Src:
     def __init__(s, f, n): s.p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{f}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE); s.n = n; s.i = -1; s.cur = None
     def get(s, idx):
@@ -50,11 +50,11 @@ def view(img, z, fx, fy):
     return img.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-pix_fmt', 'yuv420p', f'{D}/camera.mp4'], stdin=subprocess.PIPE)
 srcs = {n: Src(f, k) for n, a, b, f, k, h in SHOTS}
-NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 5.0, 'gb': 6.0}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
+NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 5.3, 'gb': 6.25}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
 def frame_of(name, t):
     n, a, b, f, k, hold = next(s for s in SHOTS if s[0] == name); loc = t - NOM[name]
     if name == 'hyd': idx = int(round(max(0, loc * FPS - hold)))                                  # real time, after a short hold on the first frame (the push-in towards his phone)
-    elif name in ('gs', 'cab', 'ga', 'gb'): idx = int(round(max(0.0, loc) / (b - NOM[name]) * (k - 1)))      # the shot is stretched a little to fill its words
+    elif name in ('gs', 'cab', 'ga'): idx = int(round(max(0.0, loc) / (b - NOM[name]) * (k - 1)))      # the shot is stretched a little to fill its words
     else: idx = int(round(max(0, loc * FPS)))
     z, fx, fy = kf(CAM[name], loc); return view(srcs[name].get(idx), z, fx, fy)
 for i in range(int(round(HL * FPS))):

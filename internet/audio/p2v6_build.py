@@ -7,13 +7,13 @@ W, H = int(round(1080 * SC / 2) * 2), int(round(1920 * SC / 2) * 2)
 tmp = 'video/rf6/seg'; os.makedirs(tmp, exist_ok=True)
 # 1. merge the two 'ar' pieces (speed change inside one scene, no dissolve between them)
 segs = []; i = 0; S = T['SEG']
-while i < len(S):
-    s = S[i]
-    if s['id'] == 'ar': segs.append(dict(id='ar', parts=[S[i], S[i + 1]], at=s['at'], end=S[i + 1]['end'], fade=True)); i += 2
-    else: segs.append(dict(id=s['id'], parts=[s], at=s['at'], end=s['end'], fade=s['fade'])); i += 1
+while i < len(S):   # 29 Nov: parts of the same clip (same group) are joined into ONE scene: no dissolve between them, so nothing shows twice
+    j = i
+    while j + 1 < len(S) and S[j + 1]['group'] == S[i]['group']: j += 1
+    parts = S[i:j + 1]; segs.append(dict(id=parts[0]['group'] if len(parts) > 1 else parts[0]['id'], parts=parts, at=parts[0]['at'], end=parts[-1]['end'], fade=True if len(parts) > 1 else parts[0]['fade'])); i = j + 1
 
 # camera moves per scene part: (zoom start, zoom end, focus-x start, end, focus-y start, end); 0.5 = centre. Smooth ease over the part.
-CAM = {'s1': (1.0, 1.1, .5, .5, .5, .46), 'b2': (1.2, 1.0, .5, .5, .45, .5), 's5': (1.0, 1.14, .5, .5, .5, .45), 's6': (1.14, 1.0, .6, .45, .5, .5),
+CAM = {'s1': (1.0, 1.0, .5, .5, .5, .5), 'b2': (1.2, 1.0, .5, .5, .45, .5), 's5': (1.0, 1.14, .5, .5, .5, .45), 's6': (1.14, 1.0, .6, .45, .5, .5),
  'pb': (1.0, 1.06, .5, .5, .5, .5), 'pa': (1.0, 1.0, .5, .5, .5, .5), 'tw1': (1.22, 1.22, .5, .5, .9, .1), 'ug': (1.12, 1.12, .25, .75, .5, .5),
  'rt': (1.0, 1.1, .5, .5, .5, .5), 'sh': (1.0, 1.06, .5, .55, .5, .5), 'cb1': (1.0, 1.06, .5, .5, .5, .5), 'cb2': (1.06, 1.12, .5, .5, .5, .5), 'bw1': (1.0, 1.0, .5, .5, .5, .5), 'bw2': (1.0, 1.05, .5, .5, .5, .55), 'sbb': (1.12, 1.12, .62, .38, .5, .5),
  'rp': (1.0, 1.16, .5, .45, .5, .5), 'gc1': (1.0, 1.14, .5, .58, .5, .62), 'gc2': (1.14, 1.0, .58, .5, .62, .5), 'tw': (1.22, 1.22, .5, .5, .85, .1),

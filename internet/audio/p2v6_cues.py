@@ -29,11 +29,12 @@ for n, items in SC.items():
     for q, (key, text) in enumerate(items):
         a, sr = synth(text, SP.get(n, SPEED)); assert sr == SR
         S[(n, key)] = t + pos; E[(n, key)] = t + pos + len(a) / SR; parts.append(a); pos += len(a) / SR; total_voice += len(a) / SR; words += len(text.split())
-        gap = 1.0 if (n, key) == ('n5', 'b') else (GAP_C if text.endswith(',') else GAP_S); parts.append(np.zeros(int(gap * SR))); pos += gap
+        gap = (GAP_C if text.endswith(',') else GAP_S);   # 29 Nov: no extra silence before the fibre line (it is spoken while the layers open)
+         parts.append(np.zeros(int(gap * SR))); pos += gap
     wav = np.concatenate(parts[:-1]); sf.write(f'voice/p2v6/{n}.wav', wav, SR); SCN[n] = (t, t + len(wav) / SR); t += len(wav) / SR + GAP_N
 print('words', words, 'voice seconds', round(total_voice, 2), 'wpm (speech only)', round(words / total_voice * 60), 'end', round(t, 2), 'wpm incl gaps', round(words / t * 60))
 s_ = lambda n, q: S[(n, q)]; e_ = lambda n, q: E[(n, q)]
-NA = 7.78; HOOK = 7.9; FADE = 0.12; R, R6 = 'rf', 'rf6'
+NA = 9.48; HOOK = 9.6; FADE = 0.12; R, R6 = 'rf', 'rf6'
 cutT = s_('n7', 'b') + 0.55 * (e_('n7', 'b') - s_('n7', 'b'))
 tw_end = s_('n8', 'a') + 0.58 * (e_('n8', 'a') - s_('n8', 'a'))
 arS = s_('n8', 'b') - 0.3; decT = s_('n8', 'd') + 0.9
@@ -46,8 +47,8 @@ RAW = [
  ('bw1', 'bw', R6, 'bw', 0, 0.0, 2.0, s_('n1', 'b'), s_('n1', 'c1')),      # the photo becomes a wall of ones and zeros
  ('bw2', 'bw', R6, 'bw', 0, 2.0, 4.0, s_('n1', 'c1'), s_('n1', 'c2')),   # the gold lock snaps shut on it
  ('bw3', 'bw', R6, 'bw', 0, 4.0, 6.22, s_('n1', 'c2'), s_('n2', 'a')),      # same gold wall, now scrambled: the lens and the eye find nothing to see (replaces the blue lens shot)
- ('pb', 'pb', R6, 'pbn', 0, 0.0, 9.82, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
- ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
+ ('pb', 'pb', R6, 'pbn', 0, 0.0, 9.0, s_('n2', 'a'), s_('n2', 'c') - 0.7),   # 29 Nov: ends right after the ENCRYPTED stamp, the tower starts 0.7 s before 'And now' (no held card)   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
+ ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c') - 0.7, s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
  ('rt', 'rt', R6, 'rt', 0, 0.0, 6.0, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
  ('sh', 'sh', R6, 'shn', 0, 0.0, 4.82, s_('n4', 'c'), s_('n5', 'a')),
@@ -61,7 +62,7 @@ RAW = [
  ('nt', 'nt', R6, 'ntn', 0, 0.3, 1.95, tw_end, arS),
  ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
  ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.15, decT, ar_end),
- ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 2.6)]   # end card 2.6 s (was 3.8)
+ ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 1.8)]   # end card 1.8 s (was 3.8)
 segs = []; seen = set(); os.makedirs('v3/public/p2v6', exist_ok=True)
 for cid, grp, folder, name, off, a, b, at, end in RAW:
     assert end > at, (cid, at, end)

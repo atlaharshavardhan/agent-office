@@ -2,7 +2,7 @@
 Existing sounds kept: the tap, the glass break, the one soft cable tone, the phone buzz and ding, the notification chime. Run from internet/ after make_hook_v8.py."""
 import json, subprocess, numpy as np, soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
-D = 'video/part2hook14'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); HL = 7.9; N = int(HL * SR); out = np.zeros((N, 2)); rng = np.random.default_rng(7)
+D = 'video/part2hook14'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); HL = 9.6; N = int(HL * SR); out = np.zeros((N, 2)); rng = np.random.default_rng(7)
 def place(sig, at, g=1.0, pan=0.0):
     i = int(at * SR)
     if i < 0 or i >= N: return
@@ -19,13 +19,13 @@ def load(f):
     a, sr = sf.read(f); a = a if a.ndim == 1 else a.mean(1)
     if sr != SR: a = np.interp(np.linspace(0, len(a), int(len(a) * SR / sr), endpoint=False), np.arange(len(a)), a)
     return a
-for n, at in TL['V'].items(): x = load(f'voice/p2v6liam/{n}f.wav' if n in ('w3', 'w5', 'w6') else f'voice/p2v6liam/{n}.wav'); place(x * (0.14 / x.std()), at, 1.0)   # Liam (ElevenLabs), same loudness as the old hook voice
+for n, at in TL['V'].items(): x = load(f'voice/p2v6liam/{n}.wav'); place(x * (0.14 / x.std()), at, 1.0)   # Liam (ElevenLabs), same loudness as the old hook voice
 import sys; sys.path.insert(0, 'audio'); from p2_music import music
 bed = music(HL + 0.5)[:N] * 1.6; out += bed   # the same suspense music as the rest of the video, on the same beat (29 Nov)
 place(tick(), 0.67, 0.5); g = load('audio/sfx-glass.wav')[: int(0.7 * SR)].copy(); g *= np.minimum(1, (0.7 * SR - np.arange(len(g))) / (0.25 * SR)).clip(0); place(g, 1.27, 0.8)   # Harsh: the glass sound was too long, now 0.7 s                         # his tap, then the window breaks
 def sfx(fn, at, g, cut=None):   # 29 Nov: chosen ElevenLabs sounds (Harsh)
     x = load(f'audio/sfx/{fn}.mp3'); x = x[: int(cut * SR)] if cut else x; w = int(0.2 * SR); e = np.sqrt(np.convolve(x * x, np.ones(w) / w, 'same')); x = np.tanh(x * (g / max(1e-6, np.percentile(e, 95))) / 0.9) * 0.9; n = len(x); x = x * np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, at, 1.0)   # g = loudness target (hook voice is about 0.15)
-sfx('1-beam', TL['T_HYD'] - 0.05, 0.15); sfx('2-light-travel', 4.95, 0.12, 1.1)
+sfx('1-beam', TL['T_HYD'] - 0.05, 0.15); sfx('2-light-travel', 5.25, 0.12, 1.1)
 ring = TL['T_FL'] + 0.05; place(buzz(), ring, 0.22, -0.2); place(tone(1318, 0.9, 0.003, 0.5, 5, 0.25) + 0.7 * tone(1760, 0.9, 0.003, 0.5, 5, 0.2), ring, 0.16, 0.2)    # her phone
 place(tone(880, 1.1, 0.004, 0.6, 5, 0.2), TL['T_LON'] + 0.35, 0.12); place(tone(1318, 1.1, 0.004, 0.7, 5, 0.2), TL['T_LON'] + 0.5, 0.09)                           # the notification chime
 f = np.minimum(1, np.arange(N) / (0.3 * SR)) * np.minimum(1, (N - np.arange(N)) / (0.25 * SR)); out *= f[:, None]; out = np.tanh(out * 1.2) / 1.2; out *= 0.7 / np.abs(out).max(); sf.write(f'{D}/mix.wav', out, SR)

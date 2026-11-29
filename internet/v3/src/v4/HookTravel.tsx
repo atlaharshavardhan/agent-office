@@ -2,7 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
 import { lerp, easeInOut, clamp01 } from '../lib/anim';
 import { Planet, ov, project, ll, R, MAIN } from './Planet';
-import { routeAt, LL } from '../tail/Globe';
+import { routeAt, LL, LONDON } from '../tail/Globe';
 import { DogBetter } from './DogBetter';
 
 /* Part 2 hook v12, the globe shot: the light travels the whole route Hyderabad to London at a steady, slightly slow pace
@@ -11,17 +11,19 @@ export const HOOK_TRAVEL_FRAMES = 225;   // 7.5 s, played at normal speed (no st
 const D = 7.5, T0 = 7.0;
 const progSlow = (t: number) => { const u = clamp01(t / D); return 0.985 * (0.82 * u + 0.18 * easeInOut(u)); };
 /* fast = the short hook (Harsh 29 Nov): 2.3 s travelling and ZOOMING IN on the light, [cut to the beam of light in the sea cable], then 1.2 s zooming back OUT on the same globe as the light reaches London */
-export const HOOK_FAST_A = 54, HOOK_FAST_FRAMES = 105;   // 1.8 s + 1.7 s
-const progFast = (t: number) => (t < 1.8 ? 0.44 * (t / 1.8) : 0.62 + 0.365 * clamp01((t - 1.8) / 1.55));
-const zoomFast = (t: number) => { const a = clamp01((t - 0.9) / 0.9), b = clamp01((t - 1.8) / 0.6); return t < 1.8 ? a * a * (3 - 2 * a) : 1 - b * b * (3 - 2 * b); };
+export const HOOK_FAST_A = 42, HOOK_FAST_FRAMES = 144;   // 29 Nov final: A = 1.4 s (travel + zoom in), then B = 3.4 s (zoom out, the light reaches the London pin at B 1.05 s and RESTS there while 'in the blink of an eye' is said)
+const eo = (s: number) => s * s * (3 - 2 * s);
+const progFast = (t: number) => (t < 1.4 ? 0.44 * (t / 1.4) : Math.min(1, 0.62 + 0.38 * eo(clamp01((t - 1.4) / 0.8))));
+const zoomFast = (t: number) => { const a = clamp01((t - 0.5) / 0.9), b = clamp01((t - 1.4) / 0.9); return t < 1.4 ? eo(a) : 1 - eo(b); };
+const lightFast = (t: number): LL => { const end = routeAt(MAIN, 1) as unknown as LL; if (t < 2.2) return routeAt(MAIN, progFast(t)) as unknown as LL; const q = eo(clamp01((t - 2.2) / 0.25)); return [lerp(end[0], LONDON[0], q), lerp(end[1], LONDON[1], q)]; };
 let FAST = false; const prog = (t: number) => (FAST ? progFast(t) : progSlow(t));
 export const HookGlobeTravel: React.FC<{ refLook?: boolean; fast?: boolean }> = ({ refLook = true, fast }) => {
   FAST = !!fast; const f = useCurrentFrame(), t = f / 30, zm = fast ? zoomFast(t) : 0, tt = T0 + t, u = prog(t);
-  const head = (x: number) => routeAt(MAIN, prog(x - T0)) as LL;
+  const head = (x: number) => (fast ? lightFast(x - T0) : (routeAt(MAIN, prog(x - T0)) as LL));
   ov.lon = null as any; ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = false; ov.sat = false; ov.blue = false; ov.dy = 0; ov.alt = null; ov.cut = null; ov.web = null; ov.ref = refLook;
   ov.u = (x: number) => prog(x - T0);
   ov.cam = (x: number) => { const h = head(x), q = clamp01((x - T0) / D); if (FAST) { const z = zoomFast(x - T0); return { lon: h[0] - 4 * (1 - z), lat: lerp(lerp(8, h[1] * 0.75 + 4, 0.6), h[1], z), d: lerp(19, 11.7, z), fov: 42 }; } return { lon: h[0] - 6 * (1 - q), lat: lerp(8, h[1] * 0.75 + 4, 0.6) , d: (refLook ? 17 : 24) + (refLook ? 3 : 7) * Math.sin(Math.PI * Math.min(1, q * 1.05)), fov: 42 }; };
-  const [mx, my, mf] = project(tt, ll(routeAt(MAIN, u) as unknown as LL, R * 1.012));
+  const [mx, my, mf] = project(tt, ll(fast ? lightFast(t) : (routeAt(MAIN, u) as unknown as LL), R * 1.012));
   /* Harsh 29 Nov: the photo card is smaller, ALWAYS hangs straight below the light (the string just gets shorter near the captions) and sways a little */
   const hang = Math.max(95, Math.min(210, 1330 - my)) + 5 * Math.sin(t * 5.2), sway = 0.09 * Math.sin(t * 2.6), px = mx + Math.sin(sway) * hang, py = my + Math.cos(sway) * hang, o = clamp01(t / 0.4), deg = -sway * 57.3, co = 1 - clamp01(zm * 1.6);
   return (<AbsoluteFill style={{ backgroundColor: '#04061a' }}>

@@ -27,9 +27,9 @@ const SYM = '@#$%&*?<>/~+=!^';
 const WallTex: React.FC<{ t: number }> = ({ t }) => { const img = usePhoto(); const C = 46, Rw = 82, cs = 46;
   const d = useMemo(() => { const [s0, sg] = mk(C, Rw); sg.fillStyle = '#1a1208'; sg.fillRect(0, 0, C, Rw); sg.filter = 'contrast(1.45) saturate(1.3)'; sg.drawImage(img, 0, 12, C, C * img.height / img.width); sg.filter = 'none'; return sg.getImageData(0, 0, C, Rw).data; }, [img]);
   const [cv0, tex] = useMemo(() => { const [c] = mk(C * cs, Rw * cs); return [c, tx(c)] as const; }, []);
-  const g = cv0.getContext('2d')!; g.fillStyle = '#050308'; g.fillRect(0, 0, cv0.width, cv0.height); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const g = cv0.getContext('2d')!, bgm = Math.max(0, Math.min(1, (t - 0.3) / 0.7)); g.fillStyle = `rgb(${Math.round(10 * (1 - bgm) + 5 * bgm)},${Math.round(14 * (1 - bgm) + 3 * bgm)},${Math.round(44 * (1 - bgm) + 8 * bgm)})`; g.fillRect(0, 0, cv0.width, cv0.height); g.drawImage(img, 0, 12 * cs, C * cs, C * cs * img.height / img.width); g.textAlign = 'center'; g.textBaseline = 'middle';   /* 29 Nov: the SHARP photo first (no pixel blocks), the digits sweep over it */
   for (let y = 0; y < Rw; y++) for (let x = 0; x < C; x++) { const i = (y * C + x) * 4, lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, L = Math.pow(Math.max(0, Math.min(1, (lum - 0.1) / 0.75)), 1.2), hc = hash(x * 13.1 + y * 7.7);
-    if ((y / Rw) * 0.75 + hc * 0.25 > t / 0.7) { g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.fillRect(x * cs, y * cs, cs, cs); continue; }
+    if ((y / Rw) * 0.75 + hc * 0.25 > (t - 0.35) / 0.7) continue;
     const scr = Math.max(0, Math.min(1, (t - 2.74 - hc * 0.5) / 0.25)), h = hash(x * 3.7 + y * 9.1 + Math.floor(t * 7 + hc * 7) * 1.37);
     if (scr > 0) { const v = 0.25 + 0.75 * hash(x * 5.3 + y * 2.9 + Math.floor(t * 5 + hc * 5)); g.fillStyle = `rgb(${Math.round(70 + 30 * hc)},${Math.round(44 + 18 * hc)},${Math.round(14 + 8 * hc)})`; g.fillRect(x * cs, y * cs, cs, cs); g.fillStyle = `rgb(${Math.round(255 * v)},${Math.round(196 * v)},${Math.round(70 * v)})`; g.font = `700 ${Math.round(cs * 0.82)}px ${MONO}`; g.fillText(SYM[Math.floor(h * SYM.length) % SYM.length], x * cs + cs / 2, y * cs + cs / 2 + 2); continue; }
     const K = 0.8 + 1.0 * L, r = Math.min(255, Math.round((d[i] * 0.85 + 255 * 0.15 * lum) * K)), gg = Math.min(255, Math.round((d[i + 1] * 0.85 + 190 * 0.15 * lum) * K)), b = Math.min(255, Math.round(d[i + 2] * 0.75 * K));
@@ -60,8 +60,10 @@ const Lens: React.FC<{ t: number }> = ({ t }) => { const sm = (u: number) => { c
     <g opacity={card} transform={`translate(${cx} ${cy}) scale(${0.85 + 0.15 * card})`}><rect x={-218} y={-50} width={436} height={100} rx={22} fill="#1e0f2a" stroke="#ffc94a" strokeWidth={6} /><text x={0} y={2} textAnchor="middle" dominantBaseline="central" fontFamily={FONT} fontWeight={900} fontSize={40} textLength={356} lengthAdjust="spacingAndGlyphs" fill="#ffe2a0">NOTHING TO SEE</text></g>
   </svg></AbsoluteFill>; };
 export const BINWALL_FRAMES = 192;
-export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 6.4), k = u * u * (3 - 2 * u);
-  return <Shell bg="#050308" over={<Lens t={t} />}><Cam p={[-1.5 + 1.1 * k, -0.4 + 0.2 * k, 12.6 - 1.2 * k]} l={[0.05, -0.1 - 0.5 * k, 0]} fov={62} roll={0.01 * (1 - k)} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
+const lerp0 = (a: number, b: number, u: number) => a + (b - a) * u;
+/* the camera starts STRAIGHT-ON, 15.35 units away, so the photo fills exactly the box the phone-zoom shot ends on; then it eases to the angled view over 1.7 s */
+export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 6.4), k = u * u * (3 - 2 * u), e0 = Math.max(0, Math.min(1, (t - 0.4) / 1.7)), ez = e0 * e0 * (3 - 2 * e0);
+  return <Shell bg={t < 0.3 ? "#0a0e2c" : "#050308"} over={<Lens t={t} />}><Cam p={[lerp0(0, -1.5, ez) + 1.1 * k, lerp0(-0.8, -0.4, ez) + 0.2 * k, lerp0(15.35, 12.6, ez) - 1.2 * k]} l={[lerp0(0, 0.05, ez), lerp0(-0.8, -0.1, ez) - 0.5 * k, 0]} fov={62} roll={0.01 * ez * (1 - k)} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
     <WallTex t={t} /><Lock t={t} /><Fx b={0.55} th={0.72} /></Shell>; };
 
 /* ---------- tiles cut from the photo (thick boxes; the front face shows its piece of the atlas) ---------- */
