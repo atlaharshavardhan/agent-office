@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
-import { useThree } from '@react-three/fiber';
+import { useThree, useLoader } from '@react-three/fiber';
+import { staticFile } from 'remotion';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { DOG_N, DOG_C } from './dog-tiles';
@@ -20,7 +21,7 @@ const floorTex = () => { const c = document.createElement('canvas'); c.width = c
   for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.strokeRect(i * 64 + 4, j * 64 + 4, 56, 56); g.fillText('#' + String(1000 + i * 16 + j).slice(-4), i * 64 + 32, j * 64 + 38); } const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(5, 5); return x; };
 
 const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree(); useLayoutEffect(() => {
-  const k = sm((t - 0.9) / 1.7);                                             // from above the picture down to the low grazing angle
+  const k = sm((t - 0.2) / 3.6);                                             // from above the picture down to the low grazing angle
   const elev = lerp(78, 20, k) * Math.PI / 180, az = lerp(0, 38, k) * Math.PI / 180, dist = lerp(11.8, 6.0, k), roll = -0.14 * Math.sin(Math.PI * k);
   camera.position.set(dist * Math.cos(elev) * Math.sin(az), 0.3 + dist * Math.sin(elev), dist * Math.cos(elev) * Math.cos(az)); camera.up.set(0, 1, 0); camera.lookAt(0, lerp(0, 0.5, k), lerp(0, -0.6, k)); camera.rotateZ(roll);
   (camera as THREE.PerspectiveCamera).fov = lerp(42, 52, k); (camera as THREE.PerspectiveCamera).updateProjectionMatrix(); }, [t, camera]); return null; };
@@ -28,6 +29,9 @@ const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree();
 const Tiles: React.FC<{ t: number }> = ({ t }) => {
   const ref = useRef<THREE.InstancedMesh>(null), plates = useRef<THREE.Mesh[]>([]);
   const base = useMemo(() => DOG_C.map((c) => new THREE.Color('#' + c)), []), tex = useMemo(() => NUMS.map((n) => numTex(n)), []), pi = useMemo(() => new Map(NUMS.map((n, q) => [n * 3 % COUNT, q])), []);
+  const photo = useLoader(THREE.TextureLoader, staticFile('dog-photo.png')); useMemo(() => { photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 8; photo.minFilter = THREE.LinearMipmapLinearFilter; photo.generateMipmaps = true; photo.needsUpdate = true; }, [photo]);
+  const uvOff = useMemo(() => { const a = new Float32Array(COUNT * 2); for (let i = 0; i < COUNT; i++) { a[i * 2] = (i % N) / N; a[i * 2 + 1] = 1 - (Math.floor(i / N) + 1) / N; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
+  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ map: photo, roughness: 0.4, metalness: 0.18 }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vec2(uv.x, uv.y) * (1.0 / ' + N.toFixed(1) + ') + uvOff;\n#endif'); }; return m; }, [photo]);
   const rnd = useMemo(() => { let a = 987654321; const R = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return Array.from({ length: COUNT }, () => [R(), R(), R(), R(), R(), R()]); }, []);
   useLayoutEffect(() => {
     const m = ref.current!, o = new THREE.Object3D(), col = new THREE.Color();
@@ -43,13 +47,13 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
       const w = [(h2 - 0.5) * 16, (h3 - 0.5) * 16, (h5 - 0.5) * 16]; let rx = w[0] * te, ry = w[1] * te, rz = w[2] * te;
       if (tau > tr) { const k = sm((tau - tr) / 0.25); rx = rx * (1 - k) + 0; rz = rz * (1 - k); }   // settles flat
       const u = sm(tau / 0.55); const sx = S * 0.995 + (0.17 - S * 0.995) * u, sy = S * 0.3 + (0.05 - S * 0.3) * u, sz = S * 0.995 + (0.11 - S * 0.995) * u;
-      col.copy(base[i]); if (u > 0) col.lerp(AMBER[Math.floor(h6 * 4) % 4], u);
+      col.set(1, 1, 1); if (u > 0) col.lerp(AMBER[Math.floor(h6 * 4) % 4], u * 0.85);
       o.position.set(px, y + sy * 0.5, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col);
       const q = pi.get(i); if (q !== undefined && plates.current[q]) { const pl = plates.current[q]; pl.position.copy(o.position); pl.quaternion.copy(o.quaternion); pl.rotateX(-Math.PI / 2); pl.translateZ(sy * 0.5 + 0.004); pl.scale.set(sx * 0.92, sz * 0.92, 1); pl.visible = tau > 0.5 || t > 2.6; }
     }
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [t, base, rnd, pi]);
-  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.4} metalness={0.18} /></instancedMesh>
+  return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]}><primitive object={uvOff} attach="attributes-uvOff" /></boxGeometry><primitive object={mat} attach="material" /></instancedMesh>
     {NUMS.map((n, q) => <mesh key={q} ref={(r) => { if (r) plates.current[q] = r; }}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tex[q]} toneMapped={false} /></mesh>)}</>;
 };
 
