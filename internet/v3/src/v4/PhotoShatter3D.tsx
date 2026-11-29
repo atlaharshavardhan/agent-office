@@ -8,8 +8,8 @@ import * as THREE from 'three';
 /* Part 2 v6c: the sharp photo lies as a tile picture, bursts from the middle, the pieces FLY (no landing), gather into a 3D cloud ring
    facing the camera, and the next shot (PktStoryV) takes one packet out of that ring and opens it as the card. The camera starts above the photo,
    moves slowly down and round with the pieces, then settles in front of the ring. 9:16. */
-export const SHATTER_FRAMES = 120;
-const warp = (T: number) => (T < 0.8 ? T : T < 2.6 ? 0.8 + (T - 0.8) * 0.75 : T < 3.1 ? 2.15 + (T - 2.6) * 1.3 : T < 3.6 ? 2.8 + (T - 3.1) * 0.5 : 3.05 + (T - 3.6) * 0.6);   // slower through the break, then 0.5 s of real slow motion on the floating pieces, then the zoom
+export const SHATTER_FRAMES = 300;   // 29 Nov (3): ONE screen for the whole packets part: break, float, pick one packet, it opens in gold with its details (the separate blue card clip is gone)
+const warp = (T: number) => (T < 0.8 ? T : T < 2.6 ? 0.8 + (T - 0.8) * 0.75 : T < 3.1 ? 2.15 + (T - 2.6) * 1.3 : T < 3.6 ? 2.8 + (T - 3.1) * 0.5 : T < 4.2 ? 3.05 + (T - 3.6) * 0.6 : 3.41 + (T - 4.2) * 0.22);   // slower through the break, then 0.5 s of real slow motion on the floating pieces, then the zoom
 const N = 18, NZ = 45, HI = 414, SR = 5.625 / 45,   /* 29 Nov (2): SMALL RECTANGLES, 18 x 45 pieces twice as wide as tall; SR = piece height */
  //   /* 29 Nov: CHUNKY numbered photo tiles (Harsh's 15 Nov look), 12 x 15; tile HI is the one the camera flies to */
   COUNT = N * NZ, SZ = 4.5, S = SZ / N;   // 44 x 55 tiles: the tall 4:5 photo
@@ -25,7 +25,7 @@ const HERO = [0.2, RY + 0.3, 3.1];   // in FRONT of every other card (they reach
 const CARD_NUMS = ['#1204', '#0087', '#0456', '#0931', '#1377', '#1650', '#1802', '#1999'];
 const cardTex = () => { const c = document.createElement('canvas'); c.width = 2048; c.height = 640; const g = c.getContext('2d')!; for (let v = 0; v < 8; v++) { g.save(); g.translate((v % 4) * 512, Math.floor(v / 4) * 320); const rr = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const fr = g.createLinearGradient(0, 0, 512, 320); fr.addColorStop(0, '#ffe9a8'); fr.addColorStop(0.3, '#f0b23a'); fr.addColorStop(0.55, '#b8741a'); fr.addColorStop(1, '#f6c862'); g.fillStyle = fr; g.fillRect(0, 0, 512, 320);
-  g.fillStyle = '#e6dfd0'; rr(10, 10, 492, 300, 22); const hd = g.createLinearGradient(0, 10, 0, 76); hd.addColorStop(0, '#3a2046'); hd.addColorStop(1, '#1e0f2a'); g.fillStyle = hd; g.beginPath(); g.roundRect(10, 10, 492, 66, [22, 22, 0, 0]); g.fill(); g.fillStyle = '#f0b23a'; g.fillRect(10, 74, 492, 4);
+  const bd = g.createLinearGradient(0, 10, 0, 310); bd.addColorStop(0, '#f8cf6a'); bd.addColorStop(1, '#e2a22e'); g.fillStyle = bd; rr(10, 10, 492, 300, 22); const hd = g.createLinearGradient(0, 10, 0, 76); hd.addColorStop(0, '#3a2046'); hd.addColorStop(1, '#1e0f2a'); g.fillStyle = hd; g.beginPath(); g.roundRect(10, 10, 492, 66, [22, 22, 0, 0]); g.fill(); g.fillStyle = '#f0b23a'; g.fillRect(10, 74, 492, 4);
   g.fillStyle = '#e8b84a'; rr(30, 28, 36, 28, 6); g.fillStyle = '#ffd38a'; g.font = '900 30px sans-serif'; g.textBaseline = 'middle'; g.fillText('PACKET', 80, 44); g.fillStyle = '#ffe9c0'; g.textAlign = 'right'; g.fillText(CARD_NUMS[v], 486, 44); g.textAlign = 'left';
   [['#c2412b', 96], ['#2a6fb0', 148], ['#9a6a14', 200]].forEach(([col, y]: any, q) => { g.fillStyle = col; rr(28, y, 34, 34, 8); g.fillStyle = '#24102a'; rr(74, y + 12, 200 - q * 14, 14, 4); g.fillStyle = '#8a7a66'; rr(74, y, 110, 7, 3); g.fillStyle = col; rr(370, y + 2, 116, 30, 15); if (q < 2) { g.fillStyle = '#cdb88e'; g.fillRect(28, y + 43, 458, 2); } });
   g.fillStyle = '#d3c6a8'; rr(28, 246, 458, 12, 6); g.fillStyle = '#f0b23a'; rr(28, 246, 276, 12, 6);
@@ -64,6 +64,7 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
         px = lerp(px, cx, u2); py = lerp(py, cy, u2); pz = lerp(pz, cz, u2); rx = lerp(rx, Math.PI / 2 + (h2 - 0.5) * 1.4 + t * (h5 - 0.5) * 1.5, u2); ry = lerp(ry, (h3 - 0.5) * 1.4 + t * (h6 - 0.5) * 1.5, u2); rz = lerp(rz, h1 * 6.28 + t * (h4 - 0.5) * 2.0, u2);
         if (hero) { rx = lerp(rx, Math.PI / 2, u2) * 1 + 0; rx = Math.PI / 2 * u2 + rx * 0; ry = Math.PI; rz = 0; }   // the card the camera flies to faces us, upright
       }
+      if (i === HI && t > 3.3) { sx *= 0.001; sy *= 0.001; sz *= 0.001; }   // the big gold card takes its place
       o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col);
     }
     aMix.needsUpdate = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -71,6 +72,30 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
   return <><instancedMesh ref={ref} args={[undefined, undefined, COUNT]}><boxGeometry args={[1, 1, 1]}><primitive object={uvOff} attach="attributes-uvOff" /><primitive object={aMix} attach="attributes-aMix" /><primitive object={aCell} attach="attributes-aCell" /></boxGeometry><primitive object={mat} attach="material" /></instancedMesh></>;
 };
 
+/* the picked packet, big and GOLD, with its details appearing as the narration names them (to, from, piece), text colours chosen for the gold */
+const GoldCard: React.FC<{ T: number }> = ({ T }) => { const inn = sm((T - 3.85) / 0.5); if (inn <= 0) return null;
+  const FONT = 'Manrope, "Helvetica Neue", Arial, sans-serif', MONO = '"IBM Plex Mono", "DejaVu Sans Mono", monospace', bob = Math.sin(T * 1.6) * 8, k = 0.3 + 0.7 * inn;
+  const rows: [string, string, string, string, string, number][] = [['TO', 'where it goes', '86.14.203.57', 'London', '#a8321e', 5.25], ['FROM', 'where it came from', '49.37.118.202', 'Hyderabad', '#1f5c9a', 6.3], ['PIECE', 'its place in the photo', '1,204 of 2,000', '1,500 bytes', '#5a3a08', 7.4]];
+  const stamp = sm((T - 8.6) / 0.25), bar = sm((T - 7.6) / 0.6);
+  return <AbsoluteFill><div style={{ position: 'absolute', inset: 0, background: 'rgba(3,4,16,.42)', opacity: inn }} />
+    <svg width={1080} height={1920} style={{ position: 'absolute', filter: 'drop-shadow(0 26px 40px rgba(0,0,0,.6)) drop-shadow(0 0 44px rgba(255,190,70,.45))' }}>
+      <defs><linearGradient id="gcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbd676" /><stop offset="0.55" stopColor="#f0b440" /><stop offset="1" stopColor="#dc9a26" /></linearGradient>
+        <linearGradient id="gcF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2c0" /><stop offset="0.4" stopColor="#f7c450" /><stop offset="0.7" stopColor="#a8680f" /><stop offset="1" stopColor="#ffd97a" /></linearGradient>
+        <linearGradient id="gcH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a2408" /><stop offset="1" stopColor="#1e1203" /></linearGradient></defs>
+      <g transform={`translate(540 ${890 + bob}) rotate(${-2 + Math.sin(T * 1.1) * 0.8}) scale(${k})`} opacity={Math.min(1, inn * 1.6)}>
+        <rect x={-440} y={-300} width={880} height={600} rx={44} fill="url(#gcF)" /><rect x={-428} y={-288} width={856} height={576} rx={36} fill="url(#gcB)" />
+        <path d="M -428 -252 a 36 36 0 0 1 36 -36 h 784 a 36 36 0 0 1 36 36 v 74 h -856 z" fill="url(#gcH)" /><rect x={-428} y={-180} width={856} height={6} fill="#fff0b8" opacity={0.7} />
+        <rect x={-396} y={-262} width={52} height={40} rx={9} fill="#f7c450" /><text x={-326} y={-226} fontFamily={FONT} fontWeight={900} fontSize={46} fill="#ffd98a" letterSpacing={6}>PACKET</text><text x={396} y={-224} textAnchor="end" fontFamily={MONO} fontWeight={700} fontSize={52} fill="#fff3d0">#1204</text>
+        {rows.map(([lab, sub, val, chip, col, at], r) => { const o = sm((T - at) / 0.3), y = -150 + r * 112; return <g key={lab}>
+          {r < 2 && <line x1={-396} y1={y + 106} x2={396} y2={y + 106} stroke="#8a5a12" strokeOpacity={0.45} strokeWidth={2} strokeDasharray="5 6" />}
+          <g opacity={o} transform={`translate(${(1 - o) * -30} ${y})`}><rect x={-396} y={22} width={62} height={62} rx={14} fill={col} /><text x={-365} y={66} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={36} fill="#fff3d0">{['→', '←', '#'][r]}</text>
+            <text x={-312} y={36} fontFamily={FONT} fontWeight={900} fontSize={25} fill={col} letterSpacing={2}>{lab}</text><text x={-312 + lab.length * 21 + 12} y={36} fontFamily={FONT} fontWeight={700} fontSize={23} fill="#5a3d10">{sub}</text>
+            <text x={-312} y={84} fontFamily={MONO} fontWeight={700} fontSize={47} fill="#231405">{val}</text>
+            <rect x={396 - 228} y={28} width={228} height={56} rx={28} fill={col} /><text x={396 - 114} y={66} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={r === 2 ? 29 : 31} fill="#fff3d0">{chip}</text></g></g>; })}
+        <rect x={-396} y={196} width={792} height={14} rx={7} fill="#8a5a12" opacity={0.35} /><rect x={-396} y={196} width={792 * 0.602 * bar} height={14} rx={7} fill="#231405" />
+        <g opacity={bar}>{Array.from({ length: 40 }).map((_, q) => <rect key={q} x={-396 + q * 10.4} y={226} width={q % 3 ? 3.5 : 7} height={44} fill="#231405" />)}</g>
+        <g opacity={stamp} transform={`translate(262 248) scale(${1.5 - 0.5 * stamp})`}><rect x={-134} y={-28} width={268} height={56} rx={12} fill="#1f7a4c" stroke="#0f4a2c" strokeWidth={3} /><text x={0} y={11} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={30} fill="#f4fff8" letterSpacing={2}>🔒 ENCRYPTED</text></g>
+      </g></svg></AbsoluteFill>; };
 export const PhotoShatter3D: React.FC = () => {
   const f = useCurrentFrame(), T = f / 30, t = warp(T);
   return (<AbsoluteFill style={{ background: '#04061a' }}>
@@ -81,5 +106,6 @@ export const PhotoShatter3D: React.FC = () => {
       <Tiles t={t} />
       <EffectComposer><Bloom intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.25} darkness={0.7} /></EffectComposer>
     </ThreeCanvas>
+    <GoldCard T={T} />
   </AbsoluteFill>);
 };

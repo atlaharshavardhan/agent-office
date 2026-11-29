@@ -44,8 +44,7 @@ RAW = [
  ('bw1', 'bw', R6, 'bw', 0, 0.0, 2.0, s_('n1', 'b'), s_('n1', 'c1')),      # the photo becomes a wall of ones and zeros
  ('bw2', 'bw', R6, 'bw', 0, 2.0, 4.0, s_('n1', 'c1'), s_('n1', 'c2')),   # the gold lock snaps shut on it
  ('bw3', 'bw', R6, 'bw', 0, 4.0, 6.4, s_('n1', 'c2'), s_('n2', 'a')),      # same gold wall, now scrambled: the lens and the eye find nothing to see (replaces the blue lens shot)
- ('pb', 'pb', R6, 'pbn', 0, 0.0, 4.0, s_('n2', 'a'), s_('n2', 'a') + 3.9),
- ('pa', 'pa', R6, 'pa', 4.2, 4.2, 8.67, s_('n2', 'a') + 3.9, s_('n2', 'c')),   # from the moment one packet comes forward and opens as the card
+ ('pb', 'pb', R6, 'pbn', 0, 0.0, 10.0, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
  ('rt', 'rt', R6, 'rt', 0, 0.0, 11.95, s_('n4', 'a'), s_('n4', 'c')),
