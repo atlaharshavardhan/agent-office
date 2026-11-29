@@ -59,6 +59,12 @@ class Src:
 def view(arr, z, fx, fy):
     img = Image.fromarray(arr); cw, ch = W / z, H / z; x0 = min(max(0, fx - cw / 2), W - cw); y0 = min(max(0, fy - ch / 2), H - ch)
     return img.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
+_bl = {}
+def BLOOM(cy):
+    if cy not in _bl:
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r = np.sqrt(((xx - W / 2) / W) ** 2 + ((yy - H * cy) / W) ** 2); g = np.clip(1 - r / 1.1, 0, 1) ** 1.6
+        _bl[cy] = g[..., None] * np.array([255, 236, 190], np.float32)
+    return _bl[cy]
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-pix_fmt', 'yuv420p', f'{D}/camera.mp4'], stdin=subprocess.PIPE)
 srcs = {n: Src(f, k) for n, a, b, f, k, h in SHOTS}
 NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 158 / 30, 'gb': 187 / 30}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
@@ -75,6 +81,10 @@ for i in range(int(round(HL * FPS))):
     else:
         o, n = vis[0], vis[1]; u = sm(cl((t - n[1]) / max(1e-6, o[2] - n[1])))
         out = (np.asarray(frame_of(o[0], t)).astype(np.float32) * (1 - u) + np.asarray(frame_of(n[0], t)).astype(np.float32) * u).astype(np.uint8)
+    # 29 Nov: a real TRANSITION at the two globe <-> sea-cable changes (Harsh: it looked like a hard cut): the travelling light blooms to fill the screen, the next shot comes out of the glow
+    for tc, cy in ((158 / 30, 0.5), (187 / 30, 0.52)):
+        dt = abs(t - (tc - 1 / 60)); k = cl(1 - dt / 0.2)
+        if k > 0: k = k * k * (3 - 2 * k); out = np.clip(out.astype(np.float32) * (1 - 0.55 * k) + BLOOM(cy) * (k * 1.25), 0, 255).astype(np.uint8)
     enc.stdin.write(out.tobytes())
 enc.stdin.close(); enc.wait(); print('camera ok')
 json.dump({'V': V, 'T_HYD': T_HYD, 'T_FL': T_FL, 'T_LON': T_LON, 'T_GS': T_GS}, open(f'{D}/timeline.json', 'w'))
