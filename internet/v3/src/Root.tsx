@@ -1,3 +1,4 @@
+import { HookFlash, HOOK_FLASH_FRAMES } from './v4/HookFlash';
 import { RefBinWall, RefChunky, RefBinTiles, RefEarth, RefShore } from './v4/RefLooks';
 import React from 'react';
 import { Composition } from 'remotion';
@@ -84,6 +85,7 @@ export const Root: React.FC = () => (
     <Composition id="RefEarthV" component={RefEarth} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="RefShoreV" component={RefShore} durationInFrames={1} fps={30} width={1080} height={1920} />
     <Composition id="SeaCableFastV" component={() => <Vert><SeaCable fast /></Vert>} durationInFrames={SEACABLE_FAST_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="HookFlashV" component={HookFlash} durationInFrames={HOOK_FLASH_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PhotoShatterV" component={PhotoShatter3D} durationInFrames={SHATTER_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelRefV" component={() => <Vert><HookGlobeTravel refLook /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="HookTravelV" component={() => <Vert><HookGlobeTravel /></Vert>} durationInFrames={HOOK_TRAVEL_FRAMES} fps={30} width={1080} height={1920} />
