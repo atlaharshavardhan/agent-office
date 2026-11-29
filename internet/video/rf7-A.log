@@ -1,1 +1,20 @@
 ok ar 0
+ok ar 30
+ok ar 60
+ok ar 90
+ok ar 120
+ok ar 150
+ok ar 180
+ok ar 210
+ok ar 240
+ok ar 270
+ok ar 300
+ok ar 330
+ok ar 360
+ok ar 390
+DONE ar
+ok s6 0
+ok s6 30
+ok s6 60
+DONE s6
+ALLDONE A

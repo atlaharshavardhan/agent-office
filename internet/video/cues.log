@@ -3,12 +3,12 @@ s1 at 0.0 end 3.17 speed 1.0703
 b2 at 3.17 end 4.98 speed 1.0928
 s5 at 4.98 end 6.52 speed 1.2511
 s6 at 6.52 end 9.95 speed 0.6907
-pb at 9.95 end 13.75 speed 1.0526
-pa at 13.75 end 19.83 speed 0.9981
+pb at 9.95 end 13.85 speed 1.0256
+pa at 13.85 end 19.83 speed 0.7473
 tw1 at 19.83 end 24.48 speed 1.0976
 ug at 24.48 end 29.85 speed 1.5078
 rt at 29.85 end 37.74 speed 1.5151
-sh at 37.74 end 42.16 speed 1.7884
+sh at 37.74 end 42.16 speed 1.5394
 cb at 42.16 end 53.62 speed 1.2905
 sbb at 53.62 end 56.59 speed 1.4156
 rp at 56.59 end 63.34 speed 1.1113

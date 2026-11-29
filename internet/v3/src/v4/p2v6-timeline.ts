@@ -89,8 +89,8 @@ export default {
    "a": 0.0,
    "b": 4.0,
    "at": 9.9505,
-   "end": 13.7505,
-   "speed": 1.0526,
+   "end": 13.8505,
+   "speed": 1.0256,
    "fade": true
   },
   {
@@ -98,12 +98,12 @@ export default {
    "group": "pa",
    "folder": "rf6",
    "file": "p2v6/pa.mp4",
-   "off": 2.6,
-   "a": 2.6,
+   "off": 4.2,
+   "a": 4.2,
    "b": 8.67,
-   "at": 13.7505,
+   "at": 13.8505,
    "end": 19.8319,
-   "speed": 0.9981,
+   "speed": 0.7473,
    "fade": true
   },
   {
@@ -152,10 +152,10 @@ export default {
    "file": "p2v6/sh.mp4",
    "off": 0.8,
    "a": 0.8,
-   "b": 8.7,
+   "b": 7.6,
    "at": 37.738,
    "end": 42.1554,
-   "speed": 1.7884,
+   "speed": 1.5394,
    "fade": true
   },
   {
