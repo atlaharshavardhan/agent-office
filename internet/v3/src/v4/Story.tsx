@@ -393,7 +393,7 @@ export const LondonRoom: React.FC = () => {
         </svg>
       </div>
       </div>
-      <RoomMood lx={855} ly={780} px={cx} py={cy} phone={0.08 + 0.6 * lit} />
+      <RoomMood day lx={855} ly={780} px={cx} py={cy} phone={0.08 + 0.6 * lit} />
       <Chip text="LONDON · 3:42 pm" col="#ffb454" top={482} left={36} />
     </AbsoluteFill>
   );
