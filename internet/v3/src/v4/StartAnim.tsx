@@ -33,11 +33,12 @@ export const S4Dog: React.FC = () => { const t = useCurrentFrame() / 30 * SP, u 
     <g opacity={1 - u}>{Array.from({ length: N * N }).map((_, k) => { const i = Math.floor(k / N), j = k % N, b = blockAt(i, j, 1, tb); return <Block key={k} x={540 + (b.x - 540) * (1 + 0.25 * u)} y={880 + (b.y - 880) * (1 + 0.25 * u)} s={b.s * (1 - 0.4 * u)} rot={b.rot} i={i} j={j} n={N} />; })}</g>
     <DogBits reveal={sm((t - 0.3) / 1.3)} tick={Math.floor(t * 30)} o={sm((t - 0.1) / 0.5)} /></SVG><Ms v="001" /></AbsoluteFill>); };
 export const S5_FRAMES = 59;
-export const S5Lock: React.FC = () => { const t = useCurrentFrame() / 30 * SP, p = sm((t - 0.1) / 1.2), pop = t < 1.1 ? 0 : t < 1.4 ? lp(0, 1.18, (t - 1.1) / 0.3) : lp(1.18, 1, Math.min(1, (t - 1.4) / 0.3));
-  return (<AbsoluteFill><Bg /><SVG><g opacity={0.5 * sm((t - 0.6) / 1.0)} transform="translate(0 150)"><Grid scramble seed={4} /></g><DogBits p={p} tick={Math.floor(t * 30)} o={1 - 0.4 * sm((t - 0.8) / 0.8)} />
-    {pop > 0 && <g opacity={sm((t - 1.1) / 0.2)}><Lock x={540} y={900} k={2.3 * pop} /><circle cx={540} cy={900} r={lp(120, 520, Math.min(1, (t - 1.4) / 0.9))} fill="none" stroke="#7fd4ff" strokeWidth={6} opacity={Math.max(0, 1 - (t - 1.4) / 0.9) * (t > 1.4 ? 1 : 0)} /></g>}</SVG><Ms v="001" /></AbsoluteFill>); };
+export const S5Lock: React.FC = () => { const t = useCurrentFrame() / 30 * SP, pop = t < 0.5 ? 0 : t < 0.8 ? lp(0, 1.18, (t - 0.5) / 0.3) : lp(1.18, 1, Math.min(1, (t - 0.8) / 0.3)), ring = t < 0.8 ? 0 : lp(0, 800, sm((t - 0.8) / 1.7));
+  /* the lock snaps shut on the dog made of ones and zeros; from the lock a ring spreads and everything it passes turns into scrambled symbols (that IS the encryption) */
+  return (<AbsoluteFill><Bg /><SVG><g opacity={0.5 * sm((t - 1.2) / 1.0)} transform="translate(0 150)"><Grid scramble seed={4} /></g><DogBits ring={ring} tick={Math.floor(t * 30)} o={1} />
+    {pop > 0 && <g opacity={sm((t - 0.5) / 0.2)}><Lock x={540} y={900} k={2.6 * pop} />{t > 0.8 && ring < 790 && <circle cx={540} cy={940} r={ring} fill="none" stroke="#7fd4ff" strokeWidth={7} opacity={Math.max(0, 1 - ring / 800)} />}</g>}</SVG><Ms v="001" /></AbsoluteFill>); };
 export const S6_FRAMES = 72;
-export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, ex = eo((t - 0.2) / 1.2), lx = lp(-260, 600, ex) + Math.sin(t * 1.4) * 8, ly = 880 + Math.sin(t * 1.1) * 8, seed = 4 + Math.floor(t * 2) * 5, txt = sm((t - 2.0) / 0.6);
+export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, ex = eo((t - 0.2) / 1.2), lx = lp(-260, 600, ex) + Math.sin(t * 1.4) * 8, ly = 840 + Math.sin(t * 1.1) * 8, seed = 4 + Math.floor(t * 2) * 5, txt = sm((t - 2.0) / 0.6);
   return (<AbsoluteFill><Bg /><SVG>
     <g opacity={0.55} transform="translate(0 150)"><Grid scramble seed={seed} /></g>
     <defs><clipPath id="lensClip"><circle cx={lx} cy={ly} r={296} /></clipPath>
@@ -45,6 +46,7 @@ export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, e
       <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="0.45" stopColor="#9fb4dc" /><stop offset="1" stopColor="#5c6e96" /></linearGradient>
       <linearGradient id="hdlG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#2a2150" /><stop offset="0.45" stopColor="#7a68c0" /><stop offset="1" stopColor="#1e183c" /></linearGradient>
       <linearGradient id="nsBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#24357e" /><stop offset="1" stopColor="#0a1030" /></linearGradient></defs>
+    <g transform={`translate(${lx} ${ly}) scale(1.16) translate(${-lx} ${-ly})`}>
     <ellipse cx={lx + 40} cy={ly + 330} rx={280} ry={38} fill="#000" opacity={0.28} />
     <circle cx={lx} cy={ly} r={296} fill="#050816" /><g clipPath="url(#lensClip)"><g transform={`translate(${lx} ${ly}) scale(2.3) translate(${-lx} ${-ly}) translate(0 150)`} opacity={0.95}><Grid scramble seed={seed + 5} /></g></g>
     <circle cx={lx} cy={ly} r={296} fill="url(#lensG)" /><path d={`M ${lx - 210} ${ly - 120} A 250 250 0 0 1 ${lx - 40} ${ly - 238}`} fill="none" stroke="#fff" strokeWidth={14} strokeLinecap="round" opacity={0.5} /><path d={`M ${lx + 190} ${ly + 150} A 250 250 0 0 1 ${lx + 90} ${ly + 225}`} fill="none" stroke="#fff" strokeWidth={8} strokeLinecap="round" opacity={0.25} />
@@ -64,7 +66,7 @@ export const S6Lens: React.FC = () => { const t = useCurrentFrame() / 30 * SP, e
         <path d="M -135 0 Q 0 -86 135 0" fill="none" stroke="#1b1750" strokeWidth={7} strokeLinecap="round" /><path d="M -135 0 Q 0 86 135 0" fill="none" stroke="#1b1750" strokeWidth={4} strokeLinecap="round" opacity={0.7} />
         {[-90, -45, 0, 45, 90].map((x, q) => <line key={q} x1={x} y1={-(80 - Math.abs(x) * 0.5) * 0.92} x2={x + (x < 0 ? -9 : x > 0 ? 9 : 0)} y2={-(80 - Math.abs(x) * 0.5) * 0.92 - 16} stroke="#1b1750" strokeWidth={4} strokeLinecap="round" />)}
       </g>; })()}
-    <g opacity={txt} transform={`translate(${lx} ${ly}) scale(${0.9 + 0.1 * txt})`} style={{ filter: 'drop-shadow(0 0 22px rgba(255,122,122,.55))' }}><rect x={-270} y={-56} width={540} height={112} rx={24} fill="url(#nsBg)" stroke="#ff7a7a" strokeWidth={4} /><path d="M -250 -53 H 250 Q 264 -53 266 -34 H -266 Q -264 -53 -250 -53 Z" fill="#fff" opacity={0.16} /><rect x={-256} y={-34} width={7} height={68} rx={3.5} fill="#ff7a7a" /><text y={19} textAnchor="middle" fill="#ffb0a8" style={{ font: `900 58px ${FONT.ui}`, letterSpacing: '0.04em' }}>NOTHING TO SEE</text></g></SVG><Ms v="001" /></AbsoluteFill>); };
+    <g opacity={txt} transform={`translate(${lx} ${ly}) scale(${0.9 + 0.1 * txt})`} style={{ filter: 'drop-shadow(0 0 22px rgba(255,122,122,.55))' }}><rect x={-270} y={-56} width={540} height={112} rx={24} fill="url(#nsBg)" stroke="#ff7a7a" strokeWidth={4} /><path d="M -250 -53 H 250 Q 264 -53 266 -34 H -266 Q -264 -53 -250 -53 Z" fill="#fff" opacity={0.16} /><rect x={-256} y={-34} width={7} height={68} rx={3.5} fill="#ff7a7a" /><text y={19} textAnchor="middle" fill="#ffb0a8" style={{ font: `900 58px ${FONT.ui}`, letterSpacing: '0.04em' }}>NOTHING TO SEE</text></g></g></SVG><Ms v="001" /></AbsoluteFill>); };
 
 /* v5 order: the full-screen dog turns into ones and zeros (zooming a little as it does) */
 export const S2B_FRAMES = 59;
