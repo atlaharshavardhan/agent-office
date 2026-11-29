@@ -143,8 +143,18 @@ export const GlobeCut: React.FC<{ real?: boolean; sat?: boolean }> = ({ real = f
     <Sequence from={-Math.round(T0 * 30)}><Planet /></Sequence>
     <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}><defs><radialGradient id="gc2"><stop offset="0" stopColor="#ffffff" stopOpacity={0.95} /><stop offset="0.35" stopColor="#ffe27a" stopOpacity={0.8} /><stop offset="1" stopColor="#ffd23a" stopOpacity={0} /></radialGradient><radialGradient id="gcr"><stop offset="0" stopColor="#8a1c34" stopOpacity={0.95} /><stop offset="1" stopColor="#8a1c34" stopOpacity={0} /></radialGradient></defs>
       {cfront && t >= TC - 0.7 && <g transform={`translate(${cx} ${cy})`}>
-        <g transform={`translate(0 ${-(1 - drop) * 520}) scale(0.95)`} opacity={sm2(drop * 3)}><path d="M 0 -62 L 0 38 M -22 -34 L 22 -34 M -42 14 Q -40 46 0 50 Q 40 46 42 14 M -42 14 L -56 6 M 42 14 L 56 6" fill="none" stroke="#e6f0ff" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" /><circle cy={-72} r={12} fill="none" stroke="#e6f0ff" strokeWidth={7} /></g>
-        <g opacity={cut}><circle r={40 + 130 * (1 - cut)} fill="url(#gcr)" /></g></g>}
+        {/* the anchor: a solid steel anchor on its chain, dropping from above, swinging a little, then resting on the cable */}
+        <g transform={`translate(0 ${-(1 - drop) * 560}) rotate(${Math.sin(t * 3.2) * 7 * (1 - cut)}) scale(0.92)`} opacity={sm2(drop * 3)} style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.7))' }}>
+          <defs><linearGradient id="anG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="0.5" stopColor="#aab8d8" /><stop offset="1" stopColor="#5f6e94" /></linearGradient></defs>
+          {Array.from({ length: 9 }).map((_, q) => <ellipse key={q} cx={0} cy={-104 - q * 26} rx={q % 2 ? 5 : 9} ry={13} fill="none" stroke="#9fb0d6" strokeWidth={5} opacity={0.9} />)}
+          <circle cy={-78} r={13} fill="none" stroke="url(#anG)" strokeWidth={8} />
+          <rect x={-6} y={-66} width={12} height={112} rx={5} fill="url(#anG)" /><rect x={-30} y={-48} width={60} height={11} rx={5.5} fill="url(#anG)" />
+          <path d="M -50 8 Q -46 50 0 56 Q 46 50 50 8 L 38 14 Q 34 40 0 44 Q -34 40 -38 14 Z" fill="url(#anG)" />
+          <path d="M -50 8 L -66 16 L -44 -8 Z" fill="url(#anG)" /><path d="M 50 8 L 66 16 L 44 -8 Z" fill="url(#anG)" /><circle cy={50} r={8} fill="url(#anG)" /></g>
+        {/* the cut: a red flash, sparks flying off, then a small red glow that keeps pulsing on the break */}
+        <g opacity={cut}><circle r={36 + 150 * (1 - cut)} fill="url(#gcr)" opacity={0.9} />
+          {(() => { const e = Math.max(0, t - TC), k = Math.min(1, e / 0.7); return k < 1 ? Array.from({ length: 12 }).map((_, q) => { const a = (q / 12) * 6.283 + hash(q) * 0.5, r0 = 16 + 90 * k, r1 = r0 + 26 * (1 - k); return <line key={q} x1={Math.cos(a) * r0} y1={Math.sin(a) * r0} x2={Math.cos(a) * r1} y2={Math.sin(a) * r1} stroke={q % 2 ? '#ffd7a8' : '#ff6a5a'} strokeWidth={4} strokeLinecap="round" opacity={1 - k} />; }) : null; })()}
+          <circle r={12 + 4 * Math.sin(t * 9)} fill="#ff4a56" opacity={0.85} /><circle r={5} fill="#fff" /></g></g>}
 </svg>
     {(() => { const [mx, my, mf] = project(tt, ll(routeAt(MAIN, d1) as unknown as LL, R * 1.012)); const mo = easeOut(clamp01((t - 0.7) / 0.4)) * (1 - easeOut(clamp01((t - TC) / 0.25))), ao = easeOut(clamp01((t - 5.0) / 0.4));
       const one = (px: number, py: number, o: number, k: string) => { if (o <= 0.01) return null; const cx2 = Math.max(150, Math.min(930, px + 60)), cy2 = Math.max(470, Math.min(1560, py + 300));
