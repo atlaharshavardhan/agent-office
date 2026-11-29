@@ -3,27 +3,32 @@ export default {
   [
    "5-encrypt",
    4.983,
-   0.12
+   0.26
   ],
   [
    "3-packets-split",
    9.81,
-   0.08
+   0.3
   ],
   [
    "2-light-travel",
    33.274,
-   0.09
+   0.16
+  ],
+  [
+   "7-ocean-beam",
+   33.024,
+   0.26
   ],
   [
    "6-cable-cut",
    50.669,
-   0.1
+   0.24
   ],
   [
    "4-packets-arrange",
    58.995,
-   0.075
+   0.28
   ]
  ],
  "NA": 7.78,
