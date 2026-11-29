@@ -87,7 +87,7 @@ export const earthTexNight = (img: HTMLImageElement) => { const W = 4096, H = 20
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 export const rimBlue = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 4.5); gl_FragColor = vec4(vec3(.25,.55,1.) * f * 1.9, f); }' });
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 3.0) * (1. - smoothstep(0.7, 1.0, d)); gl_FragColor = vec4(vec3(.25,.5,1.) * f * 0.8, f); }' });
 export const atmoMat = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1. - abs(dot(normalize(vN), normalize(vV))), 0., 1.), 2.6); gl_FragColor = vec4(vec3(.25, .6, 1.) * f * 0.9, f * 0.7); }' });
@@ -135,7 +135,6 @@ const Earth: React.FC<{ t: number }> = ({ t }) => {
     {ov.dense && <mesh material={rim}><sphereGeometry args={[R * 1.004, 96, 64]} /></mesh>}
     {!ov.dense && <mesh material={ov.real ? atmo : ov.thin ? atmoThin : atmo}><sphereGeometry args={[R * (ov.sat ? 1.06 : ov.blue ? 1.075 : ov.real ? 1.03 : ov.thin ? 1.012 : 1.045), 64, 48]} /></mesh>}
     {ov.dense && !ov.ref && <DenseWeb t={t} />}
-    {ov.ref && <mesh material={atmoThin}><sphereGeometry args={[R * 1.02, 64, 48]} /></mesh>}
     {/* the world's cables: dim cyan, lighting up one after another as the camera pulls back */}
     {!ov.ref && web.map((w, i) => { const on = seg(t, 4.2 + i * 0.09, 5.0 + i * 0.09); w.g.setDrawRange(0, Math.floor((w.g.index!.count * on) / 3) * 3); const pu = ((t * 0.16 + hash(i) * 5) % 1 + 1) % 1, pp = w.c.getPointAt(pu);
       return <group key={i}><mesh geometry={w.g}><meshBasicMaterial color="#6fd0ff" transparent opacity={(ov.dense ? 0.4 : 0.8) * (ov.show ? ov.show(t) : 1)} /></mesh>{on > 0.95 && <mesh position={pp}><sphereGeometry args={[0.055, 8, 8]} /><meshBasicMaterial color="#dff6ff" /></mesh>}</group>; })}
