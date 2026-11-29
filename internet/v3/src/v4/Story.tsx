@@ -219,7 +219,7 @@ export const rot2 = (x: number, y: number, deg: number): [number, number] => { c
 
 /* A hand in its own coordinates: wrist centre at (0,0), the fingers point up (-y). side 1 = right hand (thumb on the left), -1 = left hand (mirrored, thumb on the right).
    type = how much the fingers tap the keys; point = 0..1 the index finger straightens to touch, the other fingers curl in. */
-const HandShape: React.FC<{ side: 1 | -1; type: number; t: number; point: number; ph: number; skin?: string }> = ({ side, type, t, point, ph, skin = SKIN }) => {
+const HandShape: React.FC<{ side: 1 | -1; type: number; t: number; point: number; ph: number; skin?: string; nail?: string }> = ({ side, type, t, point, ph, skin = SKIN, nail }) => {   // nail = nail polish colour (her hands)
   const fx = [-22, -7, 8, 23], len = [64, 72, 66, 52];
   return (<g transform={`scale(${side} 1)`}>
     <path d="M -21 10 L -21 -6 Q -34 -34 -31 -68 L 31 -68 Q 34 -34 21 -6 L 21 10 Z" fill={skin} />
@@ -231,24 +231,24 @@ const HandShape: React.FC<{ side: 1 | -1; type: number; t: number; point: number
       return (<g key={i}>
         <rect x={x - w / 2} y={y0 - L} width={w} height={L + 8} rx={7} fill={skin} />
         <path d={`M ${x - w / 2} ${y0 - L * 0.38} h ${w} M ${x - w / 2} ${y0 - L * 0.7} h ${w}`} stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
-        <rect x={x - 4.5} y={y0 - L + 1.5} width={9} height={12} rx={4.5} fill={NAIL} opacity={0.9} />
+        {nail ? <><rect x={x - 5.4} y={y0 - L + 0.5} width={10.8} height={15} rx={5.4} fill={nail} /><rect x={x - 3} y={y0 - L + 3} width={2.4} height={7} rx={1.2} fill="#fff" opacity={0.55} /></> : <rect x={x - 4.5} y={y0 - L + 1.5} width={9} height={12} rx={4.5} fill={NAIL} opacity={0.9} />}
         {curl > 0.3 && <ellipse cx={x} cy={y0 - L * 0.22} rx={w / 2 + 1} ry={6} fill={SKIN_D} opacity={0.3 * curl} />}
       </g>);
     })}
     <g transform={`translate(-30 -24) rotate(${lerp(-36, -14, point)})`}>
-      <rect x={-8} y={-44 + point * 10} width={16} height={54} rx={8} fill={skin} /><rect x={-4.5} y={-43 + point * 10} width={9} height={11} rx={4.5} fill={NAIL} opacity={0.9} /><path d="M -8 -14 h 16" stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
+      <rect x={-8} y={-44 + point * 10} width={16} height={54} rx={8} fill={skin} />{nail ? <><rect x={-5.4} y={-44 + point * 10} width={10.8} height={14} rx={5.4} fill={nail} /><rect x={-3} y={-41.5 + point * 10} width={2.4} height={6.5} rx={1.2} fill="#fff" opacity={0.55} /></> : <rect x={-4.5} y={-43 + point * 10} width={9} height={11} rx={4.5} fill={NAIL} opacity={0.9} />}<path d="M -8 -14 h 16" stroke={SKIN_D} strokeWidth={1.6} opacity={0.4} />
     </g>
   </g>);
 };
 /* the arm: a sleeve that runs from a fixed point near her body (anchor) to the wrist; sleeve, wrist bend and hand all follow the wrist */
-export const Limb: React.FC<{ anchor: [number, number]; wrist: [number, number]; side: 1 | -1; bend?: number; type?: number; t?: number; point?: number; lift?: number; ph?: number; skin?: string; sleeve?: [string, string, string, string] }> = ({ anchor, wrist, side, bend = 0, type = 0, t = 0, point = 0, lift = 0, ph = 0, skin = SKIN, sleeve = ['#ff7a59', '#ff9d7a', '#c9543a', '#ffd38a'] }) => {
+export const Limb: React.FC<{ anchor: [number, number]; wrist: [number, number]; side: 1 | -1; bend?: number; type?: number; t?: number; point?: number; lift?: number; ph?: number; skin?: string; sleeve?: [string, string, string, string]; nail?: string }> = ({ anchor, wrist, side, bend = 0, type = 0, t = 0, point = 0, lift = 0, ph = 0, skin = SKIN, sleeve = ['#ff7a59', '#ff9d7a', '#c9543a', '#ffd38a'], nail }) => {
   const [ax, ay] = anchor, [wx, wy] = wrist, ang = (Math.atan2(wx - ax, ay - wy) * 180) / Math.PI, len = Math.hypot(wx - ax, wy - ay);
   return (<g transform={`translate(${wx} ${wy}) rotate(${ang})`}>
     <ellipse cx={lift * 12} cy={-44 * HS + lift * 14} rx={46 * HS} ry={84 * HS} fill="#000" opacity={0.3 - 0.12 * lift} filter="url(#blur6)" transform={`rotate(${bend})`} />
     <polygon points={`-46,18 46,18 62,${len + 500} -62,${len + 500}`} fill={sleeve[0]} /><polygon points={`-46,18 -24,18 -30,${len + 500} -62,${len + 500}`} fill={sleeve[1]} opacity={0.5} />
     <path d={`M -42 ${len * 0.35} Q 0 ${len * 0.35 + 10} 42 ${len * 0.35} M -46 ${len * 0.62} Q 0 ${len * 0.62 + 10} 46 ${len * 0.62}`} stroke={sleeve[2]} strokeWidth={4} fill="none" opacity={0.5} />
     <rect x={-48} y={16} width={96} height={22} rx={8} fill={sleeve[3]} /><path d="M -48 27 H 48" stroke="#c9a15a" strokeWidth={2} opacity={0.7} />
-    <g transform={`rotate(${bend}) scale(${HS * (1 + 0.06 * lift)})`}><HandShape side={side} type={type} t={t} point={point} ph={ph} skin={skin} /></g>
+    <g transform={`rotate(${bend}) scale(${HS * (1 + 0.06 * lift)})`}><HandShape side={side} type={type} t={t} point={point} ph={ph} skin={skin} nail={nail} /></g>
   </g>);
 };
 /* where must the wrist be so that the index fingertip lands exactly on the target? (the arm angle depends on the wrist, so a few passes) */
@@ -387,8 +387,8 @@ export const LondonRoom: React.FC = () => {
       <div style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, clipPath: 'inset(0 0 190px 0)' }}>{/* her arms stop at y 1730, where the desk apron meets the rug */}
       <div style={{ position: 'absolute', left: 0, top: TB, width: 1080, height: 1800, transformOrigin: '0 0', transform: `scale(1, ${PY})` }}>
         <svg width={1080} height={1800} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
-          <Limb anchor={anchorL} wrist={[LX - 128 + sL[0], wy0 + sL[1]]} side={-1} type={typing} t={t} ph={0} />
-          <Limb anchor={anchorR} wrist={wR} side={1} bend={lerp(0, bendEnd, u)} type={typing} t={t} ph={0.9} point={point} lift={lift} />
+          <Limb anchor={anchorL} wrist={[LX - 128 + sL[0], wy0 + sL[1]]} side={-1} type={typing} t={t} ph={0} nail="#c21840" />
+          <Limb anchor={anchorR} wrist={wR} side={1} bend={lerp(0, bendEnd, u)} type={typing} t={t} ph={0.9} point={point} lift={lift} nail="#c21840" />
           {tapP > 0 && tapP < 1 && [0, 1].map((i) => { const p = clamp01((tapP - i * 0.25) / 0.75); return p > 0 ? <ellipse key={i} cx={target[0]} cy={target[1]} rx={10 + p * 44} ry={10 + p * 44} fill="none" stroke="#fff3d0" strokeWidth={5 * (1 - p)} opacity={0.9 * (1 - p)} /> : null; })}
         </svg>
       </div>
