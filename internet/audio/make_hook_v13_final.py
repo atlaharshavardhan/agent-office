@@ -2,7 +2,7 @@
 Existing sounds kept: the tap, the glass break, the one soft cable tone, the phone buzz and ding, the notification chime. Run from internet/ after make_hook_v8.py."""
 import json, subprocess, numpy as np, soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
-D = 'video/part2hook14'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); HL = 9.6; N = int(HL * SR); out = np.zeros((N, 2)); rng = np.random.default_rng(7)
+D = 'video/part2hook14'; SR = 48000; W, H, FPS = 1080, 1920, 30; TL = json.load(open(f'{D}/timeline.json')); HL = 8.9; N = int(HL * SR); out = np.zeros((N, 2)); rng = np.random.default_rng(7)
 def place(sig, at, g=1.0, pan=0.0):
     i = int(at * SR)
     if i < 0 or i >= N: return
