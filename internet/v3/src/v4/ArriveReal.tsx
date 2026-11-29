@@ -19,15 +19,15 @@ const SX = (n: number) => ((n % COLS) + 0.5) * SW - BW / 2, SZ = (n: number) => 
 const TA = (n: number) => (LOST.indexOf(n) >= 0 ? TL + LOST.indexOf(n) * 0.25 : 0.4 + (rk[n] / NT) * 4.6);
 const lab = (n: number) => String(Math.round((n * 2000) / NT) + 1).padStart(4, '0');
 const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const plateTex = () => { const c = cv(COLS * 96, ROWS * 62), g = c.getContext('2d')!; g.fillStyle = '#080e2e'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.font = '700 22px "IBM Plex Mono", monospace';
-  for (let n = 0; n < NT; n++) { const x = (n % COLS) * 96, y = Math.floor(n / COLS) * 62; g.strokeStyle = '#18265a'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, 90, 56); g.fillStyle = '#2f4286'; g.fillText('#' + lab(n), x + 48, y + 38); }
+const plateTex = () => { const c = cv(COLS * 96, ROWS * 62), g = c.getContext('2d')!; g.fillStyle = '#070b24'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.font = '700 22px "IBM Plex Mono", monospace';
+  for (let n = 0; n < NT; n++) { const x = (n % COLS) * 96, y = Math.floor(n / COLS) * 62; g.strokeStyle = '#141f4c'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, 90, 56); g.fillStyle = '#1d2a60'; g.fillText('#' + lab(n), x + 48, y + 38); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /* the top of every packet is a small copy of our packet card (beige body, purple header with its number, detail lines, colour chips) */
 const atlasTex = (_txt: string) => { const c = cv(COLS * 96, ROWS * 62), g = c.getContext('2d')!; g.textBaseline = 'middle';
   for (let n = 0; n < NT; n++) { const x = (n % COLS) * 96, y = Math.floor(n / COLS) * 62;
-    g.fillStyle = '#e6dfd0'; g.fillRect(x, y, 96, 62); g.fillStyle = '#2a1636'; g.fillRect(x, y, 96, 25); g.fillStyle = '#f0b23a'; g.fillRect(x, y + 25, 96, 2.5);
-    g.fillStyle = '#e8b84a'; g.beginPath(); g.roundRect(x + 6, y + 7, 12, 11, 2); g.fill(); g.fillStyle = '#ffe9c0'; g.font = '800 20px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.fillText('#' + lab(n), x + 91, y + 14);
-    [['#c2412b', 34], ['#2a6fb0', 44], ['#9a6a14', 54]].forEach(([col, yy]: any, q) => { g.fillStyle = '#3a2a40'; g.beginPath(); g.roundRect(x + 7, y + yy - 2, 46 - q * 8, 5, 2); g.fill(); g.fillStyle = col; g.beginPath(); g.roundRect(x + 64, y + yy - 4, 26, 8, 4); g.fill(); }); }
+    g.fillStyle = '#e6dfd0'; g.fillRect(x, y, 96, 62); const hd = g.createLinearGradient(0, y, 0, y + 25); hd.addColorStop(0, '#3a2046'); hd.addColorStop(1, '#1e0f2a'); g.fillStyle = hd; g.fillRect(x, y, 96, 25); g.fillStyle = '#f0b23a'; g.fillRect(x, y + 25, 96, 2.5);
+    g.fillStyle = '#e8b84a'; g.beginPath(); g.roundRect(x + 6, y + 7, 12, 11, 2); g.fill(); g.fillStyle = '#ffd38a'; g.font = '800 20px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.fillText('#' + lab(n), x + 91, y + 14);
+    [['#c2412b', 34], ['#2a6fb0', 44], ['#9a6a14', 54]].forEach(([col, yy]: any, q) => { g.fillStyle = col; g.beginPath(); g.roundRect(x + 6, y + yy - 3, 7, 7, 2); g.fill(); g.fillStyle = '#24102a'; g.beginPath(); g.roundRect(x + 17, y + yy - 2, 40 - q * 7, 4.5, 2); g.fill(); g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.roundRect(x + 66, y + yy - 4, 24, 8, 4); g.fill(); g.globalAlpha = 1; }); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /* a missing packet: a neat red tag "MISSING #1089" with a pointer, floating over its empty slot */
 const redTex = (txt: string) => { const c = cv(512, 200), g = c.getContext('2d')!; g.shadowColor = 'rgba(255,50,70,.8)'; g.shadowBlur = 22; const gr = g.createLinearGradient(0, 20, 0, 150); gr.addColorStop(0, '#5a1420'); gr.addColorStop(1, '#2a0810'); g.fillStyle = gr; g.beginPath(); g.roundRect(30, 20, 452, 130, 30); g.fill(); g.shadowBlur = 0;
@@ -48,7 +48,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
   const inst = useRef<THREE.InstancedMesh>(null), labm = useRef<THREE.InstancedMesh>(null), labb = useRef<THREE.InstancedMesh>(null);
   const uvOff = useMemo(() => { const a = new Float32Array(NT * 2); for (let n = 0; n < NT; n++) { a[n * 2] = (n % COLS) / COLS; a[n * 2 + 1] = 1 - (Math.floor(n / COLS) + 1) / ROWS; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
   const labGeo = useMemo(() => { const g = new THREE.PlaneGeometry(0.99, 0.59); g.setAttribute('uvOff', uvOff); return g; }, [uvOff]);
-  const labMat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, uniforms: { map: { value: atlas } }, vertexShader: `attribute vec2 uvOff; varying vec2 vUv; void main(){ vUv = uv * vec2(${(1 / COLS).toFixed(6)}, ${(1 / ROWS).toFixed(6)}) + uvOff; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }' }), [atlas]);
+  const labMat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, uniforms: { map: { value: atlas } }, vertexShader: `attribute vec2 uvOff; varying vec2 vUv; void main(){ vUv = uv * vec2(${(1 / COLS).toFixed(6)}, ${(1 / ROWS).toFixed(6)}) + uvOff; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); \n#include <colorspace_fragment>\n }' }), [atlas]);
   useLayoutEffect(() => { const m = inst.current, l = labm.current; if (!m || !l) return; const col = new THREE.Color();
     for (let n = 0; n < NT; n++) { const ta = TA(n), u = (t - ta) / FALL; let heat = 0, fall = 0;
       if (u < 0) { dummy.position.set(0, -60, 0); dummy.scale.setScalar(0.0001); dummy.rotation.set(0, 0, 0); }
@@ -70,6 +70,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
       <sprite position={[0, 1.55 + Math.sin(t * 3 + i) * 0.08, 0]} scale={[2.6, 1.02, 1]}><spriteMaterial map={reds[i]} transparent opacity={miss} depthWrite={false} toneMapped={false} /></sprite></group>)}
   </>); };
 export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[]; emis: string; text: string }> = {
+  card: { base: [0.78, 0.62, 0.3], fall: [0.72, 0.57, 0.28], hot: [1, 0.93, 0.74], emis: '#3a2a10', text: '#2a1636' },   // soft gold edge, the colour of the locked card's frame
   gold: { base: [1, 0.74, 0.2], fall: [0.62, 0.46, 0.12], hot: [1, 0.97, 0.7], emis: '#7a4a08', text: '#3a2008' },
   amber: { base: [0.9, 0.53, 0.05], fall: [0.6, 0.34, 0.04], hot: [0.95, 0.78, 0.32], emis: '#4a2202', text: '#2e1002' },
   cyan: { base: [0.22, 0.72, 1], fall: [0.12, 0.42, 0.62], hot: [0.85, 0.97, 1], emis: '#0a4a7a', text: '#04203a' },
@@ -77,7 +78,7 @@ export const PALS: Record<string, { base: number[]; fall: number[]; hot: number[
   teal: { base: [0.12, 0.85, 0.7], fall: [0.07, 0.5, 0.42], hot: [0.85, 1, 0.97], emis: '#066a5a', text: '#03231d' },
 };
 const lerp3 = (a: number, b: number, u: number) => a + (b - a) * u;
-export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' }> = ({ pal = 'amber', cat = 'dog' }) => {
+export const ArriveReal: React.FC<{ pal?: string; cat?: 'dog' | 'dark' | 'gold' }> = ({ pal = 'card', cat = 'dog' }) => {
   const Photo: React.FC = () => { const tt = useCurrentFrame() / 30, bv = Math.max(0, 1 - Math.abs((tt - 12.15) / 0.12))   /* ONE blink only (Harsh) */; return (cat === 'dog' ? <DogBetter blink={Math.min(1, bv * 1.4)} /> : <CatPhoto gold={cat === 'gold'} />); }; const f = useCurrentFrame(), t = f / 30, ms = Math.round(lp(62, 65, sm((t - 0.3) / 9.6)));
   let landed = 0; const got: boolean[] = []; for (let n = 0; n < NT; n++) { const g = t >= TA(n) + FALL; got.push(g); if (g) landed++; }
   const count = Math.round((2000 * landed) / NT), pct = landed >= NT ? 100 : Math.min(99, Math.floor((100 * landed) / NT)), TWd = 230 / COLS, THd = 230 / ROWS, hot = t < TL + 0.7 && t > 4.9 && count > 1000;
