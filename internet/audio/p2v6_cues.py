@@ -30,7 +30,7 @@ for n, items in SC.items():
         a, sr = synth(text, SP.get(n, SPEED)); assert sr == SR
         S[(n, key)] = t + pos; E[(n, key)] = t + pos + len(a) / SR; parts.append(a); pos += len(a) / SR; total_voice += len(a) / SR; words += len(text.split())
         gap = (GAP_C if text.endswith(',') else GAP_S);   # 29 Nov: no extra silence before the fibre line (it is spoken while the layers open)
-         parts.append(np.zeros(int(gap * SR))); pos += gap
+        parts.append(np.zeros(int(gap * SR))); pos += gap
     wav = np.concatenate(parts[:-1]); sf.write(f'voice/p2v6/{n}.wav', wav, SR); SCN[n] = (t, t + len(wav) / SR); t += len(wav) / SR + GAP_N
 print('words', words, 'voice seconds', round(total_voice, 2), 'wpm (speech only)', round(words / total_voice * 60), 'end', round(t, 2), 'wpm incl gaps', round(words / t * 60))
 s_ = lambda n, q: S[(n, q)]; e_ = lambda n, q: E[(n, q)]
