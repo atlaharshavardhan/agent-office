@@ -1,3 +1,4 @@
+import { RoomMood } from './RoomMood';
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { FPS, prog, lerp, easeOut, easeInOut, hash, clamp01 } from '../lib/anim';
@@ -72,7 +73,7 @@ export const HydRoom: React.FC = () => {
   const tapP = prog(f, T.tap, T.tap + 0.6), press = prog(f, T.tap, T.tap + 0.25, easeOut) * (1 - prog(f, T.tap + 0.25, T.tap + 0.6));
   const sending = t >= T.tap, delivered = t >= T.tap + 0.65;
   // his phone (cherry, 18 Pro look) lies on the desk, turned a little
-  const PK = 0.62, PW2 = 236 * PK, PH2 = 484 * PK, cx = 560, cy = 1330, th = -9, pcy = (cy - TB) / PY;
+  const PK = 0.86, PW2 = 236 * PK, PH2 = 484 * PK, cx = 590, cy = 1318, th = -9, pcy = (cy - TB) / PY;
   const [tdx, tdy] = rot2(85.5 * PK, 209 * PK, th), target: [number, number] = [cx + tdx, pcy + tdy];            // the send arrow on his screen
   const anchorR: [number, number] = [900, 1650], anchorL: [number, number] = [270, 1650], bendEnd = -8;
   const wEnd = solveWrist(anchorR, target, [-22 * HS, -150 * HS], bendEnd), w0: [number, number] = [830, 770];
@@ -165,7 +166,8 @@ export const HydRoom: React.FC = () => {
         <ellipse cx={760} cy={1130} rx={22} ry={5} fill="#e8c898" /><ellipse cx={760} cy={1131} rx={18} ry={3.4} fill="#a8683a" />
         {[0, 1, 2].map((i) => { const ph = (t * 0.7 + i * 0.33) % 1; return <path key={i} d={`M ${748 + i * 12} 1124 q 9 -22 0 -44 q -9 -20 0 -36`} stroke="#fff" strokeWidth={4} fill="none" opacity={0.3 * (1 - ph)} strokeLinecap="round" transform={`translate(0 ${-ph * 40})`} />; })}
         {/* the photo flies at the window and breaks the glass */}
-        {flying && <g transform={`translate(${ghostX} ${ghostY}) scale(${gScale * 1.15})`} opacity={gOp}><PaperPhoto size={110} t={t} spin={-6 * e1} /></g>}
+        {flying && t < T.hit + 0.5 && <line x1={sx} y1={sy} x2={ghostX} y2={ghostY} stroke="#ffd08a" strokeWidth={16} strokeLinecap="round" opacity={0.45 * (1 - a1) + 0.12} filter="url(#blur6)" />}
+        {flying && <g transform={`translate(${ghostX} ${ghostY}) scale(${gScale * 1.3})`} opacity={gOp} style={{ filter: 'drop-shadow(0 0 22px #ffc86a) drop-shadow(0 0 8px #fff3d0)' }}><PaperPhoto size={110} t={t} spin={-6 * e1} /></g>}
         <WindowBreak t={t} T={T} />
       </svg>
       {/* his hands: the left rests on the desk, the right reaches and taps send */}
@@ -178,6 +180,7 @@ export const HydRoom: React.FC = () => {
           </svg>
         </div>
       </div>
+      <RoomMood lx={855} ly={780} px={cx} py={cy} phone={0.28 + 0.5 * press} />
       <Chip text="HYDERABAD · 9:12 pm" col="#ffb454" top={482} left={36} />
     </AbsoluteFill>
   );

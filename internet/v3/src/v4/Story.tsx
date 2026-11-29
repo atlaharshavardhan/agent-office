@@ -1,4 +1,5 @@
 import { DogBetter } from './DogBetter';
+import { RoomMood } from './RoomMood';
 import React from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
 import { FPS, prog, lerp, easeOut, easeInOut, hash, clamp01 } from '../lib/anim';
@@ -268,7 +269,7 @@ export const LondonRoom: React.FC = () => {
   const u = easeInOut(prog(f, T.reach, T.touch)), point = prog(f, T.reach + 0.45, T.touch - 0.2, easeOut);
   const press = prog(f, T.tap, T.tap + 0.3, easeOut) * (1 - prog(f, T.tap + 0.3, T.tap + 0.7));
   // the phone lies on the desk: small and silver (a 6.3 inch phone is about half as long as a 14 inch laptop is wide), resting partly on the notebook's left page
-  const PK = 0.52, PW2 = 236 * PK, PH2 = 484 * PK, cx = 640, cy = 1382, th = 14, pcy = (cy - TB) / PY;
+  const PK = 0.72, PW2 = 236 * PK, PH2 = 484 * PK, cx = 640, cy = 1372, th = 14, pcy = (cy - TB) / PY;
   const LX = 315, LB = 1170;                                                    // laptop: centre x; the line where the screen meets the keyboard
   const tipY = (LB + 40 - TB) / PY, wy0 = tipY + 138 * HS;                           // resting hands: fingertips on the home rows
   const [bdx, bdy] = rot2(0, 18 * PK, th), target: [number, number] = [cx + bdx, pcy + bdy];          // centre of the banner on the phone glass
@@ -380,7 +381,7 @@ export const LondonRoom: React.FC = () => {
         {t >= T.ring && t < T.ring + 1.2 ? <g opacity={1 - prog(f, T.ring + 0.8, T.ring + 1.2)}>
           {[0, 1, 2].map((i) => { const p = ((t - T.ring) * 2.4 + i * 0.33) % 1; return <path key={i} d={`M ${cx + buzz + 72 + p * 22} ${cy - 26} q 12 26 0 52`} stroke="#ffd38a" strokeWidth={5} fill="none" strokeLinecap="round" opacity={1 - p} />; })}
           {[0, 1, 2].map((i) => { const p = ((t - T.ring) * 2.4 + i * 0.33) % 1; return <path key={'l' + i} d={`M ${cx + buzz - 72 - p * 22} ${cy - 26} q -12 26 0 52`} stroke="#ffd38a" strokeWidth={5} fill="none" strokeLinecap="round" opacity={1 - p} />; })}
-          <text x={cx + buzz} y={cy - 112} textAnchor="middle" fill="#fff" style={{ font: `800 34px ${FONT.ui}`, paintOrder: 'stroke', stroke: '#2a1a20', strokeWidth: 7 }}>ding! bzzzt</text></g> : null}
+          </g> : null}
       </svg>
       {/* her hands, in front of the laptop: both on the keys and typing; the left stays, the right lifts off and reaches */}
       <div style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, clipPath: 'inset(0 0 190px 0)' }}>{/* her arms stop at y 1730, where the desk apron meets the rug */}
@@ -392,6 +393,7 @@ export const LondonRoom: React.FC = () => {
         </svg>
       </div>
       </div>
+      <RoomMood lx={855} ly={780} px={cx} py={cy} phone={0.08 + 0.6 * lit} />
       <Chip text="LONDON · 3:42 pm" col="#ffb454" top={482} left={36} />
     </AbsoluteFill>
   );
