@@ -16,14 +16,18 @@ const eo = (s: number) => s * s * (3 - 2 * s);
 const progFast = (t: number) => (t < 1.4 ? 0.44 * (t / 1.4) : Math.min(1, 0.62 + 0.38 * eo(clamp01((t - 1.4) / 0.8))));
 const zoomFast = (t: number) => { const a = clamp01((t - 0.5) / 0.9), b = clamp01((t - 1.4) / 0.9); return t < 1.4 ? eo(a) : 1 - eo(b); };
 const lightFast = (t: number): LL => { const end = routeAt(MAIN, 1) as unknown as LL; if (t < 2.2) return routeAt(MAIN, progFast(t)) as unknown as LL; const q = eo(clamp01((t - 2.2) / 0.25)); return [lerp(end[0], LONDON[0], q), lerp(end[1], LONDON[1], q)]; };
-let FAST = false; const prog = (t: number) => (FAST ? progFast(t) : progSlow(t));
-export const HookGlobeTravel: React.FC<{ refLook?: boolean; fast?: boolean }> = ({ refLook = true, fast }) => {
-  FAST = !!fast; const f = useCurrentFrame(), t = f / 30, zm = fast ? zoomFast(t) : 0, tt = T0 + t, u = prog(t);
-  const head = (x: number) => (fast ? lightFast(x - T0) : (routeAt(MAIN, prog(x - T0)) as LL));
+/* 'rest' = the v9 hook globe, 5% faster hook (Harsh 29 Nov): the light needs 3.55 s for the whole route, reaches the London pin at 3.8 s and RESTS there (slow push-in) while 'in the blink of an eye' is said */
+const TR = 3.55;
+const progRest = (t: number) => { const u = clamp01(t / TR); return 0.82 * u + 0.18 * easeInOut(u); };
+const lightRest = (t: number): LL => { const end = routeAt(MAIN, 1) as unknown as LL; if (t < TR) return routeAt(MAIN, progRest(t)) as unknown as LL; const q = easeInOut(clamp01((t - TR) / 0.25)); return [lerp(end[0], LONDON[0], q), lerp(end[1], LONDON[1], q)]; };
+let FAST = false, REST = false; const prog = (t: number) => (FAST ? progFast(t) : REST ? progRest(t) : progSlow(t));
+export const HookGlobeTravel: React.FC<{ refLook?: boolean; fast?: boolean; rest?: boolean }> = ({ refLook = true, fast, rest }) => {
+  FAST = !!fast; REST = !!rest; const f = useCurrentFrame(), t = f / 30, zm = fast ? zoomFast(t) : 0, tt = T0 + t, u = prog(t);
+  const head = (x: number) => (fast ? lightFast(x - T0) : rest ? lightRest(x - T0) : (routeAt(MAIN, prog(x - T0)) as LL));
   ov.lon = null as any; ov.show = () => 1; ov.pins = 0; ov.thin = true; ov.dense = true; ov.real = false; ov.sat = false; ov.blue = false; ov.dy = 0; ov.alt = null; ov.cut = null; ov.web = null; ov.ref = refLook;
   ov.u = (x: number) => prog(x - T0);
-  ov.cam = (x: number) => { const h = head(x), q = clamp01((x - T0) / D); if (FAST) { const z = zoomFast(x - T0); return { lon: h[0] - 4 * (1 - z), lat: lerp(lerp(8, h[1] * 0.75 + 4, 0.6), h[1], z), d: lerp(19, 11.7, z), fov: 42 }; } return { lon: h[0] - 6 * (1 - q), lat: lerp(8, h[1] * 0.75 + 4, 0.6) , d: (refLook ? 17 : 24) + (refLook ? 3 : 7) * Math.sin(Math.PI * Math.min(1, q * 1.05)), fov: 42 }; };
-  const [mx, my, mf] = project(tt, ll(fast ? lightFast(t) : (routeAt(MAIN, u) as unknown as LL), R * 1.012));
+  ov.cam = (x: number) => { const h = head(x), q = clamp01((x - T0) / D); if (REST) { const z0 = x - T0, qq = clamp01(z0 / 3.8); return { lon: h[0] - 6 * (1 - qq), lat: lerp(8, h[1] * 0.75 + 4, 0.6), d: 17 + 3 * Math.sin(Math.PI * Math.min(1, qq * 1.05)) - 1.8 * clamp01((z0 - 3.8) / 3.7), fov: 42 }; } if (FAST) { const z = zoomFast(x - T0); return { lon: h[0] - 4 * (1 - z), lat: lerp(lerp(8, h[1] * 0.75 + 4, 0.6), h[1], z), d: lerp(19, 11.7, z), fov: 42 }; } return { lon: h[0] - 6 * (1 - q), lat: lerp(8, h[1] * 0.75 + 4, 0.6) , d: (refLook ? 17 : 24) + (refLook ? 3 : 7) * Math.sin(Math.PI * Math.min(1, q * 1.05)), fov: 42 }; };
+  const [mx, my, mf] = project(tt, ll(fast ? lightFast(t) : rest ? lightRest(t) : (routeAt(MAIN, u) as unknown as LL), R * 1.012));
   /* Harsh 29 Nov: the photo card is smaller, ALWAYS hangs straight below the light (the string just gets shorter near the captions) and sways a little */
   const hang = Math.max(95, Math.min(210, 1330 - my)) + 5 * Math.sin(t * 5.2), sway = 0.09 * Math.sin(t * 2.6), px = mx + Math.sin(sway) * hang, py = my + Math.cos(sway) * hang, o = clamp01(t / 0.4), deg = -sway * 57.3, co = 1 - clamp01(zm * 1.6);
   return (<AbsoluteFill style={{ backgroundColor: '#04061a' }}>

@@ -34,7 +34,7 @@ for n, items in SC.items():
     wav = np.concatenate(parts[:-1]); sf.write(f'voice/p2v6/{n}.wav', wav, SR); SCN[n] = (t, t + len(wav) / SR); t += len(wav) / SR + GAP_N
 print('words', words, 'voice seconds', round(total_voice, 2), 'wpm (speech only)', round(words / total_voice * 60), 'end', round(t, 2), 'wpm incl gaps', round(words / t * 60))
 s_ = lambda n, q: S[(n, q)]; e_ = lambda n, q: E[(n, q)]
-NA = 9.48; HOOK = 9.6; FADE = 0.12; R, R6 = 'rf', 'rf6'
+NA = 9.0133; HOOK = 9.1333; FADE = 0.12; R, R6 = 'rf', 'rf6'   # the v9 hook, 5% faster (274 frames)
 cutT = s_('n7', 'b') + 0.55 * (e_('n7', 'b') - s_('n7', 'b'))
 tw_end = s_('n8', 'a') + 0.58 * (e_('n8', 'a') - s_('n8', 'a'))
 arS = s_('n8', 'b') - 0.3; decT = s_('n8', 'd') + 0.9
