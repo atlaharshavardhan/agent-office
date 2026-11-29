@@ -271,3 +271,4 @@ Mapping for Part 2: Hook = locked 12 s (v10). Lead = your phone, send, photo bre
 - 29 Nov 2026: Harsh: nail polish on the woman's hands. Done: Limb/HandShape take a `nail` colour; her hands in LondonRoom use deep red #c21840 with a small shine. Still nails.png. Not rendered.
 - 29 Nov 2026: Harsh: her nails a little bigger, like ladies' nails. Done: longer almond-shaped polished nails that extend past the fingertips (Story.tsx HandShape, nail mode). Still nails.png. Not rendered.
 - 29 Nov 2026: Harsh: the long nails are not good, revert. Done: Story.tsx back to the short polished nails (commit f9242ffb version). If he meant no polish at all, remove the nail prop on the two Limbs in LondonRoom.
+- 29 Nov 2026: Sent Harsh the full script as images (v3/stills/p2/full/script-1..3.png: 36 frames with the narration line under each), made from the current code. Nothing rendered.
