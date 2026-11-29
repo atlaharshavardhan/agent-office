@@ -3,7 +3,7 @@ then builds the master timeline from the real sentence times (no hand-typed cues
 Writes voice/p2v6/n*.wav, video/rf6/timeline.json, v3/src/v4/p2v6-timeline.ts, v3/public/p2v6 links."""
 import json, os, sys, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
-SPEED = float(sys.argv[1]) if len(sys.argv) > 1 else 1.18; SR = 24000; GAP_S, GAP_C, GAP_N = 0.09, 0.03, 0.10
+SPEED = float(sys.argv[1]) if len(sys.argv) > 1 else 1.18; SR = 24000; GAP_S, GAP_C, GAP_N = 0.06, 0.03, 0.06   # 29 Nov: target 1 min 20 s overall (Harsh): slightly smaller gaps
 SC = {
  'n1': [('a', "First, your phone converts the photo into digital data."), ('b', "Millions of ones and zeros."), ('c1', "Then, it encrypts that data,"), ('c2', "so if anyone intercepts it, all they see is scrambled data.")],
  'n2': [('a', "Next, the data is split into thousands of tiny packets."), ('b', "Each packet carries information about where it's going, where it came from, and how it fits into the original data."), ('c', "And now, they're ready to travel.")],
@@ -19,7 +19,8 @@ SP = {'n9': 1.0, 'n10': 1.0}   # 29 Nov: 95 s cut: the last line at normal speed
 k = None if os.environ.get('P2VOICE', 'liam') == 'liam' else Kokoro('/tmp/kokoro-models/kokoro-v1.0.onnx', '/tmp/kokoro-models/voices-v1.0.bin')
 LIAM = os.environ.get('P2VOICE', 'liam') == 'liam'; _K = {t: f'{n}.{q}' for n, items in SC.items() for q, t in items}   # 29 Nov: Harsh chose Liam (ElevenLabs, expressive); sentences are pre-recorded by voice/make_p2v6_liam.py
 def synth(t, sp):
-    if LIAM: a, sr = sf.read(f'voice/p2v6liam/{_K[t]}.wav'); return a * (0.068 / a.std()), sr
+    if LIAM:   # 2% faster (not audible as a change) towards the 80 s target
+        import subprocess, io; raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'voice/p2v6liam/{_K[t]}.wav', '-af', 'atempo=1.02', '-f', 'wav', '-'], capture_output=True).stdout; a, sr = sf.read(io.BytesIO(raw)); return a * (0.068 / a.std()), sr
     a, sr = k.create(t, voice='am_michael', speed=sp, lang='en-us'); a = a if a.ndim == 1 else a.mean(1)
     e = np.convolve(np.abs(a), np.ones(int(.01 * sr)) / int(.01 * sr), 'same'); idx = np.where(e > 0.012)[0]
     return a[max(0, idx[0] - int(.015 * sr)):idx[-1] + int(.03 * sr)], sr
@@ -41,6 +42,7 @@ arS = s_('n8', 'b') - 0.3; decT = s_('n8', 'd') + 0.9
 L9 = e_('n9', 'a') - s_('n9', 'a'); blinkT = s_('n9', 'a') + 0.64 * L9 + 0.1
 sp2 = 4.25 / (blinkT - decT); ar_end = blinkT + 1.15 / sp2
 en_at = ar_end - 0.1
+EN_LEN = max(2.0, min(3.0, 80.0 - NA - en_at))
 # (id, group, folder, file, off, src a, src b, at, end)
 RAW = [
  ('s1', 's1', R6, 's1n', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
@@ -62,7 +64,7 @@ RAW = [
  ('nt', 'nt', R6, 'ntn', 0, 0.3, 1.95, tw_end, arS),
  ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
  ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.15, decT, ar_end),
- ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 1.8)]   # end card 1.8 s (was 3.8)
+ ('en', 'en', R6, 'enn', 0, 0.0, EN_LEN, en_at, en_at + EN_LEN)]   # the locked end card; its length fills the video to exactly 80 s (between 2.0 and 3.0 s)
 segs = []; seen = set(); os.makedirs('v3/public/p2v6', exist_ok=True)
 for cid, grp, folder, name, off, a, b, at, end in RAW:
     assert end > at, (cid, at, end)
