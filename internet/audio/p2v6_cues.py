@@ -27,7 +27,7 @@ for n, items in SC.items():
     for q, (key, text) in enumerate(items):
         a, sr = synth(text, SP.get(n, SPEED)); assert sr == SR
         S[(n, key)] = t + pos; E[(n, key)] = t + pos + len(a) / SR; parts.append(a); pos += len(a) / SR; total_voice += len(a) / SR; words += len(text.split())
-        gap = 0.6 if (n, key) == ('n5', 'b') else (GAP_C if text.endswith(',') else GAP_S); parts.append(np.zeros(int(gap * SR))); pos += gap
+        gap = 1.0 if (n, key) == ('n5', 'b') else (GAP_C if text.endswith(',') else GAP_S); parts.append(np.zeros(int(gap * SR))); pos += gap
     wav = np.concatenate(parts[:-1]); sf.write(f'voice/p2v6/{n}.wav', wav, SR); SCN[n] = (t, t + len(wav) / SR); t += len(wav) / SR + GAP_N
 print('words', words, 'voice seconds', round(total_voice, 2), 'wpm (speech only)', round(words / total_voice * 60), 'end', round(t, 2), 'wpm incl gaps', round(words / t * 60))
 s_ = lambda n, q: S[(n, q)]; e_ = lambda n, q: E[(n, q)]
@@ -51,8 +51,8 @@ RAW = [
  ('rt', 'rt', R6, 'rt', 0, 0.0, 11.95, s_('n4', 'a'), s_('n4', 'c')),
  ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
  ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
- ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.8, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
- ('cb2', 'cb', R6, 'cbf', 0, 1.8, 5.0, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
+ ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.6, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
+ ('cb2', 'cb', R6, 'cbf', 0, 1.6, 5.4, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
  ('rp', 'rp', R6, 'rp', 0, 0.0, 7.5, s_('n6', 'a'), s_('n7', 'a')),
  ('gc1', 'gc', R6, 'gcn', 0, 0.0, 6.7, s_('n7', 'a'), cutT),
  ('gc2', 'gc', R6, 'gcn', 0, 6.7, 10.6, cutT, s_('n8', 'a')),
