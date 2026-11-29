@@ -129,7 +129,7 @@ const Box: React.FC<{ x: number; y: number; o: number; text: string; sub?: strin
 
 export const Routers: React.FC = () => {
   const f = useCurrentFrame(), t = f / FPS, pk = packetAt(t);
-  const [px, py] = project(t, V(pk.p.x, 0.5, pk.p.z)), tagO = seg(t, T_GO, T_GO + 0.4) * (1 - seg(t, 11.2, 11.7));
+  const [px, py] = project(t, V(pk.p.x, 0.5, pk.p.z)), tagO = seg(t, T_GO, T_GO + 0.3) * (1 - seg(t, T_GO + 1.5, T_GO + 1.9));   // the packet tag shows ONCE, for the first hop, then vanishes (Harsh)
   const tBusy = T_GO + HOP * 2, bm = linkCurve(BUSY[0], BUSY[1]).getPointAt(0.45), [bx, by] = project(t, V(bm.x, 0.6, bm.z)), busyO = seg(t, tBusy - 0.3, tBusy) * (1 - seg(t, tBusy + 1.8, tBusy + 2.3));
   return (
     <AbsoluteFill style={{ background: '#070a22' }}>
@@ -143,7 +143,7 @@ export const Routers: React.FC = () => {
         <EffectComposer><Bloom intensity={0.55} luminanceThreshold={0.84} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.22} darkness={0.78} /></EffectComposer>
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
-        <g opacity={tagO}><line x1={px} y1={py - 14} x2={px + 60} y2={py - 96} stroke="#ffb454" strokeWidth={2.5} /><g transform={`translate(${Math.min(px + 150, 740)} ${py - 190})`} style={{ filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,180,84,.55))' }}><defs><linearGradient id="gTag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd77a" /><stop offset="1" stopColor="#d9901c" /></linearGradient></defs><rect x={-190} y={-44} width={380} height={140} rx={26} fill="url(#gTag)" stroke="#ffe9b0" strokeWidth={4} /><rect x={-190} y={-44} width={380} height={44} rx={26} fill="#2a1630" /><rect x={-176} y={-36} width={34} height={26} rx={6} fill="#f0b23a" /><path d="M -186 -40 H 186 Q 186 -4 186 -4 H -186 Z" fill="none" /><text x={-128} y={-12} fill="#ffe6b8" style={{ font: `700 21px ${FONT.mono}` }}>TO 86.14.203.57 · LONDON</text><text y={66} textAnchor="middle" fill="#2a1630" style={{ font: `900 70px ${FONT.ui}` }}>#1204</text></g></g>
+        <g opacity={tagO}><line x1={px} y1={py - 14} x2={px + 60} y2={py - 96} stroke="#ffb454" strokeWidth={2.5} /><g transform={`translate(${Math.min(px + 110, 760)} ${py - 150}) scale(0.58)`} style={{ filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,180,84,.55))' }}><defs><linearGradient id="gTag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd77a" /><stop offset="1" stopColor="#d9901c" /></linearGradient></defs><rect x={-190} y={-44} width={380} height={140} rx={26} fill="url(#gTag)" stroke="#ffe9b0" strokeWidth={4} /><rect x={-190} y={-44} width={380} height={44} rx={26} fill="#2a1630" /><rect x={-176} y={-36} width={34} height={26} rx={6} fill="#f0b23a" /><path d="M -186 -40 H 186 Q 186 -4 186 -4 H -186 Z" fill="none" /><text x={-128} y={-12} fill="#ffe6b8" style={{ font: `700 21px ${FONT.mono}` }}>TO 86.14.203.57 · LONDON</text><text y={66} textAnchor="middle" fill="#2a1630" style={{ font: `900 70px ${FONT.ui}` }}>#1204</text></g></g>
       </svg></AbsoluteFill>
       
     </AbsoluteFill>
