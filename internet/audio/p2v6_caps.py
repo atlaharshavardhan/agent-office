@@ -12,7 +12,7 @@ STYLES = {   # name: (box outline, box fill, handle fill, active word colour, gl
  'coral':  ((255, 122, 122, 255), (50, 14, 24, 170), (255, 122, 122, 255), (255, 255, 255, 255), (8, 6, 22, 235))}
 ST = STYLES[os.environ.get('CAPSTYLE', 'marker')]
 Y0, MAXW, LH = 1395, 930, 88          # caption block top, width and line height
-HOOK = [("The moment you hit send,", 0.15, 1.099), ("the photo pops up on your girlfriend's phone in London.", 1.75, 2.231), ("But how did it travel", 4.85, 0.866), ("across an entire ocean,", 6.25, 1.248), ("in the blink of an eye?", 7.62, 1.898)]   # Liam's hook lines
+HOOK = [("The moment you hit send,", 0.15, 1.099), ("the photo pops up on your girlfriend's phone in London.", 1.55, 2.231), ("But how did it travel", 3.95, 0.78), ("across an entire ocean,", 4.8, 1.124), ("in the blink of an eye?", 5.98, 1.692)]   # Liam's hook lines, fast hook
 sents = [(t, a, b - 0.0) for t, a, b in HOOK]
 sents = [(txt, a, a + d) for txt, a, d in HOOK] + [(x['text'], NA + x['a'], NA + x['b']) for x in T['SENT'] if x['id'] != 'n9.a']   # n9 has its own big text on the video
 words = []   # (text, start, end, chunk id)
