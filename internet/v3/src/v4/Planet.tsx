@@ -80,7 +80,7 @@ export const earthTexNight = (img: HTMLImageElement) => { const W = 4096, H = 20
   const land = feature(land110 as any, (land110 as any).objects.land) as any;
   g.fillStyle = '#0a1a4e'; g.fillRect(0, 0, W, H);
   g.save(); g.filter = 'grayscale(1) contrast(1.1) brightness(1.5)'; g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0, W, H); g.restore();                 // sea depth
-  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#2c5a4c'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.3) brightness(0.7)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.7; g.drawImage(img, 0, 0, W, H); g.restore();   // grey-blue land with relief
+  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#1e3c38'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.3) brightness(0.6)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.7; g.drawImage(img, 0, 0, W, H); g.restore();   // grey-blue land with relief
   [...CITIES, ...EXTRA].forEach((p, i) => { const [x, y] = proj(p)!; const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.4, 'rgba(255,240,210,.35)'); gr.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = gr; g.fillRect(x - 16, y - 16, 32, 32);
     for (let k = 0; k < 46; k++) { const rr = hash(i * 13 + k) ** 1.6; g.fillStyle = `rgba(255,248,230,${0.5 + 0.5 * hash(i + k * 7)})`; g.fillRect(x + (hash(i * 9 + k) - 0.5) * 190 * rr, y + (hash(i * 5 + k + 3) - 0.5) * 130 * rr, 2.2, 2.2); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
