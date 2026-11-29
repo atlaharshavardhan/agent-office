@@ -81,7 +81,7 @@ export const earthTexNight = (img: HTMLImageElement) => { const W = 4096, H = 20
   /* Harsh's choice (29 Nov): the DARK GREEN night Earth: navy sea, dark green land with relief, white city lights */
   g.fillStyle = '#0a1a4e'; g.fillRect(0, 0, W, H);
   g.save(); g.filter = 'grayscale(1) contrast(1.1) brightness(1.5)'; g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0, W, H); g.restore();
-  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#1e3c38'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.3) brightness(0.6)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.7; g.drawImage(img, 0, 0, W, H); g.restore();
+  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#1f3539'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.3) brightness(0.6)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.7; g.drawImage(img, 0, 0, W, H); g.restore();
   [...CITIES, ...EXTRA].forEach((p, i) => { const [x, y] = proj(p)!; const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.4, 'rgba(255,240,210,.35)'); gr.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = gr; g.fillRect(x - 16, y - 16, 32, 32);
     for (let k = 0; k < 46; k++) { const rr = hash(i * 13 + k) ** 1.6; g.fillStyle = `rgba(255,248,230,${0.5 + 0.5 * hash(i + k * 7)})`; g.fillRect(x + (hash(i * 9 + k) - 0.5) * 190 * rr, y + (hash(i * 5 + k + 3) - 0.5) * 130 * rr, 2.2, 2.2); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -132,7 +132,7 @@ const Earth: React.FC<{ t: number }> = ({ t }) => {
   const head = MAIN_C.getPointAt(u), zoom = seg(t, 3.2, 6.6);
   return <group>
     <mesh><sphereGeometry args={[R, 96, 64]} /><meshStandardMaterial map={tex} emissiveMap={tex} color={ov.blue ? "#9cc0f5" : "#ffffff"} emissive={ov.blue ? "#9cc0ff" : "#ffffff"} emissiveIntensity={ov.ref ? 0.5 : ov.sat ? 0.7 : ov.blue ? 1.15 : ov.real ? 1.0 : 0.55} roughness={0.9} /></mesh>
-    {ov.dense && <mesh material={rim}><sphereGeometry args={[R * 1.004, 96, 64]} /></mesh>}
+    {ov.dense && !ov.ref && <mesh material={rim}><sphereGeometry args={[R * 1.004, 96, 64]} /></mesh>}
     {!ov.dense && <mesh material={ov.real ? atmo : ov.thin ? atmoThin : atmo}><sphereGeometry args={[R * (ov.sat ? 1.06 : ov.blue ? 1.075 : ov.real ? 1.03 : ov.thin ? 1.012 : 1.045), 64, 48]} /></mesh>}
     {ov.dense && !ov.ref && <DenseWeb t={t} />}
     {/* the world's cables: dim cyan, lighting up one after another as the camera pulls back */}
