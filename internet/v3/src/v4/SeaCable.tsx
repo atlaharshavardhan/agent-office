@@ -93,7 +93,7 @@ export const SeaCable: React.FC = () => {
         <EffectComposer><Bloom intensity={0.5} luminanceThreshold={0.85} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.22} darkness={0.75} /></EffectComposer>
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
-        <Tag t={t} at={along(o.poly * 0.55, 0.74, 0)} text="PLASTIC" sub="keeps the sea water out" a={6.0} b={9.6} dx={-40} dy={-230} col="#9fa8ff" />
+        <Tag t={t} at={along(-0.5, -3.2, 0.4)} text="GARDEN HOSE" sub="about the same thickness" a={1.2} b={3.6} dx={-60} dy={150} col="#7dffb0" />
       </svg></AbsoluteFill>
       
     </AbsoluteFill>

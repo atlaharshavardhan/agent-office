@@ -70,13 +70,13 @@ const Rocks: React.FC = () => { const geo = useMemo(() => new THREE.IcosahedronG
 const Life: React.FC<{ t: number }> = ({ t }) => <>
   {Array.from({ length: 34 }).map((_, i) => { const x = -20 + hash(i + 50) * 170, off = 5 + hash(i + 60) * 22, z = cableZ(x) + (i % 2 ? off : -off), h = 0.9 + hash(i + 70) * 1.9, sway = Math.sin(t * 0.9 + i) * 0.12;
     return <mesh key={i} position={[x, ground(x, z) + h / 2, z]} rotation-z={sway} scale={[1, 1, 0.4]}><capsuleGeometry args={[0.22 + hash(i + 80) * 0.16, h, 4, 8]} /><meshStandardMaterial color={i % 3 === 0 ? '#ff8f7a' : i % 3 === 1 ? '#2fb89a' : '#8f7be0'} roughness={0.7} emissive={i % 3 === 0 ? '#5a1e18' : '#0c3a34'} /></mesh>; })}
-  {Array.from({ length: 9 }).map((_, i) => { const x = 10 + hash(i + 90) * 130 + t * (0.5 + hash(i + 95)) * (i % 2 ? 1 : -1), z = cableZ(x) + (i % 2 ? 9 : -11) - hash(i + 97) * 14, y = ground(x, z) + 3 + hash(i + 99) * 7 + Math.sin(t + i) * 0.3, s = 0.35 + hash(i + 101) * 0.4;
+  {Array.from({ length: 22 }).map((_, i) => { const x = 10 + hash(i + 90) * 130 + t * (0.5 + hash(i + 95)) * (i % 2 ? 1 : -1), z = cableZ(x) + (i % 2 ? 9 : -11) - hash(i + 97) * 14, y = ground(x, z) + 3 + hash(i + 99) * 7 + Math.sin(t + i) * 0.3, s = 0.35 + hash(i + 101) * 0.4;
     return <group key={i} position={[x, y, z]} scale={[i % 2 ? s : -s, s, s]}><mesh scale={[1.5, 0.6, 0.35]}><sphereGeometry args={[0.5, 14, 10]} /><meshStandardMaterial color={i % 3 ? '#ffb454' : '#c9a6ff'} roughness={0.6} /></mesh>
       <mesh position={[-0.85, 0, 0]} rotation-z={Math.PI / 2 + Math.sin(t * 6 + i) * 0.35} scale={[1, 1, 0.3]}><coneGeometry args={[0.32, 0.5, 3]} /><meshStandardMaterial color={i % 3 ? '#ff9a3d' : '#a98be0'} roughness={0.6} /></mesh></group>; })}
 </>;
 /* shafts of light from the surface, far away */
 const Shafts: React.FC<{ t: number }> = ({ t }) => <>{Array.from({ length: 7 }).map((_, i) => <mesh key={i} position={[40 + i * 34 + Math.sin(t * 0.2 + i) * 2, 22, -34 - hash(i + 5) * 16]} rotation-z={0.22}><planeGeometry args={[4 + hash(i) * 6, 60]} /><meshBasicMaterial color="#5f8cff" transparent opacity={0.035 + 0.02 * Math.sin(t * 0.6 + i)} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>)}</>;
-const Snow: React.FC<{ t: number }> = ({ t }) => <>{Array.from({ length: 90 }).map((_, i) => { const c = camAt(t).p; const x = c.x - 6 + hash(i) * 60, z = c.z - 22 + hash(i + 3) * 30, y = ((hash(i + 6) * 14 - t * (0.08 + hash(i + 9) * 0.1)) % 14 + 14) % 14;
+const Snow: React.FC<{ t: number }> = ({ t }) => <>{Array.from({ length: 220 }).map((_, i) => { const c = camAt(t).p; const x = c.x - 6 + hash(i) * 60, z = c.z - 22 + hash(i + 3) * 30, y = ((hash(i + 6) * 14 - t * (0.08 + hash(i + 9) * 0.1)) % 14 + 14) % 14;
   return <mesh key={i} position={[x, ground(x, z) + 0.3 + y, z]}><sphereGeometry args={[0.012 + hash(i + 12) * 0.014, 6, 6]} /><meshBasicMaterial color="#bcd4ff" transparent opacity={0.35} /></mesh>; })}</>;
 
 /* ---------- the cable ---------- */

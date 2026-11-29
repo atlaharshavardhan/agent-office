@@ -38,8 +38,8 @@ type CK = { t: number; p: [number, number, number]; l: [number, number, number];
 const CAM: CK[] = [
   { t: 0, p: [3.6, 3.6, 10.5], l: [0.3, 3.0, 0.8], fov: 36 },           // close on the rack, slow push
   { t: 3.8, p: [2.6, 3.4, 8.4], l: [0.2, 2.9, 0.8], fov: 34 },
-  { t: 6.6, p: [-5, 10, 15], l: [9, 0, -9], fov: 40 },                // up and back: the whole network
-  { t: 12, p: [12, 13, 4], l: [30, 0, -32], fov: 42 },                  // drift after the packet
+  { t: 6.6, p: [-3, 8.5, 12], l: [9, 0, -9], fov: 40 },                // up and back: the whole network
+  { t: 12, p: [14, 10.5, 1], l: [30, 0, -32], fov: 42 },                  // drift after the packet
 ];
 const camAt = (t: number) => { let i = 0; while (i < CAM.length - 2 && t > CAM[i + 1].t) i++; const a = CAM[i], b = CAM[i + 1], u = smooth((t - a.t) / (b.t - a.t)); const L = (x: number[], y: number[]) => V(lerp(x[0], y[0], u), lerp(x[1], y[1], u), lerp(x[2], y[2], u)); return { p: L(a.p, b.p), l: L(a.l, b.l), fov: lerp(a.fov, b.fov, u) }; };
 const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree(); useLayoutEffect(() => { const c = camAt(t), cam = camera as THREE.PerspectiveCamera; cam.position.copy(c.p); cam.fov = vfov(c.fov); cam.near = 0.05; cam.far = 500; cam.lookAt(c.l); cam.updateProjectionMatrix(); }, [t, camera]); return null; };
@@ -92,25 +92,26 @@ const Net: React.FC<{ t: number }> = ({ t }) => {
   /* at the third router it looks at the busy link first, sees it is jammed, and takes the other */
   const tBusy = T_GO + HOP * 2, busy = seg(t, tBusy - 0.5, tBusy - 0.2);      // the link FAILS and stays broken
   return <group>
-    <mesh rotation-x={-Math.PI / 2} position={[20, 0, -30]}><planeGeometry args={[260, 220]} /><meshStandardMaterial color="#0b0e36" roughness={0.95} /></mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[20, 0, -30]}><planeGeometry args={[260, 220]} /><meshStandardMaterial color="#141a5a" roughness={0.9} /></mesh>
     {NODES.map((_, i) => { if (i === 0) return null; const h = 4 + hash(i + 3) * 2.2, hot = ROUTE.indexOf(i), lit = hot > 0 ? seg(t, T_GO + HOP * hot - 0.25, T_GO + HOP * hot) * (1 - seg(t, T_GO + HOP * hot + 0.8, T_GO + HOP * hot + 1.6)) : 0;
       return <group key={i} position={nodeP(i)}><MiniRack seed={i} lit={lit} wide={wide} />
         <mesh position={[0, 0.06, 0]}><boxGeometry args={[2.5, 0.12, 1.9]} /><meshStandardMaterial color="#232a70" roughness={0.7} /></mesh>
         {lit > 0.02 && <pointLight position={[0, h * 0.6, 1.4]} color="#ffb454" intensity={40 * lit} distance={12} />}</group>; })}
     {tubes.map((g, i) => { const [a, b] = LINKS[i], k = onRoute(a, b), done = k >= 0 && going ? clamp01((t - T_GO - HOP * k) / HOP) : 0, isBusy = (a === BUSY[0] && b === BUSY[1]);
-      const col = isBusy && busy > 0.3 ? '#ff5a4a' : done >= 1 ? '#ffb454' : '#3f6fd8', em = isBusy ? 0.25 + busy * 1.6 : done >= 1 ? 0.9 : 0.28;
+      const col = isBusy && busy > 0.3 ? '#ff5a4a' : done >= 1 ? '#f2b233' : '#4f7fe8', em = isBusy ? 0.25 + busy * 1.6 : done >= 1 ? 1.0 : 0.55;
       return <mesh key={i} geometry={g} visible={!(isBusy && busy > 0.25)}><meshStandardMaterial color={col} emissive={col} emissiveIntensity={em * wide} roughness={0.5} transparent opacity={0.35 + 0.65 * Math.min(1, em)} /></mesh>; })}
     {/* the stretch of the current link already travelled */}
-    {going && (() => { const g = new THREE.TubeGeometry(linkCurve(ROUTE[pk.k], ROUTE[pk.k + 1]), 40, 0.11, 8, false); g.setDrawRange(0, Math.floor((g.index!.count * pk.f) / 3) * 3); return <mesh geometry={g}><meshBasicMaterial color="#ffb454" /></mesh>; })()}
+    {going && (() => { const g = new THREE.TubeGeometry(linkCurve(ROUTE[pk.k], ROUTE[pk.k + 1]), 40, 0.11, 8, false); g.setDrawRange(0, Math.floor((g.index!.count * pk.f) / 3) * 3); return <mesh geometry={g}><meshBasicMaterial color="#f2b233" /></mesh>; })()}
+    {going && ROUTE.slice(0, -1).map((a, k) => { if (k >= pk.k) return null; const c = linkCurve(a, ROUTE[k + 1]); return [0, 1].map((j) => { const ph = (t * 0.9 + j * 0.5 + k * 0.3) % 1, q = c.getPointAt(ph), fd = Math.sin(Math.PI * ph); return <group key={k + '-' + j} position={[q.x, 0.4, q.z]}><sprite scale={[1.8, 1.8, 1]}><spriteMaterial map={amber} transparent opacity={0.9 * fd} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite><mesh><sphereGeometry args={[0.12, 10, 8]} /><meshBasicMaterial color="#fff0c8" transparent opacity={fd} /></mesh></group>; }); })}
     {going && (() => { const hu = clamp01((t - T_GO) / (HOP * (ROUTE.length - 1))) * (ROUTE.length - 1);   // the photo is light now: a string of glowing pulses follows the head along the route
       return <group>{Array.from({ length: 0 }).map((_, i) => { const uu = hu - 0.05 - i * 0.075; if (uu < 0 || i === 0) return null; const q = routePos(uu), k = 1 - i / 34;
         return <group key={i} position={[q.x, 0.55, q.z]}><sprite scale={[2.6 * k + 0.6, 2.6 * k + 0.6, 1]}><spriteMaterial map={amber} transparent opacity={0.9 * k} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite><mesh><sphereGeometry args={[0.2 * k + 0.05, 10, 8]} /><meshBasicMaterial color="#fff0c8" /></mesh></group>; })}</group>; })()}
     {going && <group position={[pk.p.x, 0.5, pk.p.z]}><sprite scale={[5, 5, 1]}><spriteMaterial map={amber} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></sprite><mesh><sphereGeometry args={[0.28, 12, 10]} /><meshBasicMaterial color="#fff0c8" /></mesh><pointLight color="#ffb454" intensity={70} distance={16} decay={1.5} position={[0, 1.5, 0]} /></group>}
     {busy > 0.02 && (() => { const c = linkCurve(BUSY[0], BUSY[1]), m = c.getPointAt(0.5), fl = 0.5 + 0.5 * Math.sin(t * 12), sp = (t * 7) % 1;
-      const halfA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }).map((_, i) => c.getPointAt(i / 11 * 0.4))), 20, 0.09, 6, false), halfB = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }).map((_, i) => c.getPointAt(0.6 + i / 11 * 0.4))), 20, 0.09, 6, false);
+      const halfA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }).map((_, i) => c.getPointAt(i / 11 * 0.4))), 20, 0.16, 6, false), halfB = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }).map((_, i) => c.getPointAt(0.6 + i / 11 * 0.4))), 20, 0.16, 6, false);
       return <group>
-        <mesh geometry={halfA}><meshStandardMaterial color="#ff5a4a" emissive="#ff3a2a" emissiveIntensity={0.8 * busy * (0.4 + 0.6 * fl)} transparent opacity={0.8} /></mesh><mesh geometry={halfB}><meshStandardMaterial color="#ff5a4a" emissive="#ff3a2a" emissiveIntensity={0.8 * busy * (0.4 + 0.6 * fl)} transparent opacity={0.8} /></mesh>
-        <group position={[m.x, 0.7, m.z]}><sprite scale={[11 * busy, 11 * busy, 1]}><spriteMaterial map={red} transparent opacity={busy * (0.5 + 0.5 * fl)} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+        <mesh geometry={halfA}><meshStandardMaterial color="#ff5a4a" emissive="#ff3a2a" emissiveIntensity={2.2 * busy * (0.55 + 0.45 * fl)} /></mesh><mesh geometry={halfB}><meshStandardMaterial color="#ff5a4a" emissive="#ff3a2a" emissiveIntensity={2.2 * busy * (0.55 + 0.45 * fl)} /></mesh>
+        <group position={[m.x, 0.7, m.z]}><sprite scale={[5 * busy, 5 * busy, 1]}><spriteMaterial map={red} transparent opacity={busy * (0.35 + 0.35 * fl)} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
           
           {(() => { const e = Math.max(0, t - (tBusy - 0.5)) , x = Math.min(1, e / 1.1), fade = 1 - x; if (e <= 0 || x >= 1) return null; const ez = 1 - Math.pow(1 - x, 3);
             return <group>
@@ -136,11 +137,11 @@ export const Routers: React.FC = () => {
       <ThreeCanvas width={F.W} height={F.H} gl={{ antialias: true }} camera={{ fov: 36, near: 0.05, far: 500 }}>
         <Cam t={t} />
         <color attach="background" args={['#080b2c']} />
-        <fog attach="fog" args={['#0a0d38', 30, 150]} />
-        <hemisphereLight args={['#7f8cff', '#120a3a', 0.9]} />
+        <fog attach="fog" args={['#0d1244', 45, 190]} />
+        <hemisphereLight args={['#93a0ff', '#1a1250', 1.5]} />
         <directionalLight position={[-10, 20, 14]} intensity={0.9} color="#c9d2ff" />
         <Rack t={t} /><Net t={t} />
-        <EffectComposer><Bloom intensity={0.55} luminanceThreshold={0.84} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.22} darkness={0.78} /></EffectComposer>
+        <EffectComposer><Bloom intensity={0.55} luminanceThreshold={0.84} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.22} darkness={0.55} /></EffectComposer>
       </ThreeCanvas>
       <AbsoluteFill><svg width={F.W} height={F.H}>
         <g opacity={tagO}><line x1={px} y1={py - 14} x2={px + 60} y2={py - 96} stroke="#ffb454" strokeWidth={2.5} /><g transform={`translate(${Math.min(px + 110, 760)} ${py - 150}) scale(0.58)`} style={{ filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,180,84,.55))' }}><defs><linearGradient id="gTag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd77a" /><stop offset="1" stopColor="#d9901c" /></linearGradient></defs><rect x={-190} y={-44} width={380} height={140} rx={26} fill="url(#gTag)" stroke="#ffe9b0" strokeWidth={4} /><rect x={-190} y={-44} width={380} height={44} rx={26} fill="#2a1630" /><rect x={-176} y={-36} width={34} height={26} rx={6} fill="#f0b23a" /><path d="M -186 -40 H 186 Q 186 -4 186 -4 H -186 Z" fill="none" /><text x={-128} y={-12} fill="#ffe6b8" style={{ font: `700 21px ${FONT.mono}` }}>TO 86.14.203.57 · LONDON</text><text y={66} textAnchor="middle" fill="#2a1630" style={{ font: `900 70px ${FONT.ui}` }}>#1204</text></g></g>
