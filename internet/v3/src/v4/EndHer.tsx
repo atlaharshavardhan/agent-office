@@ -20,10 +20,15 @@ export const NotifHer: React.FC = () => { const t = useCurrentFrame() / 30, TX =
   return (<AbsoluteFill style={{ background: '#2a1a20' }}><AbsoluteFill style={{ transform: `scale(${1 + 1.6 * go * go})`, transformOrigin: `${TX - 80}px ${TY}px` }}><Notif who="Arjun" />
     <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}>
       {t > 1.35 && rip < 1 && <><circle cx={TX} cy={TY} r={20 + 150 * rip} fill="none" stroke="#fff3d6" strokeWidth={8 * (1 - rip)} opacity={0.9 * (1 - rip)} /><circle cx={TX} cy={TY} r={10 + 70 * rip} fill="#fff3d6" opacity={0.35 * (1 - rip)} /></>}
-      <g transform={`translate(${fx} ${fy}) rotate(-24) scale(${1 - 0.05 * press})`} style={{ filter: 'drop-shadow(-10px 16px 18px rgba(0,0,0,.45))' }} opacity={inn}>
-        <path d="M -46 20 Q -50 -20 -44 -40 Q -38 -64 0 -64 Q 38 -64 44 -40 Q 50 -20 46 20 L 70 1500 L -70 1500 Z" fill={SK} />
-        <path d="M 20 -58 Q 44 -50 44 -30 L 68 1500 L 34 1500 Z" fill={SKD} opacity={0.35} />
+      <g transform={`translate(${fx} ${fy}) rotate(-34) scale(${0.8 * (1 - 0.05 * press)})`} style={{ filter: 'drop-shadow(-10px 16px 18px rgba(0,0,0,.45))' }} opacity={inn}>
+        {/* 29 Nov: a SHORT index finger on a real hand (curled fingers, thumb, coral sleeve), not one long stick */}
+        <rect x={-150} y={640} width={330} height={1200} rx={40} fill="#ff7a59" /><rect x={-150} y={640} width={330} height={46} rx={20} fill="#c9543a" />
+        <path d="M -120 420 Q -150 330 -70 300 L 150 300 Q 205 330 190 470 L 170 680 L -120 680 Z" fill={SK} />
+        <path d="M -118 430 Q -190 400 -200 330 Q -196 290 -160 300 Q -120 330 -84 352 Z" fill={SK} /><path d="M -196 326 Q -190 300 -166 304" stroke={SKD} strokeOpacity={0.5} strokeWidth={4} fill="none" />
+        {[0, 1, 2].map((q) => <g key={q}><rect x={52 + q * 50} y={278 - q * 8 + q * q * 9} width={50} height={104} rx={24} fill={SK} stroke={SKD} strokeOpacity={0.45} strokeWidth={3} /><rect x={62 + q * 50} y={348 - q * 8 + q * q * 9} width={30} height={24} rx={11} fill="#c21840" /></g>)}
+        <path d="M -44 330 L -46 20 Q -50 -20 -44 -40 Q -38 -64 0 -64 Q 38 -64 44 -40 Q 50 -20 46 20 L 48 330 Z" fill={SK} />
+        <path d="M 22 -58 Q 44 -50 44 -30 L 48 330 L 26 330 Z" fill={SKD} opacity={0.3} />
         <path d="M -30 -8 Q -34 -40 -26 -50 Q -16 -60 0 -60 Q 16 -60 26 -50 Q 34 -40 30 -8 Q 0 2 -30 -8 Z" fill="#c21840" /><path d="M -16 -48 Q -20 -34 -17 -18" stroke="#fff" strokeOpacity={0.55} strokeWidth={6} strokeLinecap="round" fill="none" />
-        <path d="M -40 150 Q 0 162 40 150" stroke={SKD} strokeOpacity={0.5} strokeWidth={4} fill="none" /><path d="M -42 300 Q 0 314 44 300" stroke={SKD} strokeOpacity={0.4} strokeWidth={4} fill="none" />
+        <path d="M -40 130 Q 0 142 40 130" stroke={SKD} strokeOpacity={0.5} strokeWidth={4} fill="none" /><path d="M -42 250 Q 0 262 44 250" stroke={SKD} strokeOpacity={0.4} strokeWidth={4} fill="none" />
       </g></svg></AbsoluteFill>
     <AbsoluteFill style={{ background: '#fff3d6', opacity: 0.85 * sm((t - 1.7) / 0.25) }} /></AbsoluteFill>); };
