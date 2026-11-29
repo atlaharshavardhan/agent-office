@@ -74,7 +74,7 @@ export const earthTexRich = (img: HTMLImageElement) => { const W = 4096, H = 204
 /* a soft glowing edge on the front of the globe (light scattering in the air) */
 export const rimMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.), 3.2); gl_FragColor = vec4(mix(vec3(.45,.5,1.), vec3(.55,.85,1.), f) * f * 0.95, f); }' });
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 2.6) * (1. - smoothstep(0.82, 1.0, d)); gl_FragColor = vec4(mix(vec3(.45,.5,1.), vec3(.5,.75,1.), f) * f * 0.7, f); }' });
 export const atmoMat = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1. - abs(dot(normalize(vN), normalize(vV))), 0., 1.), 2.6); gl_FragColor = vec4(vec3(.25, .6, 1.) * f * 0.9, f * 0.7); }' });
@@ -120,8 +120,7 @@ const Earth: React.FC<{ t: number }> = ({ t }) => {
   return <group>
     <mesh><sphereGeometry args={[R, 96, 64]} /><meshStandardMaterial map={tex} emissiveMap={tex} color={ov.blue ? "#9cc0f5" : "#ffffff"} emissive={ov.blue ? "#9cc0ff" : "#ffffff"} emissiveIntensity={ov.sat ? 0.7 : ov.blue ? 1.15 : ov.real ? 1.0 : 0.55} roughness={0.9} /></mesh>
     {ov.dense && <mesh material={rim}><sphereGeometry args={[R * 1.004, 96, 64]} /></mesh>}
-    {ov.dense && <mesh material={atmo}><sphereGeometry args={[R * 1.05, 64, 48]} /></mesh>}
-    <mesh material={ov.real ? atmo : ov.thin ? atmoThin : atmo}><sphereGeometry args={[R * (ov.sat ? 1.06 : ov.blue ? 1.075 : ov.real ? 1.03 : ov.thin ? 1.012 : 1.045), 64, 48]} /></mesh>
+    {!ov.dense && <mesh material={ov.real ? atmo : ov.thin ? atmoThin : atmo}><sphereGeometry args={[R * (ov.sat ? 1.06 : ov.blue ? 1.075 : ov.real ? 1.03 : ov.thin ? 1.012 : 1.045), 64, 48]} /></mesh>}
     {ov.dense && <DenseWeb t={t} />}
     {/* the world's cables: dim cyan, lighting up one after another as the camera pulls back */}
     {web.map((w, i) => { const on = seg(t, 4.2 + i * 0.09, 5.0 + i * 0.09); w.g.setDrawRange(0, Math.floor((w.g.index!.count * on) / 3) * 3); const pu = ((t * 0.16 + hash(i) * 5) % 1 + 1) % 1, pp = w.c.getPointAt(pu);
