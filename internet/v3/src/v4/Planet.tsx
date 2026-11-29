@@ -78,15 +78,18 @@ export const rimMat = () => new THREE.ShaderMaterial({ transparent: true, depthW
 /* Harsh's reference look (15 Nov Shanghai to Los Angeles frame): a real dark-blue night Earth, grey-blue land, white city lights, nothing else on it */
 export const earthTexNight = (img: HTMLImageElement) => { const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; const proj = geoEquirectangular().fitSize([W, H], { type: 'Sphere' } as any), path = geoPath(proj, g);
   const land = feature(land110 as any, (land110 as any).objects.land) as any;
-  g.fillStyle = '#0a1a4e'; g.fillRect(0, 0, W, H);
-  g.save(); g.filter = 'grayscale(1) contrast(1.1) brightness(1.5)'; g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0, W, H); g.restore();                 // sea depth
-  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#1e3c38'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.3) brightness(0.6)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.7; g.drawImage(img, 0, 0, W, H); g.restore();   // grey-blue land with relief
-  [...CITIES, ...EXTRA].forEach((p, i) => { const [x, y] = proj(p)!; const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.4, 'rgba(255,240,210,.35)'); gr.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = gr; g.fillRect(x - 16, y - 16, 32, 32);
-    for (let k = 0; k < 46; k++) { const rr = hash(i * 13 + k) ** 1.6; g.fillStyle = `rgba(255,248,230,${0.5 + 0.5 * hash(i + k * 7)})`; g.fillRect(x + (hash(i * 9 + k) - 0.5) * 190 * rr, y + (hash(i * 5 + k + 3) - 0.5) * 130 * rr, 2.2, 2.2); } });
+  /* v8, tuned to the video's own colours: deep navy sea, indigo land with real relief, a soft light along the coasts, WARM GOLD city lights (the colour of the packets and the photo) */
+  const sea = g.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#070f36'); sea.addColorStop(0.5, '#0a1648'); sea.addColorStop(1, '#070f36'); g.fillStyle = sea; g.fillRect(0, 0, W, H);
+  g.save(); g.filter = 'grayscale(1) contrast(1.1) brightness(1.5)'; g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.45; g.drawImage(img, 0, 0, W, H); g.restore();
+  g.save(); g.filter = 'blur(14px)'; g.beginPath(); path(land); g.strokeStyle = 'rgba(110,150,255,.5)'; g.lineWidth = 16; g.stroke(); g.restore();
+  g.save(); g.beginPath(); path(land); g.clip(); g.fillStyle = '#2b3470'; g.fillRect(0, 0, W, H); g.filter = 'grayscale(1) contrast(1.35) brightness(0.72)'; g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.8; g.drawImage(img, 0, 0, W, H); g.restore();
+  g.beginPath(); path(land); g.strokeStyle = 'rgba(150,170,255,.55)'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke();
+  [...CITIES, ...EXTRA].forEach((p, i) => { const [x, y] = proj(p)!; const gr = g.createRadialGradient(x, y, 0, x, y, 20); gr.addColorStop(0, 'rgba(255,236,190,.95)'); gr.addColorStop(0.35, 'rgba(255,196,96,.4)'); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(x - 20, y - 20, 40, 40);
+    for (let k = 0; k < 60; k++) { const rr = hash(i * 13 + k) ** 1.7; g.fillStyle = `rgba(255,${205 + Math.floor(30 * hash(k + i))},${120 + Math.floor(50 * hash(k * 3 + i))},${0.45 + 0.5 * hash(i + k * 7)})`; g.fillRect(x + (hash(i * 9 + k) - 0.5) * 210 * rr, y + (hash(i * 5 + k + 3) - 0.5) * 140 * rr, 2.2, 2.2); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 export const rimBlue = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 4.5); gl_FragColor = vec4(vec3(.25,.55,1.) * f * 1.9, f); }' });
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float d = clamp(1. - dot(normalize(vN), normalize(vV)), 0., 1.); float f = pow(d, 3.6) * (1. - 0.35 * smoothstep(0.9, 1.0, d)); gl_FragColor = vec4(mix(vec3(.35,.45,1.), vec3(.3,.7,1.), d) * f * 1.5, f); }' });
 export const atmoMat = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
   fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1. - abs(dot(normalize(vN), normalize(vV))), 0., 1.), 2.6); gl_FragColor = vec4(vec3(.25, .6, 1.) * f * 0.9, f * 0.7); }' });
@@ -130,7 +133,7 @@ const Earth: React.FC<{ t: number }> = ({ t }) => {
   const mainCol = ov.cut && ov.cut(t) > 0.5 ? '#ff2e3e' : ov.dense ? '#ffe04a' : '#ffc24a';
   const head = MAIN_C.getPointAt(u), zoom = seg(t, 3.2, 6.6);
   return <group>
-    <mesh><sphereGeometry args={[R, 96, 64]} /><meshStandardMaterial map={tex} emissiveMap={tex} color={ov.blue ? "#9cc0f5" : "#ffffff"} emissive={ov.blue ? "#9cc0ff" : "#ffffff"} emissiveIntensity={ov.ref ? 0.5 : ov.sat ? 0.7 : ov.blue ? 1.15 : ov.real ? 1.0 : 0.55} roughness={0.9} /></mesh>
+    <mesh><sphereGeometry args={[R, 96, 64]} /><meshStandardMaterial map={tex} emissiveMap={tex} color={ov.blue ? "#9cc0f5" : "#ffffff"} emissive={ov.blue ? "#9cc0ff" : "#ffffff"} emissiveIntensity={ov.ref ? 0.62 : ov.sat ? 0.7 : ov.blue ? 1.15 : ov.real ? 1.0 : 0.55} roughness={0.9} /></mesh>
     {ov.dense && <mesh material={rim}><sphereGeometry args={[R * 1.004, 96, 64]} /></mesh>}
     {!ov.dense && <mesh material={ov.real ? atmo : ov.thin ? atmoThin : atmo}><sphereGeometry args={[R * (ov.sat ? 1.06 : ov.blue ? 1.075 : ov.real ? 1.03 : ov.thin ? 1.012 : 1.045), 64, 48]} /></mesh>}
     {ov.dense && !ov.ref && <DenseWeb t={t} />}
