@@ -56,7 +56,7 @@ const Lens: React.FC<{ t: number }> = ({ t }) => { const sm = (u: number) => { c
       <path d={`M ${cx - 150} ${cy - 150} A 210 210 0 0 1 ${cx - 30} ${cy - 205}`} stroke="#fff" strokeOpacity={0.35} strokeWidth={10} fill="none" strokeLinecap="round" /></g>
     <g opacity={1 - card} transform={`translate(${cx} ${cy})`}><path d={`M -150 0 Q 0 ${-92 * (1 - bl)} 150 0 Q 0 ${92 * (1 - bl)} -150 0 Z`} fill="#fff8ea" stroke="#2a1806" strokeWidth={6} />
       {bl < 0.6 && <g><circle cx={look} cy={0} r={48} fill="#b4701c" /><circle cx={look} cy={0} r={24} fill="#1a0d02" /><circle cx={look - 14} cy={-14} r={9} fill="#fff" /></g>}</g>
-    <g opacity={card} transform={`translate(${cx} ${cy}) scale(${0.85 + 0.15 * card})`}><rect x={-215} y={-52} width={430} height={104} rx={22} fill="#1e0f2a" stroke="#ffc94a" strokeWidth={6} /><text x={0} y={16} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={46} fill="#ffe2a0" letterSpacing={1}>NOTHING TO SEE</text></g>
+    <g opacity={card} transform={`translate(${cx} ${cy}) scale(${0.85 + 0.15 * card})`}><rect x={-218} y={-50} width={436} height={100} rx={22} fill="#1e0f2a" stroke="#ffc94a" strokeWidth={6} /><text x={0} y={2} textAnchor="middle" dominantBaseline="central" fontFamily={FONT} fontWeight={900} fontSize={40} textLength={356} lengthAdjust="spacingAndGlyphs" fill="#ffe2a0">NOTHING TO SEE</text></g>
   </svg></AbsoluteFill>; };
 export const BINWALL_FRAMES = 192;
 export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 6.4), k = u * u * (3 - 2 * u);
