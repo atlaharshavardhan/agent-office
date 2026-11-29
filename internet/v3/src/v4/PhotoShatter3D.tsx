@@ -31,7 +31,7 @@ const cardTex = () => { const c = document.createElement('canvas'); c.width = 20
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const Cam: React.FC<{ t: number; T: number }> = ({ t, T }) => { const { camera } = useThree(); useLayoutEffect(() => {
   const k = sm((t - 0.2) / 2.0), f = sm((t - 1.9) / 0.9), z = sm((T - 3.55) / 0.45);     // k: down and round with the pieces, f: settle in front, z: the zoom to one packet
-  const elev = lerp(lerp(78, 28, k), 4, f) * Math.PI / 180, az = lerp(lerp(0, 34, k), 0, f) * Math.PI / 180, dist = lerp(lerp(11.8, 7.5, k), 10.8, f), ty = lerp(lerp(0, 0.9, k), RY, f), roll = -0.14 * Math.sin(Math.PI * k) * (1 - f);
+  const elev = lerp(lerp(84, 34, k), 4, f) * Math.PI / 180, az = lerp(lerp(0, 34, k), 0, f) * Math.PI / 180, dist = lerp(lerp(10.5, 4.6, k), 10.8, f), ty = lerp(lerp(0, 0.9, k), RY, f), roll = -0.14 * Math.sin(Math.PI * k) * (1 - f);
   const px = dist * Math.cos(elev) * Math.sin(az), py = ty + dist * Math.sin(elev), pz = dist * Math.cos(elev) * Math.cos(az);
   camera.position.set(lerp(px, HERO[0], z), lerp(py, HERO[1], z), lerp(pz, HERO[2] + 1.5, z)); camera.up.set(0, 1, 0); camera.lookAt(lerp(0, HERO[0], z), lerp(ty, HERO[1], z), lerp(lerp(0, -0.3, k * (1 - f)), HERO[2], z)); camera.rotateZ(roll);
   (camera as THREE.PerspectiveCamera).fov = lerp(42, 50, k * (1 - f)); (camera as THREE.PerspectiveCamera).updateProjectionMatrix(); }, [t, T, camera]); return null; };
