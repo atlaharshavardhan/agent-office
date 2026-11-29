@@ -58,7 +58,7 @@ RAW = [
  ('gc1', 'gc', R6, 'gcn', 0, 0.0, 6.7, s_('n7', 'a'), cutT),
  ('gc2', 'gc', R6, 'gcn', 0, 6.7, 10.6, cutT, s_('n8', 'a')),
  ('tw', 'tw', R6, 'tw', 0, 0.0, 3.5, s_('n8', 'a'), tw_end),
- ('nt', 'nt', R6, 'nt', 0.3, 0.3, 2.0, tw_end, arS),
+ ('nt', 'nt', R6, 'ntn', 0, 0.3, 1.95, tw_end, arS),
  ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
  ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.15, decT, ar_end),
  ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 2.6)]   # end card 2.6 s (was 3.8)
