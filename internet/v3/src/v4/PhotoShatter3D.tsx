@@ -54,12 +54,12 @@ const Tiles: React.FC<{ t: number }> = ({ t }) => {
 };
 
 export const PhotoShatter3D: React.FC = () => {
-  const f = useCurrentFrame(), t = warp(f / 30), ft = useMemo(() => floorTex(), []);
+  const f = useCurrentFrame(), t = warp(f / 30);
   return (<AbsoluteFill style={{ background: '#04061a' }}>
     <ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 42, near: 0.1, far: 120 }}>
       <color attach="background" args={['#04061a']} /><fog attach="fog" args={['#04061a', 9, 26]} /><Cam t={t} />
       <ambientLight intensity={0.85} /><directionalLight position={[3, 7, 6]} intensity={1.9} color="#fff1d8" /><directionalLight position={[-6, 3, -4]} intensity={0.6} color="#7f96ff" /><pointLight position={[0, 2.5, 1.5]} intensity={14} color="#ffb454" distance={9} />
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial map={ft} roughness={0.8} metalness={0.1} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial color="#05071c" roughness={0.9} metalness={0.05} /></mesh>
       <Tiles t={t} />
       <EffectComposer><Bloom intensity={0.3} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /><Vignette eskil={false} offset={0.25} darkness={0.7} /></EffectComposer>
     </ThreeCanvas>
