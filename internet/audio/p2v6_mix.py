@@ -19,7 +19,7 @@ while NA + j * 4.0 < TOTAL:
     j += 1
 pad = out.copy(); out[:] = 0
 for fn, at, g in T.get('SFX', []):   # 29 Nov: a few chosen ElevenLabs sounds (Harsh), kept well under the voice
-    x = load(f'audio/sfx/{fn}.mp3'); x = x / max(1e-6, np.abs(x).max()); n = len(x); x *= np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, NA + at, g)
+    x = load(f'audio/sfx/{fn}.mp3'); w = int(0.2 * SR); e = np.sqrt(np.convolve(x * x, np.ones(w) / w, 'same')); x = np.tanh(x * (g / max(1e-6, np.percentile(e, 95))) / 0.9) * 0.9; n = len(x); x *= np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, NA + at, 1.0)   # g = loudness target (the loud parts of the sound are set to that level, peaks softly limited)
 sfx = out.copy(); mix = voice + pad + sfx
 f = np.minimum(1, (np.arange(N) / SR - NA + 0.3).clip(0) / 0.6) * np.minimum(1, (TOTAL - np.arange(N) / SR) / 1.2).clip(0)
 mix = np.tanh(mix * 1.2) / 1.2; mix *= 0.7 / np.abs(mix).max(); mix *= np.where(np.arange(N) / SR < NA - 0.1, 0.0, 1.0)[:, None]

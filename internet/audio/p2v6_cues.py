@@ -8,14 +8,14 @@ SC = {
  'n1': [('a', "First, your phone converts the photo into digital data."), ('b', "Millions of ones and zeros."), ('c1', "Then, it encrypts that data,"), ('c2', "so if anyone intercepts it, all they see is scrambled data.")],
  'n2': [('a', "Next, the data is split into thousands of tiny packets."), ('b', "Each packet carries information about where it's going, where it came from, and how it fits into the original data."), ('c', "And now, they're ready to travel.")],
  'n3': [('a', "Radio waves carry them to a nearby mobile tower."), ('b', "From there, the data travels as pulses of light through a fibre-optic cable beneath the street.")],
- 'n4': [('a', "Along the way, routers read the addresses and decide where to send each packet next."), ('b', "If one route is congested, they can take another."), ('c', "But eventually, the land ends, and the cable disappears beneath the ocean.")],
+ 'n4': [('a', "Along the way, routers read the addresses and decide where to send each packet next."), ('c', "But eventually, the land ends, and the cable disappears beneath the ocean.")],
  'n5': [('a', "Down here, your photo is nothing but pulses of light."), ('b', "The cable is as thin as a garden hose."), ('c', "And at its core: glass fibres, thinner than a human hair.")],   # 29 Nov: shore > seabed light > cable (5 s, layers snap open in the pause) > repeater
  'n6': [('a', "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.")],
  'n7': [('a', "Almost all intercontinental internet traffic travels through cables like these."), ('b', "But what happens if a ship's anchor cuts one?"), ('c', "The network can reroute the data through another cable.")],
  'n8': [('a', "Once the data reaches London, it travels to a mobile tower, which sends it to her phone as radio waves."), ('b', "The packets may arrive out of order,"), ('b2', "but they're put back into the correct sequence."), ('c', "If any are missing, they're requested again."), ('d', "Finally, her phone decrypts the data, and the photo appears.")],
  'n9': [('a', "All of this can happen in the blink of an eye.")],
  'n10': [('a', "Follow for more.")]}
-SP = {'n9': 0.82, 'n10': 1.0}
+SP = {'n9': 1.0, 'n10': 1.0}   # 29 Nov: 95 s cut: the last line at normal speed
 k = Kokoro('/tmp/kokoro-models/kokoro-v1.0.onnx', '/tmp/kokoro-models/voices-v1.0.bin')
 def synth(t, sp):
     a, sr = k.create(t, voice='am_michael', speed=sp, lang='en-us'); a = a if a.ndim == 1 else a.mean(1)
@@ -47,7 +47,7 @@ RAW = [
  ('pb', 'pb', R6, 'pbn', 0, 0.0, 10.0, s_('n2', 'a'), s_('n2', 'c')),   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
- ('rt', 'rt', R6, 'rt', 0, 0.0, 11.95, s_('n4', 'a'), s_('n4', 'c')),
+ ('rt', 'rt', R6, 'rt', 0, 0.0, 7.6, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
  ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
  ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
  ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.6, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
@@ -59,7 +59,7 @@ RAW = [
  ('nt', 'nt', R6, 'nt', 0.3, 0.3, 2.0, tw_end, arS),
  ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
  ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.3, decT, ar_end),
- ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 3.8)]
+ ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 2.6)]   # end card 2.6 s (was 3.8)
 segs = []; seen = set(); os.makedirs('v3/public/p2v6', exist_ok=True)
 for cid, grp, folder, name, off, a, b, at, end in RAW:
     assert end > at, (cid, at, end)
@@ -72,7 +72,7 @@ START = {n: round(v[0], 4) for n, v in SCN.items()}; START['n10'] = round(en_at 
 LEN = {n: round(v[1] - v[0], 4) for n, v in SCN.items()}
 SENT = [dict(id=f'{n}.{q}', text=text, a=round(S[(n, q)], 3), b=round(E[(n, q)], 3)) for n, items in SC.items() for q, text in items]
 d1 = s_('n1', 'c2') - s_('n1', 'c1')
-SFX = [('5-encrypt', s_('n1', 'c1') + 0.31 * d1, 0.34), ('3-packets-split', s_('n2', 'a') + 0.85, 0.30), ('2-light-travel', s_('n5', 'a') + 0.1, 0.26), ('6-cable-cut', cutT - 0.05, 0.32), ('4-packets-arrange', arS + 0.5, 0.24)]   # (file in audio/sfx, time after the hook, gain)
+SFX = [('5-encrypt', s_('n1', 'c1') + 0.31 * d1, 0.12), ('3-packets-split', s_('n2', 'a') + 0.85, 0.08), ('2-light-travel', s_('n5', 'a') + 0.1, 0.09), ('6-cable-cut', cutT - 0.05, 0.10), ('4-packets-arrange', arS + 0.5, 0.075)]   # (file in audio/sfx, time after the hook, LOUDNESS target: the voice is about 0.11). 29 Nov: Harsh could not hear them at all, they were 15 to 20 dB under the voice
 out = dict(SFX=[(f, round(a, 3), g) for f, a, g in SFX], NA=NA, HOOK=HOOK, FADE=FADE, TOTAL=round(TOTAL, 3), START=START, LEN=LEN, SEG=segs, SENT=SENT)
 open('v3/src/v4/p2v6-timeline.ts', 'w').write('export default ' + json.dumps(out, indent=1) + ' as const;\n'); json.dump(out, open('video/rf6/timeline.json', 'w'), indent=1)
 for s in segs: print(s['id'], 'at', round(s['at'], 2), 'end', round(s['end'], 2), 'speed', s['speed'])
