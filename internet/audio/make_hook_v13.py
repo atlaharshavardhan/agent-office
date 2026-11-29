@@ -34,8 +34,8 @@ CAM = {
  'gs':  [(0, 1.0, 540, 960, 's'), (HL - 4.5, 1.04, 540, 960, 's')],
 }
 # 29 Nov: he taps Send > the photo shoots away on a streak of light (0.7 s, beam sound) > flash > her room and notification > globe, zoom in on the light > the beam in the sea cable > zoom out, same globe, London
-SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD - 0.1, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.05, 'nt.mp4', 60, 0),
-         ('ga', 3.9, 5.3, 'ga.mp4', 42, 0), ('sea', 5.22, 6.35, 'sea.mp4', 36, 0), ('gb', 6.17, HL, 'gb.mp4', 102, 0)]
+SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD - 0.1, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 3.9, 'nt.mp4', 60, 0),
+         ('ga', 3.9, 158 / 30, 'ga.mp4', 42, 0), ('sea', 158 / 30, 187 / 30, 'sea.mp4', 36, 0), ('gb', 187 / 30, HL, 'gb.mp4', 102, 0)]   # 29 Nov: clean CUTS between phone > globe > sea beam > globe (the short dissolves showed two pictures at once: doubled labels)
 def dups(f):      # indices of frames that repeat the previous one while the picture is moving (inside a source clip)
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', 'scale=216:384,format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
     a = np.frombuffer(raw, np.uint8).reshape(-1, 384, 216).astype(float); d = np.abs(a[1:] - a[:-1]).mean((1, 2))
@@ -61,12 +61,13 @@ def view(arr, z, fx, fy):
     return img.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-pix_fmt', 'yuv420p', f'{D}/camera.mp4'], stdin=subprocess.PIPE)
 srcs = {n: Src(f, k) for n, a, b, f, k, h in SHOTS}
-NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 5.3, 'gb': 6.25}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
+NOM = {'hyd': 0.0, 'fl': T_HYD, 'lon': T_FL, 'nt': T_LON, 'ga': 3.9, 'sea': 158 / 30, 'gb': 187 / 30}          # where each shot nominally starts (the camera keys are relative to this); the crossfade starts 0.2 s earlier
 def frame_of(name, t):
     n, a, b, f, k, hold = next(s for s in SHOTS if s[0] == name); loc = t - NOM[name]
     if name == 'hyd': idx = max(0.0, loc * FPS - hold)                                  # real time, after a short hold on the first frame (the push-in towards his phone)
-    elif name in ('gs', 'cab', 'ga'): idx = max(0.0, loc) / (b - NOM[name]) * (k - 1)      # the shot is stretched a little to fill its words
+    elif name in ('gs', 'cab'): idx = max(0.0, loc) / (b - NOM[name]) * (k - 1)      # the shot is stretched a little to fill its words
     else: idx = max(0.0, loc * FPS)
+    idx = float(int(idx + 0.5 + 1e-6))   # 29 Nov: always a WHOLE source frame (round half up): no repeated frames and no blended double pictures
     z, fx, fy = kf(CAM[name], loc); return view(srcs[name].get(idx), z, fx, fy)
 for i in range(int(round(HL * FPS))):
     t = i / FPS; vis = [s for s in SHOTS if s[1] - 1e-6 <= t <= s[2] + 1e-6] or [SHOTS[-1]]
