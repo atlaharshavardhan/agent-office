@@ -12,7 +12,7 @@ import { CatPhoto } from './CatPhoto';
 /* Part 2 arrival, REAL 3D (Harsh: the flat board did not look real): numbered gold packets fall in the wrong order, tumble, land with a bounce in a numbered grid; three stay missing (big red numbers float above their slots, the camera comes close); they arrive; the packets turn into the whole photo. 9:16. */
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, lp = (a: number, b: number, u: number) => a + (b - a) * u;
 export const REAL_FRAMES = 420;
-const COLS = 36, ROWS = 56, NT = COLS * ROWS, SW = 1.12, SH = 0.72, BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.1;
+const COLS = 36, ROWS = 56, NT = COLS * ROWS, SW = 1.12, SH = 0.72, BW = COLS * SW, BH = ROWS * SH, FALL = 0.85, TL = 6.7, REST = 0.025;   // thin cards, not bricks (Harsh)
 const LOST = [30 * COLS + 17, 33 * COLS + 18, 36 * COLS + 19];
 const rank = Array.from({ length: NT }).map((_, i) => i).sort((a, b) => hash(a + 900) - hash(b + 900)), rk = new Array(NT); rank.forEach((n, r) => { rk[n] = r; });
 const SX = (n: number) => ((n % COLS) + 0.5) * SW - BW / 2, SZ = (n: number) => (Math.floor(n / COLS) + 0.5) * SH - BH / 2;
@@ -25,9 +25,9 @@ const plateTex = () => { const c = cv(COLS * 96, ROWS * 62), g = c.getContext('2
 /* the top of every packet is a small copy of our packet card (beige body, purple header with its number, detail lines, colour chips) */
 const atlasTex = (_txt: string) => { const c = cv(COLS * 96, ROWS * 62), g = c.getContext('2d')!; g.textBaseline = 'middle';
   for (let n = 0; n < NT; n++) { const x = (n % COLS) * 96, y = Math.floor(n / COLS) * 62;
-    g.fillStyle = '#e6dfd0'; g.beginPath(); g.roundRect(x + 2, y + 2, 92, 58, 6); g.fill(); g.fillStyle = '#2a1636'; g.beginPath(); g.roundRect(x + 2, y + 2, 92, 22, [6, 6, 0, 0]); g.fill(); g.fillStyle = '#f0b23a'; g.fillRect(x + 2, y + 23, 92, 2);
-    g.fillStyle = '#e8b84a'; g.fillRect(x + 7, y + 8, 9, 9); g.fillStyle = '#ffe9c0'; g.font = '800 17px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.fillText('#' + lab(n), x + 90, y + 14);
-    [['#c2412b', 31], ['#2a6fb0', 41], ['#9a6a14', 51]].forEach(([col, yy]: any, q) => { g.fillStyle = '#3a2a40'; g.fillRect(x + 8, y + yy, 44 - q * 7, 4); g.fillStyle = col; g.beginPath(); g.roundRect(x + 66, y + yy - 2, 22, 8, 4); g.fill(); }); }
+    g.fillStyle = '#e6dfd0'; g.fillRect(x, y, 96, 62); g.fillStyle = '#2a1636'; g.fillRect(x, y, 96, 25); g.fillStyle = '#f0b23a'; g.fillRect(x, y + 25, 96, 2.5);
+    g.fillStyle = '#e8b84a'; g.beginPath(); g.roundRect(x + 6, y + 7, 12, 11, 2); g.fill(); g.fillStyle = '#ffe9c0'; g.font = '800 20px "IBM Plex Mono", monospace'; g.textAlign = 'right'; g.fillText('#' + lab(n), x + 91, y + 14);
+    [['#c2412b', 34], ['#2a6fb0', 44], ['#9a6a14', 54]].forEach(([col, yy]: any, q) => { g.fillStyle = '#3a2a40'; g.beginPath(); g.roundRect(x + 7, y + yy - 2, 46 - q * 8, 5, 2); g.fill(); g.fillStyle = col; g.beginPath(); g.roundRect(x + 64, y + yy - 4, 26, 8, 4); g.fill(); }); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /* a missing packet: a neat red tag "MISSING #1089" with a pointer, floating over its empty slot */
 const redTex = (txt: string) => { const c = cv(512, 200), g = c.getContext('2d')!; g.shadowColor = 'rgba(255,50,70,.8)'; g.shadowBlur = 22; const gr = g.createLinearGradient(0, 20, 0, 150); gr.addColorStop(0, '#5a1420'); gr.addColorStop(1, '#2a0810'); g.fillStyle = gr; g.beginPath(); g.roundRect(30, 20, 452, 130, 30); g.fill(); g.shadowBlur = 0;
@@ -41,28 +41,29 @@ const K = [
 ];
 const camAt = (t: number) => { let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++; const a = K[i], b = K[i + 1], u = sm((t - a.t) / (b.t - a.t)); return { p: a.p.map((v, j) => lp(v, b.p[j], u)) as number[], l: a.l.map((v, j) => lp(v, b.l[j], u)) as number[], f: lp(a.f, b.f, u) }; };
 const Cam: React.FC<{ t: number }> = ({ t }) => { const { camera } = useThree(); useLayoutEffect(() => { const c = camAt(t), cam = camera as THREE.PerspectiveCamera; cam.position.set(c.p[0], c.p[1], c.p[2]); cam.fov = c.f; cam.near = 0.05; cam.far = 400; cam.lookAt(c.l[0], c.l[1], c.l[2]); cam.updateProjectionMatrix(); }, [t, camera]); return null; };
-const dummy = new THREE.Object3D(), labelLocal = new THREE.Matrix4().compose(new THREE.Vector3(0, REST + 0.002, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)), mtmp = new THREE.Matrix4();
+const dummy = new THREE.Object3D(), labelLocal = new THREE.Matrix4().compose(new THREE.Vector3(0, REST + 0.002, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)), labelBack = new THREE.Matrix4().compose(new THREE.Vector3(0, -REST - 0.002, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)), mtmp = new THREE.Matrix4();
 const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
   const PAL = PALS[pal] || PALS.gold;
   const plate = useMemo(plateTex, []), atlas = useMemo(() => atlasTex(PAL.text), []), reds = useMemo(() => LOST.map((n) => redTex('#' + lab(n))), []), slot = useMemo(slotTex, []);
-  const inst = useRef<THREE.InstancedMesh>(null), labm = useRef<THREE.InstancedMesh>(null);
+  const inst = useRef<THREE.InstancedMesh>(null), labm = useRef<THREE.InstancedMesh>(null), labb = useRef<THREE.InstancedMesh>(null);
   const uvOff = useMemo(() => { const a = new Float32Array(NT * 2); for (let n = 0; n < NT; n++) { a[n * 2] = (n % COLS) / COLS; a[n * 2 + 1] = 1 - (Math.floor(n / COLS) + 1) / ROWS; } return new THREE.InstancedBufferAttribute(a, 2); }, []);
-  const labGeo = useMemo(() => { const g = new THREE.PlaneGeometry(1.02, 0.62); g.setAttribute('uvOff', uvOff); return g; }, [uvOff]);
+  const labGeo = useMemo(() => { const g = new THREE.PlaneGeometry(0.99, 0.59); g.setAttribute('uvOff', uvOff); return g; }, [uvOff]);
   const labMat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, uniforms: { map: { value: atlas } }, vertexShader: `attribute vec2 uvOff; varying vec2 vUv; void main(){ vUv = uv * vec2(${(1 / COLS).toFixed(6)}, ${(1 / ROWS).toFixed(6)}) + uvOff; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }' }), [atlas]);
   useLayoutEffect(() => { const m = inst.current, l = labm.current; if (!m || !l) return; const col = new THREE.Color();
     for (let n = 0; n < NT; n++) { const ta = TA(n), u = (t - ta) / FALL; let heat = 0, fall = 0;
       if (u < 0) { dummy.position.set(0, -60, 0); dummy.scale.setScalar(0.0001); dummy.rotation.set(0, 0, 0); }
       else if (u < 1) { const e = 1 - u * u, hh = 14 + 22 * hash(n + 3); fall = 1; dummy.position.set(SX(n) + (hash(n + 4) - 0.5) * 7 * e, REST + hh * e, SZ(n) + (hash(n + 5) - 0.5) * 7 * e); dummy.rotation.set((hash(n + 6) - 0.5) * 9 * e, (hash(n + 7) - 0.5) * 9 * e, (hash(n + 8) - 0.5) * 9 * e); dummy.scale.setScalar(1); }
       else { const s = t - ta - FALL; heat = Math.exp(-4.5 * s); dummy.position.set(SX(n), REST + 0.06 * Math.exp(-8 * s) * Math.abs(Math.sin(15 * s)), SZ(n)); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); }
-      dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); mtmp.multiplyMatrices(dummy.matrix, labelLocal); l.setMatrixAt(n, mtmp);
+      dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); mtmp.multiplyMatrices(dummy.matrix, labelLocal); l.setMatrixAt(n, mtmp); if (labb.current) { mtmp.multiplyMatrices(dummy.matrix, labelBack); labb.current.setMatrixAt(n, mtmp); }
       { const c0 = fall ? PAL.fall : PAL.base; col.setRGB(lerp3(c0[0], PAL.hot[0], heat), lerp3(c0[1], PAL.hot[1], heat), lerp3(c0[2], PAL.hot[2], heat)); } m.setColorAt(n, col); }
-    m.instanceMatrix.needsUpdate = true; l.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }, [t]);
+    m.instanceMatrix.needsUpdate = true; l.instanceMatrix.needsUpdate = true; if (labb.current) labb.current.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }, [t]);
   const miss = sm((t - 2.6) / 0.3) * (1 - sm((t - TL - 0.7) / 0.3)), bl = 0.5 + 0.5 * Math.sin(t * 10), ph = sm((t - 8.3) / 1.3);
   return (<>
     <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[BW, BH]} /><meshBasicMaterial map={plate} toneMapped={false} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.05, 0]}><planeGeometry args={[BW + 6, BH + 6]} /><meshBasicMaterial color="#050818" /></mesh>
-    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[1.06, 0.2, 0.66]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
+    <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[1.04, 0.05, 0.64]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
     <instancedMesh ref={labm} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
+    <instancedMesh ref={labb} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
     {LOST.map((n, i) => miss > 0.01 && <group key={n} position={[SX(n), 0, SZ(n)]}>
       <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.12, 0.72]} /><meshBasicMaterial map={slot} transparent opacity={miss * (0.6 + 0.4 * bl)} depthWrite={false} toneMapped={false} /></mesh>
       <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[1.5, 28]} /><meshBasicMaterial color="#ff2a3a" transparent opacity={miss * (0.08 + 0.1 * bl)} depthWrite={false} /></mesh>
