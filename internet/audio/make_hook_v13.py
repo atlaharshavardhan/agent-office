@@ -20,12 +20,12 @@ def kf(keys, t):  # keys: [(t, z, fx, fy, ease)] -> (z, fx, fy) with the ease of
     if t <= keys[0][0]: return keys[0][1:4]
     for a, b in zip(keys, keys[1:]):
         if t <= b[0]:
-            u = (t - a[0]) / max(1e-6, b[0] - a[0]); u = {'s': sm(u), 'a': acc(u), 'l': u}[b[4]]
+            u = (t - a[0]) / max(1e-6, b[0] - a[0]); u = {'s': sm(u), 'a': acc(u), 'l': u, 'p': u ** 1.7}[b[4]]
             return tuple(a[i] + (b[i] - a[i]) * u for i in (1, 2, 3))
     return keys[-1][1:4]
 # camera: z = zoom, (fx, fy) = the point in the 1080x1920 picture the camera looks at
 CAM = {
- 'hyd': [(0, 1.0, 540, 960, 's'), (0.8, 1.14, 590, 1290, 's'), (1.2, 1.2, 640, 900, 's'), (T_HYD, 2.4, 741, 330, 'a')],   # the phone is bigger now (29 Nov)
+ 'hyd': [(0, 1.0, 540, 960, 's'), (0.55, 1.1, 590, 1200, 's'), (T_HYD, 2.4, 741, 330, 'p')],   # 29 Nov: ONE gentle push-in, no sudden jump at the end (was a fast acceleration in the last 0.1 s)   # the phone is bigger now (29 Nov)
  'fl': [(0, 1.0, 540, 960, 's'), (0.7, 1.0, 540, 960, 's')],
  'lon': [(0, 1.3, 700, 700, 's'), (0.25, 1.0, 560, 900, 's'), (T_LON - T_FL, 1.12, 630, 1300, 's')],
  'ga': [(0, 1.0, 540, 960, 's'), (1.4, 1.0, 540, 960, 's')], 'sea': [(0, 1.0, 540, 960, 's'), (1.1, 1.08, 540, 900, 's')], 'gb': [(0, 1.0, 540, 960, 's'), (3.4, 1.03, 540, 960, 's')],
@@ -34,7 +34,7 @@ CAM = {
  'gs':  [(0, 1.0, 540, 960, 's'), (HL - 4.5, 1.04, 540, 960, 's')],
 }
 # 29 Nov: he taps Send > the photo shoots away on a streak of light (0.7 s, beam sound) > flash > her room and notification > globe, zoom in on the light > the beam in the sea cable > zoom out, same globe, London
-SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.05, 'nt.mp4', 60, 0),
+SHOTS = [('hyd', 0.0, T_HYD, 'hyd.mp4', 90, 8), ('fl', T_HYD - 0.1, T_FL, 'hf.mp4', 21, 0), ('lon', T_FL - 0.1, T_LON, 'lon.mp4', 30, 0), ('nt', T_LON - 0.15, 4.05, 'nt.mp4', 60, 0),
          ('ga', 3.9, 5.3, 'ga.mp4', 42, 0), ('sea', 5.22, 6.35, 'sea.mp4', 36, 0), ('gb', 6.17, HL, 'gb.mp4', 102, 0)]
 class Src:
     def __init__(s, f, n): s.p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{f}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE); s.n = n; s.i = -1; s.cur = None

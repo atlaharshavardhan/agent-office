@@ -9,7 +9,7 @@ export const HOOK_FLASH_FRAMES = 21;
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
 export const HookFlash: React.FC = () => {
   const f = useCurrentFrame(), u = f / (HOOK_FLASH_FRAMES - 1), e = u * u * (0.35 + 0.65 * u);            // slow start, then it rockets away
-  const x = 250 + 900 * e + 120 * u, y = 1260 - 760 * e - 90 * u, s = 1.25 - 0.55 * e, ang = -40, o = sm(f / 2.5), flash = sm((u - 0.8) / 0.2);
+  const x = 250 + 900 * e + 120 * u, y = 1260 - 760 * e - 90 * u, s = 1.25 - 0.55 * e, ang = -40, o = sm(f / 2.5), flash = sm((u - 0.6) / 0.28);
   return (<AbsoluteFill style={{ background: 'radial-gradient(120% 80% at 50% 55%, #141018 0%, #07060c 60%, #020204 100%)' }}>
     <svg width={1080} height={1920} style={{ position: 'absolute' }}>
       <defs>
