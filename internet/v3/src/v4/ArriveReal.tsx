@@ -61,7 +61,7 @@ const Scene: React.FC<{ t: number; pal: string }> = ({ t, pal }) => {
   const miss = sm((t - 2.6) / 0.3) * (1 - sm((t - TL - 0.7) / 0.3)), bl = 0.5 + 0.5 * Math.sin(t * 10), ph = sm((t - 8.3) / 1.3);
   return (<>
     <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[BW, BH]} /><meshBasicMaterial map={plate} toneMapped={false} /></mesh>
-    <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}><planeGeometry args={[BW, BH]} /><meshBasicMaterial color="#ffa53a" transparent opacity={0.6 * sm((t - 4.4) / 1.5)} depthWrite={false} toneMapped={false} /></mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}><planeGeometry args={[BW, BH]} /><meshBasicMaterial color="#ffa53a" transparent opacity={0} depthWrite={false} toneMapped={false} />   {/* 29 Nov: no warm glow, the board behind stays BLUE until the photo forms (Harsh) */}</mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.05, 0]}><planeGeometry args={[BW + 6, BH + 6]} /><meshBasicMaterial color="#050818" /></mesh>
     <instancedMesh ref={inst} args={[undefined as any, undefined as any, NT]} frustumCulled={false}><boxGeometry args={[SW * 0.97, 0.05, SH * 0.95]} /><meshStandardMaterial color="#ffffff" roughness={0.32} metalness={0.25} emissive={PAL.emis} emissiveIntensity={0.3} /></instancedMesh>
     <instancedMesh ref={labm} args={[undefined as any, undefined as any, NT]} frustumCulled={false} geometry={labGeo} material={labMat} />
