@@ -31,14 +31,14 @@ chunk_words = {}
 for w in words: chunk_words.setdefault(w[3], []).append(w)
 chunk_span = {c: (ws[0][1], ws[-1][2]) for c, ws in chunk_words.items()}
 def layout(ws):
-    lines = [[]]; sp = FNT.getlength(' ')
+    lines = [[]]; sp = FNT.getlength(' ') + 16
     for w in ws:
         cand = lines[-1] + [w]
         if sum(FNT.getlength(x[0]) for x in cand) + sp * (len(cand) - 1) > MAXW and lines[-1]: lines.append([w])
         else: lines[-1] = cand
     return lines
 def render(c, active):
-    ws = chunk_words[c]; lines = layout(ws); sp = FNT.getlength(' '); hh = len(lines) * LH + 40
+    ws = chunk_words[c]; lines = layout(ws); sp = FNT.getlength(' ') + 16; hh = len(lines) * LH + 40
     im = Image.new('RGBA', (W, hh + 80), (0, 0, 0, 0)); glow = Image.new('RGBA', im.size, (0, 0, 0, 0)); gd = ImageDraw.Draw(glow); d = ImageDraw.Draw(im); pos = {}
     for li, ln in enumerate(lines):
         tw = sum(FNT.getlength(x[0]) for x in ln) + sp * (len(ln) - 1); x = (W - tw) / 2; y = 40 + li * LH
@@ -48,9 +48,9 @@ def render(c, active):
     for w in ws:
         x, y, ww = pos[id(w)]
         if w is active:   # the selection box: our cyan outline, navy fill, round handles at two corners
-            bx0, by0, bx1, by1 = x - 14, y + 4, x + ww + 14, y + LH - 8
+            bx0, by0, bx1, by1 = x - 10, y + 4, x + ww + 10, y + LH - 8
             d.rounded_rectangle((bx0, by0, bx1, by1), 8, fill=ST[1], outline=ST[0], width=4)
-            for hx, hy in ((bx0, by0), (bx1, by1)): d.ellipse((hx - 9, hy - 9, hx + 9, hy + 9), fill=ST[2], outline=(255, 255, 255, 255), width=3)
+            for hx, hy in ((bx0, by0), (bx1, by1)): d.ellipse((hx - 8, hy - 8, hx + 8, hy + 8), fill=ST[2], outline=(255, 255, 255, 255), width=3)
         d.text((x, y), w[0], font=FNT, fill=(ST[3] if w is active else (255, 255, 255, 255)))
     full = Image.new('RGBA', (W, H), (0, 0, 0, 0)); full.alpha_composite(im, (0, Y0 - 40)); return full.tobytes()
 if os.environ.get('CAPTEST'):
