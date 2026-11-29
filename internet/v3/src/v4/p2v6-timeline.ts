@@ -16,9 +16,9 @@ export default {
    0.16
   ],
   [
-   "7-ocean-beam",
-   33.024,
-   0.26
+   "8-beam-bright",
+   33.074,
+   0.03
   ],
   [
    "6-cable-cut",

@@ -356,3 +356,4 @@ Mapping for Part 2: Hook = locked 12 s (v10). Lead = your phone, send, photo bre
 - 29 Nov 2026: ocean-beam sound: 0.30 too loud, 0.16 too soft; now 0.22 (seabed scene 0.16). Hook-only sent: video/hook-only-v24.mp4.
 - 29 Nov 2026: CORRECTION: by "louder still" Harsh meant it is STILL TOO LOUD. Ocean-beam sound reduced again: hook 0.10 (was 0.16), seabed scene 0.08. Hook-only sent: video/hook-only-v25.mp4 (v24 was never sent and is removed).
 - 29 Nov 2026: Harsh chose level B for the ocean-beam sound in the hook (0.035). LOCKED at that level; the later seabed scene uses the matching level (0.03). Nothing rendered; waiting for his 'render' for the full video.
+- 29 Nov 2026: Harsh: show the packets sounds the same way (sound only, no render). Sent: audio/packets-split-A/B.m4a and audio/packets-arrange-A/B.m4a (A: split 0.12 / arrange 0.11; B: 0.06 / 0.055). Waiting for his pick. Cues still hold the older louder values (split 0.30, arrange 0.28) until he chooses.
