@@ -26,7 +26,7 @@ export const City: React.FC = () => (<g>
 </g>);
 export const PK = 2.3, PL = (1080 - PW * PK) / 2, PT = 250;      // our iPhone, big, centred
 export const Ph: React.FC<{ k?: number; left?: number; top?: number; photo?: boolean; press?: boolean }> = ({ k = PK, left = PL, top = PT, photo = true, press }) => (
-  <IPhone v18 left={left} top={top} o={1} name="Girlfriend" avatar="#e0705a" k={k} time="9:12">
+  <IPhone v18 left={left} top={top} o={1} name="Meera" avatar="#e0705a" k={k} time="9:12">
     <div style={{ position: 'absolute', left: 8, top: 6, background: '#26252a', color: '#fff', borderRadius: '14px 14px 14px 4px', padding: '5px 10px', font: `700 15px ${FONT.ui}` }}>Send me a photo!</div>
     {photo && <div style={{ position: 'absolute', left: 36, top: 52, width: 176, height: 176, borderRadius: 14, overflow: 'hidden', border: '2px solid #0a84ff' }}><svg width={176} height={176} viewBox="0 0 190 190"><DogPhoto /></svg></div>}
     <Compose bottom={8} text={<span style={{ color: '#8e8e93' }}>Message</span>} press={press} ready />

@@ -131,7 +131,7 @@ export const HydRoom: React.FC = () => {
           <g transform={`translate(${cx + 7} ${pcy + 10}) rotate(${th})`}><rect x={-PW2 / 2} y={-PH2 / 2} width={PW2} height={PH2} rx={22} fill="#000" opacity={0.45} filter="url(#blur3)" /></g>
         </svg>
         <div style={{ position: 'absolute', left: cx - PW2 / 2, top: pcy - PH2 / 2, width: PW2, height: PH2, transform: `rotate(${th}deg)`, transformOrigin: '50% 50%' }}>
-          <IPhone v18 left={0} top={0} o={1} name="Meera" avatar="#e0705a" k={PK}>
+          <IPhone v18 left={0} top={0} o={1} name="Meera" avatar="#e0705a" k={PK} time="9:12">
             <div style={{ position: 'absolute', left: 8, top: 6, background: '#26252a', color: '#fff', borderRadius: '14px 14px 14px 4px', padding: '5px 10px', font: `700 15px ${FONT.ui}` }}>Send me a photo!</div>
             <div style={{ position: 'absolute', left: 36, top: 52, width: 176, height: 176, borderRadius: 14, overflow: 'hidden', border: '2px solid #0a84ff', opacity: sending ? 1 : 0.8 }}><svg width={176} height={176} viewBox="0 0 190 190"><Charminar /></svg></div>
             <div style={{ position: 'absolute', right: 10, top: 232, font: `700 11px ${FONT.ui}`, color: delivered ? '#7dffb0' : '#8e8e93' }}>{delivered ? 'Delivered' : sending ? 'Sending…' : 'Not sent'}</div>
