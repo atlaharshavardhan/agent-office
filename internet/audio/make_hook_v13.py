@@ -7,7 +7,7 @@ from PIL import Image
 W, H, FPS = 1080, 1920, 30; SRC = 'video/part2hook12k'; D = 'video/part2hook14'; os.makedirs(D, exist_ok=True); SR = 48000
 # ---- timeline: Harsh's 6-line table (voice/p2v9) ----
 Ld = json.load(open('voice/p2v9/lengths.json'))['lengths']
-HL = 8.9   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
+HL = 7.9   # hook length in seconds (29 Nov: Harsh found the globe part too long: 'thousands of kilometres' is dropped, the globe runs 5.1 s instead of 7.5)
 V = {'w1': 0.15, 'w2': 1.55, 'w35': 4.1, 'w6': 6.65}   # 29 Nov: 'But how did it travel across an entire ocean,' is ONE recording now (the two separate clips were cut mid-word: the voice glitch Harsh heard)   # 29 Nov: faster hook (7.9 s): no gaps between the lines, the globe lines 12% quicker, globe shots sped up   # Liam's lines (29 Nov)   # light in the cable now comes before the globe (Harsh)
 T_HYD = 1.60                           # his room ends as the window breaks; then London
 T_FL = 2.30; T_LON = 3.00                           # her room glide ends, the phone notification begins

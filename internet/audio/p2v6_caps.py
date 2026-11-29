@@ -12,7 +12,7 @@ STYLES = {   # name: (box outline, box fill, handle fill, active word colour, gl
  'coral':  ((255, 122, 122, 255), (50, 14, 24, 170), (255, 122, 122, 255), (255, 255, 255, 255), (8, 6, 22, 235))}
 ST = STYLES[os.environ.get('CAPSTYLE', 'marker')]
 Y0, MAXW, LH = 1395, 930, 88          # caption block top, width and line height
-HOOK = [("The moment you hit send,", 0.15, 1.099), ("the photo pops up on your girlfriend's phone in London.", 1.55, 2.231), ("But how did it travel", 4.1, 1.08), ("across an entire ocean,", 5.2, 1.25), ("in the blink of an eye?", 6.65, 1.898)]   # w35 is one recording
+HOOK = [("The moment you hit send,", 0.15, 1.099), ("the photo pops up on your girlfriend's phone in London.", 1.55, 2.231), ("But how did it travel", 4.1, 1.08), ("across an entire ocean,", 5.2, 1.2), ("in the blink of an eye?", 6.65, 0.95)]   # w35 is one recording; clips tightened
 sents = [(t, a, b - 0.0) for t, a, b in HOOK]
 sents = [(txt, a, a + d) for txt, a, d in HOOK] + [(x['text'], NA + x['a'], NA + x['b']) for x in T['SENT']]   # 29 Nov: the big end text is gone, so the last line gets the normal captions   # n9 has its own big text on the video
 words = []   # (text, start, end, chunk id)
