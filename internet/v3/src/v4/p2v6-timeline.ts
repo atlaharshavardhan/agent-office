@@ -17,37 +17,37 @@ export default {
   ],
   [
    "6-cable-cut",
-   63.835,
+   64.235,
    0.32
   ],
   [
    "4-packets-arrange",
-   74.504,
+   74.904,
    0.24
   ]
  ],
  "NA": 9.48,
  "HOOK": 9.6,
  "FADE": 0.12,
- "TOTAL": 100.31,
+ "TOTAL": 100.71,
  "START": {
   "n1": 0.0,
   "n2": 9.9505,
   "n3": 21.492,
   "n4": 29.8507,
   "n5": 42.1554,
-  "n6": 51.0528,
-  "n7": 57.8017,
-  "n8": 67.7282,
-  "n9": 84.1105,
-  "n10": 87.3303
+  "n6": 51.4528,
+  "n7": 58.2017,
+  "n8": 68.1282,
+  "n9": 84.5105,
+  "n10": 87.7303
  },
  "LEN": {
   "n1": 9.8505,
   "n2": 11.4415,
   "n3": 8.2587,
   "n4": 12.2047,
-  "n5": 8.7974,
+  "n5": 9.1974,
   "n6": 6.649,
   "n7": 9.8264,
   "n8": 16.2823,
@@ -95,17 +95,17 @@ export default {
    "fade": false
   },
   {
-   "id": "s6",
-   "group": "s6",
+   "id": "bw3",
+   "group": "bw",
    "folder": "rf6",
-   "file": "p2v6/s6.mp4",
+   "file": "p2v6/bw.mp4",
    "off": 0,
-   "a": 0.0,
-   "b": 2.37,
+   "a": 4.0,
+   "b": 6.4,
    "at": 6.519,
    "end": 9.9505,
-   "speed": 0.6907,
-   "fade": true
+   "speed": 0.6994,
+   "fade": false
   },
   {
    "id": "pb",
@@ -114,23 +114,10 @@ export default {
    "file": "p2v6/pbn.mp4",
    "off": 0,
    "a": 0.0,
-   "b": 4.0,
+   "b": 10.0,
    "at": 9.9505,
-   "end": 13.8505,
-   "speed": 1.0256,
-   "fade": true
-  },
-  {
-   "id": "pa",
-   "group": "pa",
-   "folder": "rf6",
-   "file": "p2v6/pa.mp4",
-   "off": 4.2,
-   "a": 4.2,
-   "b": 8.67,
-   "at": 13.8505,
    "end": 19.8319,
-   "speed": 0.7473,
+   "speed": 1.012,
    "fade": true
   },
   {
@@ -189,7 +176,7 @@ export default {
    "id": "sbb",
    "group": "sbb",
    "folder": "rf6",
-   "file": "p2v6/sbb.mp4",
+   "file": "p2v6/sbs.mp4",
    "off": 3.0,
    "a": 3.0,
    "b": 7.2,
@@ -205,10 +192,10 @@ export default {
    "file": "p2v6/cbf.mp4",
    "off": 0,
    "a": 0.0,
-   "b": 1.8,
+   "b": 1.6,
    "at": 45.1225,
    "end": 47.3609,
-   "speed": 0.8041,
+   "speed": 0.7148,
    "fade": true
   },
   {
@@ -217,11 +204,11 @@ export default {
    "folder": "rf6",
    "file": "p2v6/cbf.mp4",
    "off": 0,
-   "a": 1.8,
-   "b": 5.0,
+   "a": 1.6,
+   "b": 5.4,
    "at": 47.3609,
-   "end": 51.0528,
-   "speed": 0.8668,
+   "end": 51.4528,
+   "speed": 0.9287,
    "fade": false
   },
   {
@@ -232,8 +219,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 7.5,
-   "at": 51.0528,
-   "end": 57.8017,
+   "at": 51.4528,
+   "end": 58.2017,
    "speed": 1.1113,
    "fade": true
   },
@@ -245,8 +232,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 6.7,
-   "at": 57.8017,
-   "end": 63.8853,
+   "at": 58.2017,
+   "end": 64.2853,
    "speed": 1.1013,
    "fade": true
   },
@@ -258,8 +245,8 @@ export default {
    "off": 0,
    "a": 6.7,
    "b": 10.6,
-   "at": 63.8853,
-   "end": 67.7282,
+   "at": 64.2853,
+   "end": 68.1282,
    "speed": 1.0149,
    "fade": false
   },
@@ -271,8 +258,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 3.5,
-   "at": 67.7282,
-   "end": 71.4899,
+   "at": 68.1282,
+   "end": 71.8899,
    "speed": 0.9304,
    "fade": true
   },
@@ -284,8 +271,8 @@ export default {
    "off": 0.3,
    "a": 0.3,
    "b": 2.0,
-   "at": 71.4899,
-   "end": 74.0039,
+   "at": 71.8899,
+   "end": 74.4039,
    "speed": 0.6762,
    "fade": true
   },
@@ -297,8 +284,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 7.9,
-   "at": 74.0039,
-   "end": 81.314,
+   "at": 74.4039,
+   "end": 81.714,
    "speed": 1.0807,
    "fade": true
   },
@@ -310,8 +297,8 @@ export default {
    "off": 0,
    "a": 7.9,
    "b": 13.3,
-   "at": 81.314,
-   "end": 87.1303,
+   "at": 81.714,
+   "end": 87.5303,
    "speed": 0.9284,
    "fade": false
   },
@@ -323,8 +310,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 3.8,
-   "at": 87.0303,
-   "end": 90.8303,
+   "at": 87.4303,
+   "end": 91.2303,
    "speed": 1.0,
    "fade": true
   }
@@ -417,74 +404,74 @@ export default {
   {
    "id": "n5.c",
    "text": "And at its core: glass fibres, thinner than a human hair.",
-   "a": 47.961,
-   "b": 50.953
+   "a": 48.361,
+   "b": 51.353
   },
   {
    "id": "n6.a",
    "text": "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.",
-   "a": 51.053,
-   "b": 57.702
+   "a": 51.453,
+   "b": 58.102
   },
   {
    "id": "n7.a",
    "text": "Almost all intercontinental internet traffic travels through cables like these.",
-   "a": 57.802,
-   "b": 62.668
+   "a": 58.202,
+   "b": 63.068
   },
   {
    "id": "n7.b",
    "text": "But what happens if a ship's anchor cuts one?",
-   "a": 62.758,
-   "b": 64.808
+   "a": 63.158,
+   "b": 65.208
   },
   {
    "id": "n7.c",
    "text": "The network can reroute the data through another cable.",
-   "a": 64.898,
-   "b": 67.628
+   "a": 65.298,
+   "b": 68.028
   },
   {
    "id": "n8.a",
    "text": "Once the data reaches London, it travels to a mobile tower, which sends it to her phone as radio waves.",
-   "a": 67.728,
-   "b": 74.214
+   "a": 68.128,
+   "b": 74.614
   },
   {
    "id": "n8.b",
    "text": "The packets may arrive out of order,",
-   "a": 74.304,
-   "b": 75.985
+   "a": 74.704,
+   "b": 76.385
   },
   {
    "id": "n8.b2",
    "text": "but they're put back into the correct sequence.",
-   "a": 76.015,
-   "b": 78.068
+   "a": 76.415,
+   "b": 78.468
   },
   {
    "id": "n8.c",
    "text": "If any are missing, they're requested again.",
-   "a": 78.158,
-   "b": 80.324
+   "a": 78.558,
+   "b": 80.724
   },
   {
    "id": "n8.d",
    "text": "Finally, her phone decrypts the data, and the photo appears.",
-   "a": 80.414,
-   "b": 84.01
+   "a": 80.814,
+   "b": 84.41
   },
   {
    "id": "n9.a",
    "text": "All of this can happen in the blink of an eye.",
-   "a": 84.11,
-   "b": 86.737
+   "a": 84.51,
+   "b": 87.137
   },
   {
    "id": "n10.a",
    "text": "Follow for more.",
-   "a": 87.33,
-   "b": 87.775
+   "a": 87.73,
+   "b": 88.175
   }
  ]
 } as const;
