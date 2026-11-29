@@ -50,7 +50,7 @@ RAW = [
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
  ('rt', 'rt', R6, 'rt', 0, 0.0, 11.95, s_('n4', 'a'), s_('n4', 'c')),
  ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
- ('sbb', 'sbb', R6, 'sbb', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
+ ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
  ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.8, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
  ('cb2', 'cb', R6, 'cbf', 0, 1.8, 5.0, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
  ('rp', 'rp', R6, 'rp', 0, 0.0, 7.5, s_('n6', 'a'), s_('n7', 'a')),
