@@ -13,9 +13,9 @@ while i < len(S):
     else: segs.append(dict(id=s['id'], parts=[s], at=s['at'], end=s['end'], fade=s['fade'])); i += 1
 
 # camera moves per scene part: (zoom start, zoom end, focus-x start, end, focus-y start, end); 0.5 = centre. Smooth ease over the part.
-CAM = {'s1': (1.0, 1.2, .5, .5, .5, .42), 'b2': (1.2, 1.0, .5, .5, .45, .5), 's5': (1.0, 1.14, .5, .5, .5, .45), 's6': (1.14, 1.0, .6, .45, .5, .5),
+CAM = {'s1': (1.0, 1.1, .5, .5, .5, .46), 'b2': (1.2, 1.0, .5, .5, .45, .5), 's5': (1.0, 1.14, .5, .5, .5, .45), 's6': (1.14, 1.0, .6, .45, .5, .5),
  'pb': (1.0, 1.06, .5, .5, .5, .5), 'pa': (1.0, 1.0, .5, .5, .5, .5), 'tw1': (1.22, 1.22, .5, .5, .9, .1), 'ug': (1.12, 1.12, .25, .75, .5, .5),
- 'rt': (1.0, 1.1, .5, .5, .5, .5), 'sh': (1.0, 1.12, .35, .65, .5, .5), 'cb': (1.0, 1.16, .5, .5, .5, .5), 'sbb': (1.12, 1.12, .62, .38, .5, .5),
+ 'rt': (1.0, 1.1, .5, .5, .5, .5), 'sh': (1.0, 1.06, .5, .55, .5, .5), 'cb1': (1.0, 1.06, .5, .5, .5, .5), 'cb2': (1.06, 1.12, .5, .5, .5, .5), 'bw1': (1.0, 1.0, .5, .5, .5, .5), 'bw2': (1.0, 1.05, .5, .5, .5, .55), 'sbb': (1.12, 1.12, .62, .38, .5, .5),
  'rp': (1.0, 1.16, .5, .45, .5, .5), 'gc1': (1.0, 1.14, .5, .58, .5, .62), 'gc2': (1.14, 1.0, .58, .5, .62, .5), 'tw': (1.22, 1.22, .5, .5, .85, .1),
  'nt': (1.0, 1.2, .5, .5, .5, .5), 'ar1': (1.0, 1.06, .5, .5, .5, .5), 'ar2': (1.06, 1.2, 540, 540, 880, 868, 'pt'), 'en': (1.0, 1.08, .5, .5, .5, .5)}
 def camf(pid, pd):
@@ -47,7 +47,7 @@ for k, g in enumerate(segs):
     if r.returncode: print('FAIL', g['id'], r.stderr[-400:]); sys.exit(1)
     files.append((f, g))
 # 3. hook + scenes, 0.12 s dissolves, watermark, sound
-ins = ['-i', 'video/internet-part2-hook-v12.mp4'] + sum([['-i', f] for f, g in files], []) + ['-i', 'video/part2v1/mark.png', '-i', 'video/rf6/caps.mov', '-i', 'v3/public/p2v6/audio.wav']
+ins = ['-i', 'video/internet-part2-hook-v13.mp4'] + sum([['-i', f] for f, g in files], []) + ['-i', 'video/part2v1/mark.png', '-i', 'video/rf6/caps.mov', '-i', 'v3/public/p2v6/audio.wav']
 n = len(files); fc = f'[0:v]scale={W}:{H},format=yuv420p[h];'; prev = '[h]'
 for k, (f, g) in enumerate(files):
     fc += f"{prev}[{k + 1}:v]xfade=transition=fade:duration={FADE}:offset={NA + g['at']:.3f}[x{k}];"; prev = f'[x{k}]'

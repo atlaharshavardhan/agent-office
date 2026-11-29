@@ -9,8 +9,8 @@ SC = {
  'n2': [('a', "Next, the data is split into thousands of tiny packets."), ('b', "Each packet carries information about where it's going, where it came from, and how it fits into the original data."), ('c', "And now, they're ready to travel.")],
  'n3': [('a', "Radio waves carry them to a nearby mobile tower."), ('b', "From there, the data travels as pulses of light through a fibre-optic cable beneath the street.")],
  'n4': [('a', "Along the way, routers read the addresses and decide where to send each packet next."), ('b', "If one route is congested, they can take another."), ('c', "But eventually, the land ends, and the cable disappears beneath the ocean.")],
- 'n5': [('a', "Deep underwater, the cable can be as thin as a garden hose."), ('b', "Layers of steel and plastic protect it, while copper carries electrical power."), ('c', "And at its core are glass fibres, thinner than a human hair.")],
- 'n6': [('a', "Down here, your photo is nothing but pulses of light."), ('b', "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.")],
+ 'n5': [('a', "Down here, your photo is nothing but pulses of light."), ('b', "The cable is as thin as a garden hose."), ('c', "And at its core: glass fibres, thinner than a human hair.")],   # 29 Nov: shore > seabed light > cable (5 s, layers snap open in the pause) > repeater
+ 'n6': [('a', "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.")],
  'n7': [('a', "Almost all intercontinental internet traffic travels through cables like these."), ('b', "But what happens if a ship's anchor cuts one?"), ('c', "The network can reroute the data through another cable.")],
  'n8': [('a', "Once the data reaches London, it travels to a mobile tower, which sends it to her phone as radio waves."), ('b', "The packets may arrive out of order,"), ('b2', "but they're put back into the correct sequence."), ('c', "If any are missing, they're requested again."), ('d', "Finally, her phone decrypts the data, and the photo appears.")],
  'n9': [('a', "All of this can happen in the blink of an eye.")],
@@ -27,7 +27,7 @@ for n, items in SC.items():
     for q, (key, text) in enumerate(items):
         a, sr = synth(text, SP.get(n, SPEED)); assert sr == SR
         S[(n, key)] = t + pos; E[(n, key)] = t + pos + len(a) / SR; parts.append(a); pos += len(a) / SR; total_voice += len(a) / SR; words += len(text.split())
-        gap = (GAP_C if text.endswith(',') else GAP_S); parts.append(np.zeros(int(gap * SR))); pos += gap
+        gap = 0.6 if (n, key) == ('n5', 'b') else (GAP_C if text.endswith(',') else GAP_S); parts.append(np.zeros(int(gap * SR))); pos += gap
     wav = np.concatenate(parts[:-1]); sf.write(f'voice/p2v6/{n}.wav', wav, SR); SCN[n] = (t, t + len(wav) / SR); t += len(wav) / SR + GAP_N
 print('words', words, 'voice seconds', round(total_voice, 2), 'wpm (speech only)', round(words / total_voice * 60), 'end', round(t, 2), 'wpm incl gaps', round(words / t * 60))
 s_ = lambda n, q: S[(n, q)]; e_ = lambda n, q: E[(n, q)]
@@ -40,25 +40,26 @@ sp2 = 4.25 / (blinkT - decT); ar_end = blinkT + 1.15 / sp2
 en_at = ar_end - 0.1
 # (id, group, folder, file, off, src a, src b, at, end)
 RAW = [
- ('s1', 's1', R6, 's1', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
- ('b2', 'b2', R6, 'b2', 0, 0.0, 1.97, s_('n1', 'b'), s_('n1', 'c1')),
- ('s5', 's5', R6, 's5', 0, 0.0, 1.93, s_('n1', 'c1'), s_('n1', 'c2')),
+ ('s1', 's1', R6, 's1n', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
+ ('bw1', 'bw', R6, 'bw', 0, 0.0, 2.0, s_('n1', 'b'), s_('n1', 'c1')),      # the photo becomes a wall of ones and zeros
+ ('bw2', 'bw', R6, 'bw', 0, 2.0, 4.0, s_('n1', 'c1'), s_('n1', 'c2')),   # the gold lock snaps shut on it
  ('s6', 's6', R6, 's6', 0, 0.0, 2.37, s_('n1', 'c2'), s_('n2', 'a')),
- ('pb', 'pb', R6, 'pb', 0, 0.0, 4.0, s_('n2', 'a'), s_('n2', 'a') + 3.9),
+ ('pb', 'pb', R6, 'pbn', 0, 0.0, 4.0, s_('n2', 'a'), s_('n2', 'a') + 3.9),
  ('pa', 'pa', R6, 'pa', 4.2, 4.2, 8.67, s_('n2', 'a') + 3.9, s_('n2', 'c')),   # from the moment one packet comes forward and opens as the card
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c'), s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
  ('rt', 'rt', R6, 'rt', 0, 0.0, 11.95, s_('n4', 'a'), s_('n4', 'c')),
- ('sh', 'sh', R6, 'sh', 0.8, 0.8, 7.6, s_('n4', 'c'), s_('n5', 'a')),
- ('cb', 'cb', R6, 'cb', 0.2, 0.2, 15.0, s_('n5', 'a'), s_('n6', 'a')),
- ('sbb', 'sbb', R6, 'sbb', 3.0, 3.0, 7.2, s_('n6', 'a'), s_('n6', 'b')),
- ('rp', 'rp', R6, 'rp', 0, 0.0, 7.5, s_('n6', 'b'), s_('n7', 'a')),
- ('gc1', 'gc', R6, 'gc', 0, 0.0, 6.7, s_('n7', 'a'), cutT),
- ('gc2', 'gc', R6, 'gc', 0, 6.7, 10.6, cutT, s_('n8', 'a')),
+ ('sh', 'sh', R6, 'shn', 0, 0.0, 5.0, s_('n4', 'c'), s_('n5', 'a')),
+ ('sbb', 'sbb', R6, 'sbb', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
+ ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.8, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken
+ ('cb2', 'cb', R6, 'cbf', 0, 1.8, 5.0, e_('n5', 'b'), s_('n6', 'a')),         # layers snap open in the pause, then the glass fibres
+ ('rp', 'rp', R6, 'rp', 0, 0.0, 7.5, s_('n6', 'a'), s_('n7', 'a')),
+ ('gc1', 'gc', R6, 'gcn', 0, 0.0, 6.7, s_('n7', 'a'), cutT),
+ ('gc2', 'gc', R6, 'gcn', 0, 6.7, 10.6, cutT, s_('n8', 'a')),
  ('tw', 'tw', R6, 'tw', 0, 0.0, 3.5, s_('n8', 'a'), tw_end),
  ('nt', 'nt', R6, 'nt', 0.3, 0.3, 2.0, tw_end, arS),
- ('ar1', 'ar', R6, 'ar', 0, 0.0, 7.9, arS, decT),
- ('ar2', 'ar', R6, 'ar', 0, 7.9, 13.3, decT, ar_end),
+ ('ar1', 'ar', R6, 'arn', 0, 0.0, 7.9, arS, decT),
+ ('ar2', 'ar', R6, 'arn', 0, 7.9, 13.3, decT, ar_end),
  ('en', 'en', R, 'en', 0, 0.0, 3.8, en_at, en_at + 3.8)]
 segs = []; seen = set(); os.makedirs('v3/public/p2v6', exist_ok=True)
 for cid, grp, folder, name, off, a, b, at, end in RAW:
@@ -71,7 +72,9 @@ START = {n: round(v[0], 4) for n, v in SCN.items()}; START['n10'] = round(en_at 
 # the n10 line must start exactly when the end card text appears: shift its wav start in the mix (kept in START)
 LEN = {n: round(v[1] - v[0], 4) for n, v in SCN.items()}
 SENT = [dict(id=f'{n}.{q}', text=text, a=round(S[(n, q)], 3), b=round(E[(n, q)], 3)) for n, items in SC.items() for q, text in items]
-out = dict(NA=NA, HOOK=HOOK, FADE=FADE, TOTAL=round(TOTAL, 3), START=START, LEN=LEN, SEG=segs, SENT=SENT)
+d1 = s_('n1', 'c2') - s_('n1', 'c1')
+SFX = [('5-encrypt', s_('n1', 'c1') + 0.31 * d1, 0.34), ('3-packets-split', s_('n2', 'a') + 0.85, 0.30), ('2-light-travel', s_('n5', 'a') + 0.1, 0.26), ('6-cable-cut', cutT - 0.05, 0.32), ('4-packets-arrange', arS + 0.5, 0.24)]   # (file in audio/sfx, time after the hook, gain)
+out = dict(SFX=[(f, round(a, 3), g) for f, a, g in SFX], NA=NA, HOOK=HOOK, FADE=FADE, TOTAL=round(TOTAL, 3), START=START, LEN=LEN, SEG=segs, SENT=SENT)
 open('v3/src/v4/p2v6-timeline.ts', 'w').write('export default ' + json.dumps(out, indent=1) + ' as const;\n'); json.dump(out, open('video/rf6/timeline.json', 'w'), indent=1)
 for s in segs: print(s['id'], 'at', round(s['at'], 2), 'end', round(s['end'], 2), 'speed', s['speed'])
 print('total', round(TOTAL, 2), 'narration end', round(NA + START['n10'] + LEN['n10'], 2), 'blink at', round(NA + blinkT, 2))

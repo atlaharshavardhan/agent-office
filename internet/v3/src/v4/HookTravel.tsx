@@ -11,9 +11,9 @@ export const HOOK_TRAVEL_FRAMES = 225;   // 7.5 s, played at normal speed (no st
 const D = 7.5, T0 = 7.0;
 const progSlow = (t: number) => { const u = clamp01(t / D); return 0.985 * (0.82 * u + 0.18 * easeInOut(u)); };
 /* fast = the short hook (Harsh 29 Nov): 2.3 s travelling and ZOOMING IN on the light, [cut to the beam of light in the sea cable], then 1.2 s zooming back OUT on the same globe as the light reaches London */
-export const HOOK_FAST_A = 69, HOOK_FAST_FRAMES = 105;
-const progFast = (t: number) => (t < 2.3 ? 0.44 * (t / 2.3) : 0.62 + 0.365 * clamp01((t - 2.3) / 1.2));
-const zoomFast = (t: number) => { const a = clamp01((t - 1.35) / 0.95), b = clamp01((t - 2.3) / 0.6); return t < 2.3 ? a * a * (3 - 2 * a) : 1 - b * b * (3 - 2 * b); };
+export const HOOK_FAST_A = 54, HOOK_FAST_FRAMES = 105;   // 1.8 s + 1.7 s
+const progFast = (t: number) => (t < 1.8 ? 0.44 * (t / 1.8) : 0.62 + 0.365 * clamp01((t - 1.8) / 1.55));
+const zoomFast = (t: number) => { const a = clamp01((t - 0.9) / 0.9), b = clamp01((t - 1.8) / 0.6); return t < 1.8 ? a * a * (3 - 2 * a) : 1 - b * b * (3 - 2 * b); };
 let FAST = false; const prog = (t: number) => (FAST ? progFast(t) : progSlow(t));
 export const HookGlobeTravel: React.FC<{ refLook?: boolean; fast?: boolean }> = ({ refLook = true, fast }) => {
   FAST = !!fast; const f = useCurrentFrame(), t = f / 30, zm = fast ? zoomFast(t) : 0, tt = T0 + t, u = prog(t);

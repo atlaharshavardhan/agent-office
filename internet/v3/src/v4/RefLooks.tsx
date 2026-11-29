@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo } from 'react';
-import { AbsoluteFill, staticFile } from 'remotion';
+import { AbsoluteFill, staticFile, useCurrentFrame } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree, useLoader } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
@@ -21,26 +21,31 @@ const Fx: React.FC<{ b?: number; th?: number }> = ({ b = 0.7, th = 0.6 }) => <Ef
 const Shell: React.FC<{ bg: string; children: React.ReactNode; over?: React.ReactNode }> = ({ bg, children, over }) => <AbsoluteFill style={{ background: bg }}><ThreeCanvas width={1080} height={1920} gl={{ antialias: true }} camera={{ fov: 40 }}><color attach="background" args={[bg]} />{children}</ThreeCanvas>{over}</AbsoluteFill>;
 
 /* ---------- 1. the photo as a wall of gold ones and zeros, a 3D lock in front ---------- */
-const WallTex: React.FC = () => { const img = usePhoto();
-  const t = useMemo(() => { const C = 46, Rw = 82, cs = 46, [s, sg] = mk(C, Rw); sg.fillStyle = '#1a1208'; sg.fillRect(0, 0, C, Rw); sg.filter = 'contrast(1.45) saturate(1.3)'; sg.drawImage(img, 0, 22, C, C * img.height / img.width); sg.filter = 'none'; const d = sg.getImageData(0, 0, C, Rw).data;
-    const [c, g] = mk(C * cs, Rw * cs); g.fillStyle = '#050308'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let y = 0; y < Rw; y++) for (let x = 0; x < C; x++) { const i = (y * C + x) * 4, lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, L = Math.pow(Math.max(0, Math.min(1, (lum - 0.1) / 0.75)), 1.2), h = hash(x * 13.1 + y * 7.7);
-      const K = 0.8 + 1.0 * L, r = Math.min(255, Math.round((d[i] * 0.85 + 255 * 0.15 * lum) * K)), gg = Math.min(255, Math.round((d[i + 1] * 0.85 + 190 * 0.15 * lum) * K)), b = Math.min(255, Math.round(d[i + 2] * 0.75 * K)); g.fillStyle = `rgb(${Math.round(d[i] * 0.6)},${Math.round(d[i + 1] * 0.5)},${Math.round(d[i + 2] * 0.38)})`; g.fillRect(x * cs, y * cs, cs, cs); g.fillStyle = `rgb(${r},${gg},${b})`; g.font = `${L > 0.5 ? 800 : 600} ${Math.round(cs * (0.78 + 0.3 * L))}px ${MONO}`; g.fillText(h > 0.5 ? '1' : '0', x * cs + cs / 2, y * cs + cs / 2 + 2); }
-    return tx(c); }, [img]);
-  return <mesh><planeGeometry args={[8.6, 15.33]} /><meshBasicMaterial map={t} toneMapped={false} /></mesh>; };
-const Lock: React.FC = () => { const gold = { color: '#e9a92c', metalness: 0.95, roughness: 0.22, emissive: '#5a3200', emissiveIntensity: 0.55 }, steel = { color: '#d9dde6', metalness: 1, roughness: 0.16, emissive: '#20242c', emissiveIntensity: 0.5 };
+/* t = seconds. 0 to 0.7 s the photo turns into digits (top to bottom), the digits keep flickering; from 2.0 s a gold lock drops in and snaps shut at 2.7 s (encryption) */
+const WallTex: React.FC<{ t: number }> = ({ t }) => { const img = usePhoto(); const C = 46, Rw = 82, cs = 46;
+  const d = useMemo(() => { const [s0, sg] = mk(C, Rw); sg.fillStyle = '#1a1208'; sg.fillRect(0, 0, C, Rw); sg.filter = 'contrast(1.45) saturate(1.3)'; sg.drawImage(img, 0, 12, C, C * img.height / img.width); sg.filter = 'none'; return sg.getImageData(0, 0, C, Rw).data; }, [img]);
+  const [cv0, tex] = useMemo(() => { const [c] = mk(C * cs, Rw * cs); return [c, tx(c)] as const; }, []);
+  const g = cv0.getContext('2d')!; g.fillStyle = '#050308'; g.fillRect(0, 0, cv0.width, cv0.height); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let y = 0; y < Rw; y++) for (let x = 0; x < C; x++) { const i = (y * C + x) * 4, lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, L = Math.pow(Math.max(0, Math.min(1, (lum - 0.1) / 0.75)), 1.2), hc = hash(x * 13.1 + y * 7.7);
+    if ((y / Rw) * 0.75 + hc * 0.25 > t / 0.7) { g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.fillRect(x * cs, y * cs, cs, cs); continue; }
+    const h = hash(x * 3.7 + y * 9.1 + Math.floor(t * 7 + hc * 7) * 1.37), K = 0.8 + 1.0 * L, r = Math.min(255, Math.round((d[i] * 0.85 + 255 * 0.15 * lum) * K)), gg = Math.min(255, Math.round((d[i + 1] * 0.85 + 190 * 0.15 * lum) * K)), b = Math.min(255, Math.round(d[i + 2] * 0.75 * K));
+    g.fillStyle = `rgb(${Math.round(d[i] * 0.6)},${Math.round(d[i + 1] * 0.5)},${Math.round(d[i + 2] * 0.38)})`; g.fillRect(x * cs, y * cs, cs, cs); g.fillStyle = `rgb(${r},${gg},${b})`; g.font = `${L > 0.5 ? 800 : 600} ${Math.round(cs * (0.78 + 0.3 * L))}px ${MONO}`; g.fillText(h > 0.5 ? '1' : '0', x * cs + cs / 2, y * cs + cs / 2 + 2); }
+  tex.needsUpdate = true;
+  return <mesh><planeGeometry args={[8.6, 15.33]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>; };
+const Lock: React.FC<{ t: number }> = ({ t }) => { const gold = { color: '#e9a92c', metalness: 0.95, roughness: 0.22, emissive: '#5a3200', emissiveIntensity: 0.55 }, steel = { color: '#d9dde6', metalness: 1, roughness: 0.16, emissive: '#20242c', emissiveIntensity: 0.5 };
   const sh = useMemo(() => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(V(-0.5, 0.1 + k * 0.1, 0)); for (let k = 1; k < 24; k++) { const a = Math.PI - (k / 24) * Math.PI; pts.push(V(Math.cos(a) * 0.5, 0.7 + Math.sin(a) * 0.5, 0)); } for (let k = 6; k >= 0; k--) pts.push(V(0.5, 0.1 + k * 0.1, 0)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.13, 20, false); }, []);
-  return <group position={[1.7, -4.3, 2.2]} rotation={[0.06, -0.42, 0.04]} scale={1.15}>
-    <mesh geometry={sh} position={[0, 0.42, 0]}><meshStandardMaterial {...steel} /></mesh>
-    <RoundedBox args={[1.7, 1.36, 0.6]} radius={0.16} smoothness={6} position={[0, -0.1, 0]}><meshStandardMaterial {...gold} /></RoundedBox>
-    <RoundedBox args={[1.46, 1.12, 0.06]} radius={0.1} smoothness={4} position={[0, -0.1, 0.3]}><meshStandardMaterial color="#f6c452" metalness={0.9} roughness={0.3} emissive="#6a3c00" emissiveIntensity={0.5} /></RoundedBox>
+  const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, inn = sm((t - 2.0) / 0.35), shut = sm((t - 2.62) / 0.08), pop = Math.max(0, 1 - Math.abs(t - 2.74) / 0.22);
+  if (inn <= 0.001) return null;
+  return <group position={[0.45, -1.6 + (1 - inn) * 5.5, 2.4]} rotation={[0.06, -0.42 + (1 - inn) * 1.2, 0.04]} scale={1.5 * (0.6 + 0.4 * inn) * (1 + 0.06 * pop)}>
+    <mesh geometry={sh} position={[0, 0.42 + 0.3 * (1 - shut), 0]}><meshStandardMaterial {...steel} /></mesh>
+    <RoundedBox args={[1.7, 1.36, 0.6]} radius={0.16} smoothness={6} position={[0, -0.1, 0]}><meshStandardMaterial {...gold} emissiveIntensity={0.55 + 1.6 * pop} /></RoundedBox>
+    <RoundedBox args={[1.46, 1.12, 0.06]} radius={0.1} smoothness={4} position={[0, -0.1, 0.3]}><meshStandardMaterial color="#f6c452" metalness={0.9} roughness={0.3} emissive="#6a3c00" emissiveIntensity={0.5 + 1.6 * pop} /></RoundedBox>
     <mesh position={[0, 0.02, 0.345]}><circleGeometry args={[0.15, 28]} /><meshBasicMaterial color="#1a0d02" /></mesh><mesh position={[0, -0.2, 0.345]}><planeGeometry args={[0.12, 0.36]} /><meshBasicMaterial color="#1a0d02" /></mesh>
-    <pointLight position={[0, 0.2, 1.6]} intensity={5} color="#ffd9a0" distance={6} /></group>; };
-export const RefBinWall: React.FC = () => <Shell bg="#050308" over={<AbsoluteFill style={{ fontFamily: MONO, color: '#ffe3a0', background: 'linear-gradient(180deg, rgba(5,3,8,.9) 0, rgba(5,3,8,.7) 300px, rgba(5,3,8,0) 430px)' }}>
-  <div style={{ position: 'absolute', top: 170, left: 0, right: 0, textAlign: 'center', fontSize: 132, fontWeight: 700, letterSpacing: 2, textShadow: '0 0 34px rgba(255,180,60,.75), 0 4px 0 #2a1400, 0 0 60px #000, 0 0 60px #000' }}>001<span style={{ fontSize: 58, marginLeft: 14, color: '#f2b233' }}>ms</span></div>
-  <div style={{ position: 'absolute', top: 330, left: 0, right: 0, textAlign: 'center', fontFamily: FONT, fontSize: 40, fontWeight: 700, color: '#f4ead2', textShadow: '0 2px 12px #000' }}>your photo is now <span style={{ color: '#ffc24a' }}>ones and zeros</span></div></AbsoluteFill>}>
-  <Cam p={[-1.5, -0.4, 12.6]} l={[0.05, -0.1, 0]} fov={62} roll={0.01} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
-  <WallTex /><Lock /><Fx b={0.55} th={0.72} /></Shell>;
+    <pointLight position={[0, 0.2, 1.6]} intensity={5 + 30 * pop} color="#ffd9a0" distance={6} /></group>; };
+export const BINWALL_FRAMES = 120;
+export const RefBinWall: React.FC = () => { const t = useCurrentFrame() / 30, u = Math.min(1, t / 4), k = u * u * (3 - 2 * u);
+  return <Shell bg="#050308"><Cam p={[-1.5 + 1.1 * k, -0.4 + 0.2 * k, 12.6 - 1.2 * k]} l={[0.05, -0.1 - 0.5 * k, 0]} fov={62} roll={0.01 * (1 - k)} /><ambientLight intensity={0.5} /><directionalLight position={[-4, 6, 8]} intensity={3.2} color="#fff0d0" /><directionalLight position={[6, -2, 5]} intensity={1.6} color="#ffb040" /><directionalLight position={[0, 8, -2]} intensity={2} color="#9ab8ff" />
+    <WallTex t={t} /><Lock t={t} /><Fx b={0.55} th={0.72} /></Shell>; };
 
 /* ---------- tiles cut from the photo (thick boxes; the front face shows its piece of the atlas) ---------- */
 type Place = (ix: number, iy: number, i: number) => { p: number[]; r: number[] };
@@ -105,14 +110,16 @@ const City: React.FC<{ flip?: boolean }> = ({ flip }) => { const tex = useMemo((
     {/* the sea link bridge */}
     <mesh position={[-140, 3, 30]}><boxGeometry args={[150, 0.5, 2]} /><meshBasicMaterial color={flip ? '#5a4a30' : '#ffcf8a'} /></mesh>
     {[-165, -120].map((x) => <group key={x} position={[x, 0, 30]}><mesh position={[0, 13, 0]}><boxGeometry args={[1.2, 26, 1.2]} /><meshBasicMaterial color="#cfd6ff" transparent opacity={flip ? 0.4 : 1} /></mesh>{Array.from({ length: 9 }).map((_, k) => [-1, 1].map((sd) => <mesh key={k + '' + sd} position={[sd * (k + 1) * 1.6, 14 - k * 1.25 + 1, 0]} rotation-z={sd * -0.92}><boxGeometry args={[0.12, (k + 1) * 3.9, 0.12]} /><meshBasicMaterial color="#aeb8ff" transparent opacity={flip ? 0.25 : 0.8} /></mesh>))}</group>)}</group>; };
-export const RefShore: React.FC = () => { const sandY = (z: number) => (z > -6 ? 0.02 + (z + 6) * 0.085 : (z + 6) * 0.11), cx = (z: number) => -0.2 - (z + 6.5) * 0.085 + 0.5 * Math.sin(z * 0.2);
+export const SHORENEW_FRAMES = 150;
+export const RefShore: React.FC = () => { const t = useCurrentFrame() / 30, ck = (() => { const u = Math.min(1, t / 5); return u * u * (3 - 2 * u); })(); const sandY = (z: number) => (z > -6 ? 0.02 + (z + 6) * 0.085 : (z + 6) * 0.11), cx = (z: number) => -0.2 - (z + 6.5) * 0.085 + 0.5 * Math.sin(z * 0.2);
   const path = useMemo(() => new THREE.CatmullRomCurve3(Array.from({ length: 50 }).map((_, i) => { const z = 24 - i * 1.1; return V(cx(z), sandY(z) + 0.3, z); })), []), cable = useMemo(() => new THREE.TubeGeometry(path, 400, 0.4, 28), []), arm = useMemo(() => armourTex(), []);
   const sand = useMemo(() => { const g = new THREE.PlaneGeometry(160, 90, 160, 90); g.rotateX(-Math.PI / 2); g.translate(0, 0, 5); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, sandY(z) + 0.05 * Math.sin(x * 0.9 + z * 0.4) + 0.035 * Math.sin(x * 2.3 - z * 1.7) - 0.16 * Math.exp(-Math.pow((x - cx(z)) / 0.9, 2))); } g.computeVertexNormals(); return g; }, []);
   const rip = useMemo(() => { const [c, g] = mk(512, 512); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { const y = hash(i) * 512, x = hash(i + 0.5) * 512, w = 20 + hash(i + 0.2) * 110, v = 60 + Math.floor(hash(i + 0.9) * 150); g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(x, y, w, 1.5 + hash(i + 0.4) * 2.5); g.fillRect(x - 512, y, w, 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 46); return t; }, []);
   const stars = useMemo(() => { const a = new Float32Array(500 * 3); for (let i = 0; i < 500; i++) a.set([(hash(i) - 0.5) * 700, 40 + hash(i + 0.3) * 260, -330], i * 3); return a; }, []);
-  return <Shell bg="#060a1e" over={<AbsoluteFill style={{ fontFamily: FONT }}><div style={{ position: 'absolute', top: 180, left: 70, fontSize: 60, fontWeight: 800, color: '#fff', textShadow: '0 2px 14px #000' }}>Mumbai coast</div><div style={{ position: 'absolute', top: 262, left: 72, fontFamily: MONO, fontSize: 30, color: '#ffc24a' }}>the cable goes into the sea</div></AbsoluteFill>}>
-    <fog attach="fog" args={['#0a1030', 90, 420]} /><Cam p={[-3.6, 3.6, 20]} l={[1.6, -1.5, -30]} fov={64} />
-    <ambientLight intensity={0.5} color="#8fa4ff" /><directionalLight position={[-40, 60, -120]} intensity={1.3} color="#cfd8ff" /><directionalLight position={[10, 9, 24]} intensity={2.2} color="#ffd9b0" /><pointLight position={[cx(-7), 1.3, -6.5]} intensity={260} color="#ffb04a" distance={34} decay={2} />
+  rip.offset.set(t * 0.004, t * 0.03);
+  return <Shell bg="#060a1e">
+    <fog attach="fog" args={['#0a1030', 90, 420]} /><Cam p={[-3.6 - 1.2 * ck, 3.6 + 0.7 * ck, 20 - 4.5 * ck]} l={[1.6 + 0.9 * ck, -1.5 + 0.4 * ck, -30]} fov={64} />
+    <ambientLight intensity={0.5} color="#8fa4ff" /><directionalLight position={[-40, 60, -120]} intensity={1.3} color="#cfd8ff" /><directionalLight position={[10, 9, 24]} intensity={2.2} color="#ffd9b0" /><pointLight position={[cx(-7), 1.3, -6.5]} intensity={110 + 30 * Math.sin(t * 7.25)} color="#ffb04a" distance={34} decay={2} />
     {/* sky glow behind the city, moon, stars */}
     <mesh position={[0, 40, -340]}><planeGeometry args={[900, 260]} /><shaderMaterial vertexShader="varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }" fragmentShader="varying vec2 v; void main(){ float h = smoothstep(0.42, 0.0, v.y - 0.33); vec3 c = mix(vec3(.02,.03,.10), vec3(.42,.26,.34), h*h*.9) + vec3(.28,.14,.04)*pow(h,5.); gl_FragColor = vec4(c,1.); }" /></mesh>
     <points><bufferGeometry><bufferAttribute attach="attributes-position" args={[stars, 3]} /></bufferGeometry><pointsMaterial color="#dfe8ff" size={1.6} sizeAttenuation={false} fog={false} /></points>
@@ -125,6 +132,7 @@ export const RefShore: React.FC = () => { const sandY = (z: number) => (z > -6 ?
     {Array.from({ length: 46 }).map((_, i) => { const x = (hash(i) - 0.5) * 44, z = 16 - hash(i + 7) * 24; if (Math.abs(x - cx(z)) < 1.2) return null; const s = 0.1 + hash(i + 3) ** 3 * 0.8; return <mesh key={i} position={[x, sandY(z) + s * 0.15, z]} scale={[s * 1.4, s * 0.6, s]} rotation={[hash(i + 9) * 3, hash(i + 11) * 3, 0]}><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#1c1a26" roughness={0.5} metalness={0.3} flatShading /></mesh>; })}
     <mesh geometry={cable}><meshStandardMaterial map={arm} bumpMap={arm} bumpScale={1.4} color="#c9ced8" roughness={0.3} metalness={0.9} emissive="#1a1410" emissiveIntensity={0.6} /></mesh>
     {/* where it enters the water: a warm glow that carries on under the surface */}
-    {[0, 1, 2, 3, 4, 5].map((k) => <mesh key={k} position={[cx(-6.5 - k * 2.6), 0.06, -6.5 - k * 2.6]} rotation-x={-Math.PI / 2}><circleGeometry args={[2.6 - k * 0.36, 32]} /><meshBasicMaterial color="#ffb347" transparent opacity={0.3 - k * 0.045} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>)}
-    <mesh position={[cx(-6.5), 0.5, -6.5]}><sphereGeometry args={[0.34, 20, 20]} /><meshBasicMaterial color="#fff0c8" toneMapped={false} /></mesh>
+    {[0, 1, 2, 3, 4, 5].map((k) => <mesh key={k} position={[cx(-6.5 - k * 2.6), 0.06, -6.5 - k * 2.6]} rotation-x={-Math.PI / 2}><circleGeometry args={[2.0 - k * 0.28, 32]} /><meshBasicMaterial color="#ffb347" transparent opacity={0.12 - k * 0.018} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>)}
+    {[0, 1, 2].map((q) => { const u = ((t / 2.6 + q / 3) % 1), w = 0.02 + u * 0.72, pt = path.getPointAt(Math.min(0.999, w)), under = pt.y < 0.25 ? Math.max(0.15, 1 + pt.y * 0.5) : 1, fd = Math.sin(Math.PI * Math.min(1, u * 1.15)) * under;
+      return <group key={'pl' + q} position={[pt.x, pt.y + 0.42, pt.z]}><mesh><sphereGeometry args={[0.2, 18, 18]} /><meshBasicMaterial color="#fff0c8" transparent opacity={fd} toneMapped={false} /></mesh><mesh><sphereGeometry args={[0.45, 18, 18]} /><meshBasicMaterial color="#ffb347" transparent opacity={0.22 * fd} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh><pointLight color="#ffb04a" intensity={14 * fd} distance={8} decay={2} /></group>; })}
     <Fx b={0.8} th={0.62} /></Shell>; };

@@ -17,7 +17,10 @@ while NA + j * 4.0 < TOTAL:
     n = int(5.0 * SR); tt = np.arange(n) / SR
     for k, m in enumerate(CH[j % 5]): f = midi(m); tn = sum(np.sin(2 * np.pi * f * (1 + d) * tt) for d in (-0.003, 0, 0.003)) / 3; place(tn * np.minimum(1, tt / 1.4) * np.minimum(1, (5.0 - tt) / 1.4).clip(0), NA + j * 4.0, 0.028, (k - 1.5) * 0.4)
     j += 1
-pad = out.copy(); mix = voice + pad
+pad = out.copy(); out[:] = 0
+for fn, at, g in T.get('SFX', []):   # 29 Nov: a few chosen ElevenLabs sounds (Harsh), kept well under the voice
+    x = load(f'audio/sfx/{fn}.mp3'); x = x / max(1e-6, np.abs(x).max()); n = len(x); x *= np.minimum(1, np.arange(n) / (0.02 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.25 * SR)); place(x, NA + at, g)
+sfx = out.copy(); mix = voice + pad + sfx
 f = np.minimum(1, (np.arange(N) / SR - NA + 0.3).clip(0) / 0.6) * np.minimum(1, (TOTAL - np.arange(N) / SR) / 1.2).clip(0)
 mix = np.tanh(mix * 1.2) / 1.2; mix *= 0.7 / np.abs(mix).max(); mix *= np.where(np.arange(N) / SR < NA - 0.1, 0.0, 1.0)[:, None]
 mix *= np.minimum(1, (TOTAL - np.arange(N) / SR) / 1.2).clip(0)[:, None]
