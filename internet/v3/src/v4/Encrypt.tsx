@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AbsoluteFill, delayRender, continueRender } from 'remotion';
+import { staticFile as _sf } from 'remotion';
 import { hash } from '../lib/anim';
 import { FONT } from '../lib/palette';
 import { DogPhoto } from './Story';
@@ -31,11 +32,11 @@ export const Grid: React.FC<{ scramble?: boolean; mask?: boolean; seed?: number 
 /* the dog drawn only with ones and zeros: the photo is sampled on a grid, bright where the dog is, dark on the background */
 export const DogBits: React.FC<{ reveal?: number; p?: number; tick?: number; o?: number; ring?: number; tall?: boolean }> = ({ reveal = 1, p = 0, tick = 0, o = 1, ring, tall = false }) => {
   const G = 52, GR = tall ? 65 : 52, SY = tall ? 9.75 : 28, [cells, setCells] = useState<number[][] | null>(null), [h] = useState(() => delayRender('dog bits'));
-  useEffect(() => { const url = URL.createObjectURL(new Blob([renderToStaticMarkup(tall ? <svg xmlns="http://www.w3.org/2000/svg" width={190} height={237.5} viewBox="0 -24 190 237.5"><DogBetter tall /></svg> : <svg xmlns="http://www.w3.org/2000/svg" width={190} height={190} viewBox="0 0 190 190"><DogPhoto /></svg>)], { type: 'image/svg+xml' })), im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = G; c.height = GR; const g = c.getContext('2d')!; g.drawImage(im, 22, tall ? SY + 24 : 28, 146, tall ? 182.5 : 146, 0, 0, G, GR); const d = g.getImageData(0, 0, G, GR).data, out: number[][] = [];
-      for (let k = 0; k < G * GR; k++) { const r = d[k * 4], gg = d[k * 4 + 1], b = d[k * 4 + 2], y = (k / G) | 0, bgR = 251 - (y / G) * 9, bgG = 232 - (y / G) * 48, bgB = 200 - (y / G) * 62, dist = Math.hypot(r - bgR, gg - bgG, b - bgB) / 255; out.push([Math.min(1, dist * 7), r, gg, b]); }
-      setCells(out); URL.revokeObjectURL(url); continueRender(h); };
-    im.onerror = () => continueRender(h); im.src = url; }, []);
+  useEffect(() => { const im = new Image();   // sample the real photo itself (a 52-wide grid of its colours)
+    im.onload = () => { const c = document.createElement('canvas'); c.width = G; c.height = GR; const g = c.getContext('2d')!, kx = im.naturalWidth / 190, ky = im.naturalHeight / 237.5; g.drawImage(im, 22 * kx, (tall ? SY + 24 : 28) * ky, 146 * kx, (tall ? 182.5 : 146) * ky, 0, 0, G, GR); const d = g.getImageData(0, 0, G, GR).data, out: number[][] = [];
+      for (let k = 0; k < G * GR; k++) out.push([1, d[k * 4], d[k * 4 + 1], d[k * 4 + 2]]);
+      setCells(out); continueRender(h); };
+    im.onerror = () => continueRender(h); im.src = _sf('dog-real.jpg'); }, []);
   const cw = 20, syms = '#%@&$?*+=<>/\\|~^';
   return (<g opacity={o} transform={`translate(${(1080 - G * cw) / 2} ${940 - (GR * cw) / 2})`}><defs><clipPath id="dbc"><rect width={G * cw} height={GR * cw} /></clipPath></defs><g clipPath="url(#dbc)" opacity={0.42 * (1 - (ring != null ? Math.min(1, ring / 860) : p))}><g transform={`scale(${(G * cw) / 146}) translate(-22 ${-SY})`}>{tall ? <DogBetter tall /> : <DogPhoto />}</g></g>
     {cells && cells.map(([v, cr, cg, cb], k) => { const c = k % G, r = (k / G) | 0; if (r > reveal * GR) return null; const hs = hash(k * 7 + 3 + Math.floor(tick / 5) * 31), sym = ring != null ? Math.hypot((c - G / 2 + 0.5) * cw, (r - GR / 2 + 0.5) * cw) < ring + (hash(k * 3 + 1) - 0.5) * 60 : hash(k * 3 + 1) < p, ch = sym ? syms[Math.floor(hs * syms.length)] : hs > 0.5 ? '1' : '0', lit = v > 0.35;

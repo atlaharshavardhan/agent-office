@@ -1,9 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { continueRender, delayRender, staticFile } from 'remotion';
 import { hash } from '../lib/anim';
 /* the same golden-brown puppy with the red collar, drawn with more care: shaded fur, floppy ears with depth, glossy eyes with catchlights, a light muzzle, a shiny nose, a soft pink tongue, short fur strokes, a gold tag. Same 190x190 box as DogPhoto. */
 /* tall = the 4:5 phone photo (Harsh, 29 Nov): the same picture with more background above (y -24..0) and more of the dog's chest below (y 190..213.5); use viewBox="0 -24 190 237.5" */
 export const TALL_VB = '0 -24 190 237.5', TALL_K = 1.25;
+/* THE photo (Harsh, 29 Nov): a REAL puppy (golden-brown, red collar, gold tag), made with Canva's image generator, public/dog-real.jpg (1600x2000, 4:5).
+   Same 190-wide box as before: tall = the whole photo in viewBox "0 -24 190 237.5"; square (viewBox "0 0 190 190") = the top four fifths (head, collar and tag) for thumbnails.
+   blink: soft fur-coloured eyelids close over the eyes (0 to 1). The earlier drawn puppy is kept below as DogDrawn. */
+const EYES = [[76.1, 51.9, '#b18054'], [114.6, 48.3, '#d7ae84']] as const;   // eye centres (x, y from the photo's top, in 190-wide units) and the fur colour above each
 export const DogBetter: React.FC<{ blink?: number; tall?: boolean }> = ({ blink = 0, tall = false }) => {
+  const [h] = useState(() => delayRender('dog photo')), oy = tall ? -24 : 0;
+  return (<g>
+    <image href={staticFile('dog-real.jpg')} x={0} y={oy} width={190} height={237.5} preserveAspectRatio="xMidYMid slice" onLoad={() => continueRender(h)} onError={() => continueRender(h)} />
+    {blink > 0.02 && EYES.map(([ex, ey, col], i) => <g key={i} transform={`translate(${ex} ${ey + oy}) rotate(${i ? -4 : -6})`}>
+      <defs><radialGradient id={'rlid' + i}><stop offset="0" stopColor={col} /><stop offset="0.7" stopColor={col} /><stop offset="1" stopColor={col} stopOpacity={0} /></radialGradient></defs>
+      <ellipse cx={0} cy={-1.5 + 1.5 * blink} rx={8.6} ry={7.4 * blink} fill={`url(#rlid${i})`} />
+      <path d={`M -5.6 ${0.6 * blink + 1.2} Q 0 ${3.4 * blink + 1.2} 5.6 ${0.6 * blink + 1.2}`} fill="none" stroke="#3a2412" strokeWidth={0.9} strokeLinecap="round" opacity={Math.min(1, blink * 1.5)} /></g>)}
+  </g>);
+};
+
+export const DogDrawn: React.FC<{ blink?: number; tall?: boolean }> = ({ blink = 0, tall = false }) => {
   const fur: React.ReactNode[] = [];
   for (let i = 0; i < 520; i++) { const a = hash(i) * 6.283, rr = 0.1 + hash(i + 3) * 0.95, x = 95 + Math.cos(a) * 50 * rr, y = 100 + Math.sin(a) * 46 * rr, ang = Math.atan2(y - 112, x - 95) + (hash(i + 7) - 0.5) * 0.6, L = 2 + hash(i + 5) * 3;
     fur.push(<line key={i} x1={x} y1={y} x2={x + Math.cos(ang) * L} y2={y + Math.sin(ang) * L} stroke={hash(i + 9) > 0.5 ? '#f0c27a' : '#8a5420'} strokeWidth={0.5 + hash(i + 11) * 0.6} strokeLinecap="round" opacity={0.1 + 0.2 * hash(i + 13)} />); }

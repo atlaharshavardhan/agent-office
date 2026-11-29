@@ -11,9 +11,9 @@ const SP = 1.5;   // v2: everything runs 1.5x faster
 const sm = (u: number) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); }, eo = (u: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3), lp = (a: number, b: number, u: number) => a + (b - a) * u;
 const SVG: React.FC<{ children: React.ReactNode }> = ({ children }) => <svg width={1080} height={1920} style={{ position: 'absolute', left: 0, top: 0 }}>{children}</svg>;
 export const S1_FRAMES = 107;
-export const S1Phone: React.FC = () => { const t = useCurrentFrame() / 30 * SP, u = eo((t - 2.0) / 2.5), k = lp(2.3, 5.09, u), cy = lp(816, 880, u), press = t > 1.2 && t < 1.7, fade = sm((t - 4.1) / 0.6);
+export const S1Phone: React.FC = () => { const t = useCurrentFrame() / 30 * SP, u = eo((t - 2.0) / 2.5), k = lp(2.3, 5.09, u), cy = lp(816, 768, u), press = t > 1.2 && t < 1.7, fade = sm((t - 4.1) / 0.6);
   return (<AbsoluteFill><Bg /><div style={{ position: 'absolute', inset: 0, opacity: 1 - sm((t - 2.0) / 2.0) }}><SVG><City /></SVG></div>
-    <Ph k={k} left={540 - 133 * k} top={cy - 246 * k} press={press} />
+    <Ph k={k} left={540 - 135 * k} top={cy - 247 * k} press={press} />
     <div style={{ position: 'absolute', inset: 0, opacity: fade }}><Bg /></div>
     <SVG><svg x={92} y={320} width={896} height={1120} viewBox={TALL_VB} opacity={fade}><DogBetter tall /></svg></SVG><Ms v="000" /></AbsoluteFill>); };
 const N = 14, PITCH = 64;
