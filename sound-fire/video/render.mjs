@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const timing = JSON.parse(fs.readFileSync(path.join(dir, 'timing.json'), 'utf8'));
+const timing = JSON.parse(fs.readFileSync(path.join(dir, process.env.TIMING || 'timing.json'), 'utf8'));
 const FPS = 30;
 const [mode, ...rest] = process.argv.slice(2);
 
@@ -28,7 +28,7 @@ if (mode === 'stills') {
   const out = rest[0];
   const n = Math.round(total * FPS);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-i', path.join(dir, 'voice.wav'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p',
+    '-i', path.join(dir, process.env.VOICE || 'voice.wav'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '192k', '-t', String(n / FPS), '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let f = 0; f < n; f++) {
     const b64 = await page.evaluate((t) => { draw(t); return document.getElementById('c').toDataURL('image/jpeg', 0.97).slice(23); }, f / FPS);
