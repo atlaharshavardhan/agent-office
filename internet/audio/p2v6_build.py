@@ -51,7 +51,7 @@ ins = ['-i', 'video/internet-part2-hook-v13.mp4'] + sum([['-i', f] for f, g in f
 n = len(files); fc = f'[0:v]scale={W}:{H},format=yuv420p[h];'; prev = '[h]'
 for k, (f, g) in enumerate(files):
     fc += f"{prev}[{k + 1}:v]xfade=transition=fade:duration={FADE}:offset={NA + g['at']:.3f}[x{k}];"; prev = f'[x{k}]'
-fc += f"[{n + 2}:v]scale={W}:{H},format=rgba[cp];{prev}[cp]overlay=0:0:format=auto[cv];[{n + 1}:v]format=rgba,colorchannelmixer=aa=0.3,scale={int(420 * SC)}:-1[wm];[cv][wm]overlay={int(24 * SC)}:{int(926 * SC)}:enable='gte(t,{NA})'[v];"
+fc += f"[{n + 2}:v]scale={W}:{H},format=rgba[cp];{prev}[cp]overlay=0:0:format=auto[cv];[{n + 1}:v]format=rgba,colorchannelmixer=aa=0.3,scale={int(420 * SC)}:-1[wm];[cv][wm]overlay={int(24 * SC)}:{int(926 * SC)}:enable='between(t,{NA},{NA + [x for x in T['SEG'] if x['id'] == 'en'][0]['at'] + 0.05:.3f})'[v];"
 fc += f"[0:a]apad[ha];[ha][{n + 3}:a]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.94[a]"
 cmd = ['ffmpeg', '-v', 'error', '-y'] + ins + ['-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-t', f"{T['TOTAL']:.3f}", '-c:v', 'libx264', '-crf', CRF, '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]
 r = subprocess.run(cmd, capture_output=True, text=True); print('final', r.returncode, r.stderr[-500:])
