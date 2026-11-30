@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
-<style>html,body{margin:0;background:#000}#wrap{position:relative;width:1080px;height:1920px}#wrap canvas{position:absolute;left:0;top:0;display:block}</style>
+<style>@font-face{font-family:'Fig';font-weight:500;src:url('node_modules/@fontsource/figtree/files/figtree-latin-500-normal.woff2') format('woff2')}@font-face{font-family:'Fig';font-weight:800;src:url('node_modules/@fontsource/figtree/files/figtree-latin-800-normal.woff2') format('woff2')}html,body{margin:0;background:#000}#wrap{position:relative;width:1080px;height:1920px}#wrap canvas{position:absolute;left:0;top:0;display:block}</style>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body><div id="wrap"><canvas id="gl" width="1080" height="1920"></canvas><canvas id="c" width="1080" height="1920"></canvas></div>
 <script type="module">
@@ -226,7 +226,7 @@ const SCN=[
      const d=clamp((push-rnd(i,7)*0.35)/0.65),shake=0.4*turb*Math.sin(TAU*2.2*t+i*1.7);bl.position.set(1.2+Math.cos(a)*Math.cos(el)*r+shake+d*(4+rnd(i,8)*3.5),1.6+Math.sin(el)*r*0.9+0.15*turb*Math.sin(t*9+i)+d*(rnd(i,9)-0.5)*3,Math.sin(a)*Math.cos(el)*r+d*(rnd(i,10)-0.5)*3);
      bl.scale.setScalar(show*(0.8+rnd(i,11)*0.6)*(1-0.6*ease(d*1.3-0.5))+1e-4)});
    D.fuelB.forEach((f,i)=>{const life=1.3+rnd(i,21)*0.8,ph=((t+rnd(i,22)*life)%life)/life,a=rnd(i,23)*TAU,r=0.75*(1-ph*0.7);f.position.set(1.2+0.5*push+Math.cos(a)*r+0.3*turb*Math.sin(TAU*2.2*t+i),0.25+ph*1.5,Math.sin(a)*r);f.scale.setScalar(show*(1-0.6*push)*Math.sin(Math.PI*ph)+1e-4)});
-   if(t<b){label('Fuel',V(2.3,0.35,1.2),(t-wt(4,'fuel')+0.15)/0.45,{pill:1,col:'#FF9A3A'});label('Oxygen',V(0.3,2.9,1.0),(t-wt(4,'oxygen')+0.15)/0.45,{pill:1,col:'#6FB2FF'})}
+   if(t<b){label('Fuel',V(2.3,0.35,1.2),(t-wt(4,'fuel')+0.15)/0.45,{pill:1,col:'#FF9A3A'});label('Oxygen',V(-0.3,1.9,1.6),(t-wt(4,'oxygen')+0.15)/0.45,{pill:1,col:'#6FB2FF'})}
    else if(t>=dz)label('Combustion zone',V(2.3,-0.25,1.8),(t-wt(4,'combustion',1)+0.3)/0.5,{pill:1});
    shoot(t,[[s.s,[5.5,5.8,8.2],[1.2,1.5,0],[2.0,6.6,8.6],[1.2,1.5,0]],[wt(4,'keeping')-0.1,[4.6,1.9,7.4],[1.2,1.3,0],[3.6,1.7,7.0],[1.2,1.3,0],34],
             [b,[-1.5,2.6,12.5],[0.2,1.6,0],[0.5,2.4,11.8],[0.6,1.6,0]],[dz,[5.2,1.5,6.6],[1.4,1.0,0],[3.4,1.2,6.2],[1.5,1.0,0],34]],s.e)},
@@ -290,17 +290,21 @@ function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElem
   if(CORNER){g.font='600 34px Inter';g.textAlign='left';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,0.9)';g.lineWidth=8;g.strokeText(CORNER,34,1560);g.fillStyle='#fff';g.fillText(CORNER,34,1560)}
   g.font='600 32px Inter';g.textAlign='center';g.fillStyle='rgba(255,255,255,0.30)';g.fillText('InvisiTech',W/2,1680);
   const i=CHUNKS.findIndex((c,k)=>t>=c[0].s-0.05&&t<(CHUNKS[k+1]&&CHUNKS[k+1][0].s-c[c.length-1].e<0.6?CHUNKS[k+1][0].s-0.05:c[c.length-1].e+0.3));
-  if(i>=0){const ch=CHUNKS[i];g.textBaseline='middle';const size=80,sp=22,meas=w=>{g.font=`800 ${size}px Inter`;return g.measureText(w).width};
-    const ws=ch.map(w=>w.w),lines=[[]];let lw=0;ws.forEach((w,k)=>{const ww=meas(w);if(lw+ww>W-140&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(k);lw+=ww+sp});
-    lines.forEach((ln,li)=>{const tw=ln.reduce((a,k)=>a+meas(ws[k]),0)+sp*(ln.length-1);let x=W/2-tw/2;const y=330+li*98;
-      ln.forEach(k=>{const act=t>=ch[k].s-0.03&&t<ch[k].e+0.02,ww=meas(ws[k]);g.font=`${act?800:500} ${size}px Inter`;g.textAlign='center';g.shadowColor='rgba(0,0,0,0.9)';g.shadowBlur=14;g.fillStyle=act?'#fff':'#8d8f96';g.fillText(ws[k],x+ww/2,y);x+=ww+sp});g.shadowBlur=0})}
+  if(i>=0){const ch=CHUNKS[i];g.textBaseline='middle';const size=100,sp=26,meas=w=>{g.font=`800 ${size}px Fig`;return g.measureText(w).width};
+    // reference format: words appear as they are spoken; the current word is bold white, earlier words drop back to grey
+    const ws=ch.map(w=>w.w),lines=[[]];let lw=0;ws.forEach((w,k)=>{const ww=meas(w);if(lw+ww>W-120&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(k);lw+=ww+sp});
+    lines.forEach((ln,li)=>{const tw=ln.reduce((a,k)=>a+meas(ws[k]),0)+sp*(ln.length-1);let x=W/2-tw/2;const y=336+li*108;
+      ln.forEach(k=>{const ww=meas(ws[k]),inn=clamp((t-ch[k].s+0.05)/0.13),nextS=k<ch.length-1?ch[k+1].s:1e9,cur=t<nextS-0.03,fade=cur?0:clamp((t-nextS+0.03)/0.16);
+        if(inn>0){g.save();g.globalAlpha=inn;if(inn<1)g.filter=`blur(${(1-inn)*7}px)`;g.textAlign='center';g.font=`${fade>0.5?500:800} ${size}px Fig`;
+          const c=Math.round(lerp(255,142,fade));g.fillStyle=`rgb(${c},${c},${Math.round(lerp(255,147,fade))})`;g.shadowColor='rgba(0,0,0,0.55)';g.shadowBlur=10;g.fillText(ws[k],x+ww/2,y+(1-inn)*14);g.restore()}
+        x+=ww+sp})})}
   const a=ease((t-T.voiceEnd-0.15)/0.4);if(a>0){const te=t-T.voiceEnd;g.save();g.globalAlpha=a;g.fillStyle=BGC;g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.font='800 124px Inter';g.shadowColor='rgba(255,170,40,0.7)';g.shadowBlur=36;g.fillStyle=GOLD;
     g.translate(W/2,H/2-40);const k=spring((te-0.25)/0.7);g.scale(k,k);g.fillText('InvisiTech',0,0);g.shadowBlur=0;g.font='500 46px Inter';g.fillStyle='#d0d2d8';g.globalAlpha=a*ease((te-0.8)/0.4);g.fillText('Follow for more',0,120);g.restore()}}
 
-window.init=async(timing)=>{T=timing;await document.fonts.load('800 80px Inter');await document.fonts.load('500 80px Inter');await document.fonts.load('600 30px Inter');await document.fonts.load('700 40px Inter');await document.fonts.load('500 40px DejaVu Sans Mono');
+window.init=async(timing)=>{T=timing;await document.fonts.load('800 100px Fig');await document.fonts.load('500 100px Fig');await document.fonts.load('800 80px Inter');await document.fonts.load('500 80px Inter');await document.fonts.load('600 30px Inter');await document.fonts.load('700 40px Inter');await document.fonts.load('500 40px DejaVu Sans Mono');
   C.bt.x.fillStyle='#1d1e24';C.bt.x.fillRect(0,0,512,256);C.bt.x.fillStyle='#fff';C.bt.x.font='800 150px Inter';C.bt.x.textAlign='center';C.bt.x.textBaseline='middle';C.bt.x.fillText('12V',256,136);C.bt.t.needsUpdate=true;
   for(let s=1;s<=6;s++){const ss=T.sents.filter(x=>x.scene===s);SC.push({s:s===1?0:ss[0].s-0.18,sent:ss})}SC.forEach((x,i)=>x.e=i<5?SC[i+1].s:T.voiceEnd+0.3);
-  for(const s of T.sents){let cur=[],n=0;for(const w of s.words){cur.push(w);n+=w.w.length+1;if(cur.length===4||n>20||/[,.?…]$/.test(w.w)){CHUNKS.push(cur);cur=[];n=0}}if(cur.length)CHUNKS.push(cur)}
+  for(const s of T.sents){let cur=[],n=0;for(const w of s.words){cur.push(w);n+=w.w.length+1;if(cur.length===5||n>24||/[,.?…]$/.test(w.w)){CHUNKS.push(cur);cur=[];n=0}}if(cur.length)CHUNKS.push(cur)}
   await new Promise(r=>{const im=new Image();im.onload=r;im.src='earth-day.jpg'});await new Promise(r=>{const im=new Image();im.onload=r;im.src='earth-night.jpg'});await new Promise(r=>setTimeout(r,600));return T.total};
 window.draw=(t)=>{LAB=[];OV=[];CORNER=null;let i=SC.findIndex(s=>t<s.e);if(i<0)i=5;G.forEach((g,k)=>g.visible=k===GROUP[i]);A.tick.visible=false;
   SCN[i](t,t-SC[i].s,SC[i]);composer.render();overlay(t)};
