@@ -8,7 +8,7 @@ SC = {
  'n1': [('a', "First, your phone converts the photo into digital data."), ('b', "Millions of ones and zeros."), ('c1', "Then, it encrypts that data,"), ('c2', "so if anyone intercepts it, all they see is scrambled data.")],
  'n2': [('a', "Next, the data is split into thousands of tiny packets."), ('b', "Each packet carries information about where it's going, where it came from, and how it fits into the original data."), ('c', "And now, they're ready to travel.")],
  'n3': [('a', "Radio waves carry them to a nearby mobile tower."), ('b', "From there, the data travels as pulses of light through a fibre-optic cable beneath the street.")],
- 'n4': [('a', "Along the way, routers read the addresses and decide where to send each packet next."), ('c', "But eventually, the land ends, and the cable disappears beneath the ocean.")],
+ 'n4': [('a', "Along the way, routers read the addresses and decide where to send each packet next."), ('b', "If one route is congested, they can take another."), ('c', "But eventually, the land ends, and the cable disappears beneath the ocean.")],
  'n5': [('a', "Down here, your photo is nothing but pulses of light."), ('b', "The cable is as thin as a garden hose."), ('c', "And at its core: glass fibres, thinner than a human hair.")],   # 29 Nov: shore > seabed light > cable (5 s, layers snap open in the pause) > repeater
  'n6': [('a', "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.")],
  'n7': [('a', "Almost all intercontinental internet traffic travels through cables like these."), ('b', "But what happens if a ship's anchor cuts one?"), ('c', "The network can reroute the data through another cable.")],
@@ -42,7 +42,7 @@ arS = s_('n8', 'b') - 0.3; decT = s_('n8', 'd') + 0.9
 L9 = e_('n9', 'a') - s_('n9', 'a'); blinkT = s_('n9', 'a') + 0.64 * L9 + 0.1
 sp2 = 4.25 / (blinkT - decT); ar_end = blinkT + 1.15 / sp2
 en_at = ar_end - 0.1
-EN_LEN = max(2.0, min(3.0, 80.0 - NA - en_at))
+EN_LEN = 2.7   # 30 Nov: the 'congested route' line is back, Harsh accepts about 1:23
 # (id, group, folder, file, off, src a, src b, at, end)
 RAW = [
  ('s1', 's1', R6, 's1n', 0.1333, 0.1333, 3.53, 0.0, s_('n1', 'b')),
@@ -52,7 +52,7 @@ RAW = [
  ('pb', 'pb', R6, 'pbn', 0, 0.0, 9.0, s_('n2', 'a'), s_('n2', 'c') - 0.7),   # 29 Nov: ends right after the ENCRYPTED stamp, the tower starts 0.7 s before 'And now' (no held card)   # ONE shot: break, float, one packet picked, it opens in gold with its details (no separate card clip)
  ('tw1', 'tw1', R6, 'tw1', 0, 0.0, 5.1, s_('n2', 'c') - 0.7, s_('n3', 'b')),
  ('ug', 'ug', R6, 'ug', 0.6, 0.6, 8.7, s_('n3', 'b'), s_('n4', 'a')),
- ('rt', 'rt', R6, 'rt', 0, 0.0, 6.0, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
+ ('rt', 'rt', R6, 'rt', 0, 1.5, 11.95, s_('n4', 'a'), s_('n4', 'c')),   # the 'congested route' line is cut (95 s plan), so the scene ends before the red busy link
  ('sh', 'sh', R6, 'shn', 0, 0.0, 4.82, s_('n4', 'c'), s_('n5', 'a')),
  ('sbb', 'sbb', R6, 'sbs', 3.0, 3.0, 7.2, s_('n5', 'a'), s_('n5', 'b')),
  ('cb1', 'cb', R6, 'cbf', 0, 0.0, 1.6, s_('n5', 'b'), e_('n5', 'b')),         # the hose, while the line is spoken

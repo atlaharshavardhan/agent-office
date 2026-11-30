@@ -12,46 +12,46 @@ export default {
   ],
   [
    "2-light-travel",
-   33.274,
+   35.696,
    0.09
   ],
   [
    "8-beam-bright",
-   33.074,
+   35.496,
    0.03
   ],
   [
    "6-cable-cut",
-   50.669,
+   53.09,
    0.1
   ],
   [
    "4-packets-arrange",
-   58.995,
+   61.417,
    0.11
   ]
  ],
  "NA": 7.78,
  "HOOK": 7.9,
  "FADE": 0.12,
- "TOTAL": 80.0,
+ "TOTAL": 82.441,
  "START": {
   "n1": 0.0,
   "n2": 8.9601,
   "n3": 18.7574,
   "n4": 25.7114,
-  "n5": 33.1744,
-  "n6": 40.7846,
-  "n7": 46.0651,
-  "n8": 53.8019,
-  "n9": 67.3691,
-  "n10": 69.8394
+  "n5": 35.596,
+  "n6": 43.2061,
+  "n7": 48.4866,
+  "n8": 56.2234,
+  "n9": 69.7906,
+  "n10": 72.261
  },
  "LEN": {
   "n1": 8.9001,
   "n2": 9.7373,
   "n3": 6.894,
-  "n4": 7.403,
+  "n4": 9.8246,
   "n5": 7.5502,
   "n6": 5.2205,
   "n7": 7.6768,
@@ -157,11 +157,11 @@ export default {
    "folder": "rf6",
    "file": "p2v6/rt.mp4",
    "off": 0,
-   "a": 0.0,
-   "b": 6.0,
+   "a": 1.5,
+   "b": 11.95,
    "at": 25.7114,
-   "end": 29.5431,
-   "speed": 1.5659,
+   "end": 31.9646,
+   "speed": 1.6711,
    "fade": true
   },
   {
@@ -172,8 +172,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 4.82,
-   "at": 29.5431,
-   "end": 33.1744,
+   "at": 31.9646,
+   "end": 35.596,
    "speed": 1.3273,
    "fade": true
   },
@@ -185,8 +185,8 @@ export default {
    "off": 3.0,
    "a": 3.0,
    "b": 7.2,
-   "at": 33.1744,
-   "end": 36.018,
+   "at": 35.596,
+   "end": 38.4395,
    "speed": 1.477,
    "fade": true
   },
@@ -198,8 +198,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 1.6,
-   "at": 36.018,
-   "end": 37.7192,
+   "at": 38.4395,
+   "end": 40.1408,
    "speed": 0.9405,
    "fade": true
   },
@@ -211,8 +211,8 @@ export default {
    "off": 0,
    "a": 1.6,
    "b": 5.22,
-   "at": 37.7192,
-   "end": 40.7846,
+   "at": 40.1408,
+   "end": 43.2061,
    "speed": 1.1809,
    "fade": false
   },
@@ -224,8 +224,8 @@ export default {
    "off": 0,
    "a": 0.5,
    "b": 7.5,
-   "at": 40.7846,
-   "end": 46.0651,
+   "at": 43.2061,
+   "end": 48.4866,
    "speed": 1.3256,
    "fade": true
   },
@@ -237,8 +237,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 6.7,
-   "at": 46.0651,
-   "end": 50.7189,
+   "at": 48.4866,
+   "end": 53.1405,
    "speed": 1.4397,
    "fade": true
   },
@@ -250,8 +250,8 @@ export default {
    "off": 0,
    "a": 6.7,
    "b": 10.6,
-   "at": 50.7189,
-   "end": 53.8019,
+   "at": 53.1405,
+   "end": 56.2234,
    "speed": 1.265,
    "fade": false
   },
@@ -263,8 +263,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 3.5,
-   "at": 53.8019,
-   "end": 56.6633,
+   "at": 56.2234,
+   "end": 59.0848,
    "speed": 1.2232,
    "fade": true
   },
@@ -276,8 +276,8 @@ export default {
    "off": 0,
    "a": 0.3,
    "b": 1.95,
-   "at": 56.6633,
-   "end": 58.4954,
+   "at": 59.0848,
+   "end": 60.9169,
    "speed": 0.9006,
    "fade": true
   },
@@ -289,8 +289,8 @@ export default {
    "off": 0,
    "a": 0.0,
    "b": 7.9,
-   "at": 58.4954,
-   "end": 65.1919,
+   "at": 60.9169,
+   "end": 67.6134,
    "speed": 1.1797,
    "fade": true
   },
@@ -302,8 +302,8 @@ export default {
    "off": 0,
    "a": 7.9,
    "b": 13.15,
-   "at": 65.1919,
-   "end": 69.6394,
+   "at": 67.6134,
+   "end": 72.061,
    "speed": 1.1804,
    "fade": false
   },
@@ -314,9 +314,9 @@ export default {
    "file": "p2v6/enn.mp4",
    "off": 0,
    "a": 0.0,
-   "b": 2.6806,
-   "at": 69.5394,
-   "end": 72.22,
+   "b": 2.7,
+   "at": 71.961,
+   "end": 74.661,
    "speed": 1.0,
    "fade": true
   }
@@ -383,94 +383,100 @@ export default {
    "b": 29.483
   },
   {
+   "id": "n4.b",
+   "text": "If one route is congested, they can take another.",
+   "a": 29.543,
+   "b": 31.905
+  },
+  {
    "id": "n4.c",
    "text": "But eventually, the land ends, and the cable disappears beneath the ocean.",
-   "a": 29.543,
-   "b": 33.114
+   "a": 31.965,
+   "b": 35.536
   },
   {
    "id": "n5.a",
    "text": "Down here, your photo is nothing but pulses of light.",
-   "a": 33.174,
-   "b": 35.958
+   "a": 35.596,
+   "b": 38.38
   },
   {
    "id": "n5.b",
    "text": "The cable is as thin as a garden hose.",
-   "a": 36.018,
-   "b": 37.719
+   "a": 38.44,
+   "b": 40.141
   },
   {
    "id": "n5.c",
    "text": "And at its core: glass fibres, thinner than a human hair.",
-   "a": 37.779,
-   "b": 40.725
+   "a": 40.201,
+   "b": 43.146
   },
   {
    "id": "n6.a",
    "text": "Every 60 to 100 kilometres, a repeater amplifies the signal, keeping it strong across the ocean.",
-   "a": 40.785,
-   "b": 46.005
+   "a": 43.206,
+   "b": 48.427
   },
   {
    "id": "n7.a",
    "text": "Almost all intercontinental internet traffic travels through cables like these.",
-   "a": 46.065,
-   "b": 49.609
+   "a": 48.487,
+   "b": 52.03
   },
   {
    "id": "n7.b",
    "text": "But what happens if a ship's anchor cuts one?",
-   "a": 49.669,
-   "b": 51.578
+   "a": 52.09,
+   "b": 54.0
   },
   {
    "id": "n7.c",
    "text": "The network can reroute the data through another cable.",
-   "a": 51.638,
-   "b": 53.742
+   "a": 54.06,
+   "b": 56.163
   },
   {
    "id": "n8.a",
    "text": "Once the data reaches London, it travels to a mobile tower, which sends it to her phone as radio waves.",
-   "a": 53.802,
-   "b": 58.735
+   "a": 56.223,
+   "b": 61.157
   },
   {
    "id": "n8.b",
    "text": "The packets may arrive out of order,",
-   "a": 58.795,
-   "b": 60.335
+   "a": 61.217,
+   "b": 62.756
   },
   {
    "id": "n8.b2",
    "text": "but they're put back into the correct sequence.",
-   "a": 60.365,
-   "b": 62.182
+   "a": 62.786,
+   "b": 64.604
   },
   {
    "id": "n8.c",
    "text": "If any are missing, they're requested again.",
-   "a": 62.242,
-   "b": 64.232
+   "a": 64.664,
+   "b": 66.653
   },
   {
    "id": "n8.d",
    "text": "Finally, her phone decrypts the data, and the photo appears.",
-   "a": 64.292,
-   "b": 67.309
+   "a": 66.713,
+   "b": 69.731
   },
   {
    "id": "n9.a",
    "text": "All of this can happen in the blink of an eye.",
-   "a": 67.369,
-   "b": 69.28
+   "a": 69.791,
+   "b": 71.702
   },
   {
    "id": "n10.a",
    "text": "Follow for more.",
-   "a": 69.839,
-   "b": 70.157
+   "a": 72.261,
+   "b": 72.578
   }
  ]
 } as const;
