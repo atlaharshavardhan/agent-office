@@ -154,7 +154,7 @@ const D={};{const g=G[3];g.add(mesh(new THREE.CylinderGeometry(1.25,1.35,0.16,48
   D.balls=[...Array(64)].map(()=>{const b=mesh(new THREE.SphereGeometry(0.13,20,14),am,null,false);g.add(b);return b})}
 
 // S5: logs, flames, thermometer, bucket
-const E={};{const g=G[4];E.logMat=new THREE.MeshStandardMaterial({color:'#5a3320',roughness:0.8,emissive:'#c62a08',emissiveIntensity:0.2});
+const E={};{const g=G[4];E.logMat=new THREE.MeshStandardMaterial({color:'#5a3320',roughness:0.8,emissive:'#b02406',emissiveIntensity:0.1});
   for(const [x,y,z,ry,rz] of[[0,0.3,0.3,0.15,0],[0.1,0.3,-0.45,-0.2,0],[0,0.82,-0.05,0.9,0.06]]){const l=mesh(new THREE.CylinderGeometry(0.3,0.3,3.2,24),E.logMat,[1.2+x,y,z]);l.rotation.set(0,ry,Math.PI/2+rz);g.add(l)}
   E.flames=[[-0.8,0.9],[0.1,1.25],[0.9,0.85]].map(([dx,s])=>{const f=makeFlame();f.scale.setScalar(s);f.userData.dx=dx;g.add(f);return f});
   E.ember=new THREE.PointLight('#ff4a1a',10,9,1.6);E.ember.position.set(1.2,1.0,0.4);g.add(E.ember);
@@ -216,7 +216,7 @@ const SCN=[
    C.dev.forEach((d,i)=>{d.position.y=0.04*act[i]*Math.sin(t*3+i);if(act[i]>0.05)label(names[i][0],V(C.X[i],0,d.position.z+1.2),act[i],{sub:names[i][1]})});
    const z=i=>(i%2?0.9:-0.9),sh=[[s.s,[-10.5,3.6,5.5],[0.5,0.7,0],[-9.5,3.2,6.5],[0.8,0.7,0],36]];
    st.forEach((x,i)=>sh.push([x,[C.X[i]-2.4+(i%2?4.4:0),2.6,z(i)+6.6],[C.X[i],0.45,z(i)],[C.X[i]-1.2+(i%2?2.2:0),2.2,z(i)+5.6],[C.X[i],0.5,z(i)],32]));
-   sh.push([s.e-1.5,[10,3.4,6],[-0.6,0.7,0],[11.5,4.2,7.5],[-0.8,0.7,0],36]);shoot(t,sh,s.e)},
+   sh.push([s.e-1.5,[12.5,4.6,8.5],[0.6,0.7,0],[14,5.4,10],[0.4,0.7,0],36]);shoot(t,sh,s.e)},
  (t,tl,s)=>{const s1=sentStart(4,1)-0.08,s2=sentStart(4,2)-0.08,s3=sentStart(4,3)-0.08,push=ease((t-s2-0.2)/1.2),die=ease((t-s3)/0.9),snd=t<s1?1:(t<s2?0:1);
    CORNER='Slowed down';D.bucket.userData.pump(Math.sin(TAU*(t<s1?2.2:5.5)*t)*snd,snd);D.rings.userData.set(t,-1.9,3.6,1.5,snd,0.8,1.6,t<s1?0.7:1.4);
    D.flame.position.set(1.2+0.7*push*(1-0.3*die),0.16+0.3*push,0);D.flame.userData.set(t,0.03+0.36*push,(1-0.4*push)*(1-0.92*die),1-ease((t-s3-0.75)/0.3),1,20);D.smoke.userData.set(t,die);
@@ -230,12 +230,12 @@ const SCN=[
             [s3,[6.5,2.4,9.5],[1.6,1.2,0],[5.5,2.1,8.5],[1.7,1.1,0],34]],s.e)},        // low close on the dying flame
  (t,tl,s)=>{const s1=sentStart(5,1)-0.05,s2=sentStart(5,2)-0.05,relit=wt(5,'and')-0.05,off=ease((tl-0.25)/0.9),re=ease((t-relit)/1.2),fadeS=1-ease((t-s2-0.9)/0.4);
    E.bucket.userData.pump(Math.sin(TAU*5.5*t)*fadeS,fadeS);E.rings.userData.set(t,-1.8,3.4,1.3,fadeS);
-   const fl=(1-off)+re*1.2;E.flames.forEach((f,i)=>{f.position.set(1.2+f.userData.dx+0.9*off*(1-re),0.85+0.3*off*(1-re),0.1*(i-1));f.userData.set(t,0.05+0.4*off*(1-re),fl,clamp(fl*3),i*2,9)});
-   E.logMat.emissiveIntensity=0.22+0.1*Math.sin(t*2.6)+0.12*re;E.ember.intensity=10+4*Math.sin(t*2.6);E.sparks.userData.set(t,0.4+0.6*re,2.6,2.6);E.thermo.visible=false;{const lv=0.9+0.03*Math.sin(t*3),pp=ease((tl-0.3)/0.4);OV.push(g=>gauge2d(g,V(2.5,0.5,1.2),V(2.5,3.3,1.2),lv,pp))}
+   const fl=(1-off)+re*1.2;E.flames.forEach((f,i)=>{f.position.set(1.2+f.userData.dx+0.9*off*(1-re),0.85+0.3*off*(1-re),0.1*(i-1));f.userData.set(t,0.05+0.4*off*(1-re),fl,clamp(fl*3),i*2,4.5)});
+   E.logMat.emissiveIntensity=0.1+0.05*Math.sin(t*2.6)+0.06*re;E.ember.intensity=3.5+1.5*Math.sin(t*2.6);E.sparks.userData.set(t,0.4+0.6*re,2.6,2.6);E.thermo.visible=false;{const lv=0.9+0.03*Math.sin(t*3),pp=ease((tl-0.3)/0.4);OV.push(g=>gauge2d(g,V(2.5,0.5,1.2),V(2.5,3.3,1.2),lv,pp))}
    if(t>=s1&&t<relit)label('Still hot',V(1.6,2.75,0.4),(t-s1-0.2)/0.5,{pill:1});
-   shoot(t,[[s.s,[-3,4.0,16.5],[0.3,1.9,0],[-1.2,3.6,16],[0.4,1.9,0]],                 // wide: sound pushes flames off
+   shoot(t,[[s.s,[-3,4.0,16.5],[0.9,1.9,0],[-1.2,3.6,16],[1.0,1.9,0]],                 // wide: sound pushes flames off
             [s1,[-2.4,1.7,8],[2.0,1.7,-0.6],[-1.2,1.5,7.5],[2.2,1.8,-0.7],36],        // low close on glowing logs, thermometer behind
-            [s2,[6.5,5,14],[0.6,1.9,0],[3,4.2,15.5],[0.6,2.0,0]]],s.e)},           // other side, flames return
+            [s2,[6.5,5,14],[1.0,1.9,0],[3,4.2,15.5],[1.0,2.0,0]]],s.e)},           // other side, flames return
  (t,tl,s)=>{const big=sentStart(6,1)-0.1;G[0].visible=t<big;G[5].visible=t>=big;
    if(t<big){const die=ease((tl-0.6)/0.7),gone=ease((tl-1.15)/0.25);hookRig(t,1,die,gone,0.06);label('tick',V(1.5,3.7,0),(tl-1.35)/0.5,{tick:1});
      shoot(t,[[s.s,[7.5,5.2,13],[0.2,2.0,0],[5,4.6,14.5],[0.3,2.1,0]]],big)}
