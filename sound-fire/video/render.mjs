@@ -12,7 +12,7 @@ const timing = JSON.parse(fs.readFileSync(path.join(dir, 'timing.json'), 'utf8')
 const FPS = 30;
 const [mode, ...rest] = process.argv.slice(2);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--disable-web-security'] });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
 page.on('pageerror', (e) => { console.error('PAGE ERROR', e.message); process.exitCode = 1; });
 await page.goto(pathToFileURL(path.join(dir, 'scene.html')).href);
