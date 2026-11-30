@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}#wrap{position:relative;width:1080px;height:1920px}#wrap canvas{position:absolute;left:0;top:0;display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="wrap"><canvas id="gl" width="1080" height="1920"></canvas><canvas id="c" width="1080" height="1920"></canvas></div>
+<script type="module">
+// Real 3D test scene (hook): a 3D bucket speaker blows out a 3D flame. Everything is geometry + lights, drawn per time t.
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const W=1080,H=1920,TAU=Math.PI*2,GOLD='#FFC83D';
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,u)=>a+(b-a)*u;
+const spring=x=>{x=clamp(x);return 1-Math.cos(x*Math.PI*2.2)*Math.exp(-x*5)};
+const rnd=(i,s=0)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+let T,CHUNKS=[];
+
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b0b0e');scene.fog=new THREE.Fog('#0b0b0e',14,34);
+const camera=new THREE.PerspectiveCamera(30,W/H,0.1,100);
+
+// ---- floor + grid ----
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#15161b',roughness:0.85,metalness:0.05}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(80,80,'#2a2c35','#1c1d24');grid.position.y=0.002;scene.add(grid);
+
+// ---- lights ----
+scene.add(new THREE.HemisphereLight('#9fb0d8','#17181d',1.1));
+const key=new THREE.DirectionalLight('#ffffff',2.4);key.position.set(-5,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:30});key.shadow.radius=6;key.shadow.bias=-0.0005;scene.add(key);
+const rim=new THREE.DirectionalLight('#5b8cff',0.9);rim.position.set(6,4,-8);scene.add(rim);
+const fireLight=new THREE.PointLight('#ff8a2a',0,14,1.6);fireLight.position.set(1.3,1.5,0.2);scene.add(fireLight);
+
+// ---- the red bucket speaker (axis along +X) ----
+const bucket=new THREE.Group();
+const red=new THREE.MeshStandardMaterial({color:'#d2382c',roughness:0.38,metalness:0.15,side:THREE.DoubleSide});
+const dark=new THREE.MeshStandardMaterial({color:'#1b1c21',roughness:0.6,metalness:0.4});
+const steel=new THREE.MeshStandardMaterial({color:'#9a9eaa',roughness:0.3,metalness:0.9});
+const body=new THREE.Mesh(new THREE.CylinderGeometry(1.0,0.8,2.3,64,1,true),red);body.rotation.z=-Math.PI/2;body.castShadow=true;bucket.add(body);
+const back=new THREE.Mesh(new THREE.CircleGeometry(0.8,48),red);back.rotation.y=-Math.PI/2;back.position.x=-1.15;bucket.add(back);
+const lip=new THREE.Mesh(new THREE.TorusGeometry(1.0,0.06,16,64),steel);lip.rotation.y=Math.PI/2;lip.position.x=1.15;lip.castShadow=true;bucket.add(lip);
+for(const [x,r] of[[-0.45,0.865],[0.45,0.945]]){const b=new THREE.Mesh(new THREE.TorusGeometry(r,0.035,12,64),new THREE.MeshStandardMaterial({color:'#8f2219',roughness:0.5}));b.rotation.y=Math.PI/2;b.position.x=x;bucket.add(b)}
+// speaker inside the mouth
+const spk=new THREE.Group();
+const baffle=new THREE.Mesh(new THREE.RingGeometry(0.5,0.95,48),dark);baffle.rotation.y=Math.PI/2;spk.add(baffle);
+const coneG=new THREE.LatheGeometry([new THREE.Vector2(0.16,-0.42),new THREE.Vector2(0.4,-0.2),new THREE.Vector2(0.72,-0.02),new THREE.Vector2(0.8,0.02)],48);
+const cone=new THREE.Mesh(coneG,new THREE.MeshStandardMaterial({color:'#6c707c',roughness:0.45,metalness:0.6,side:THREE.DoubleSide}));cone.rotation.z=-Math.PI/2;spk.add(cone);
+const cap=new THREE.Mesh(new THREE.SphereGeometry(0.2,32,16,0,TAU,0,Math.PI/2),dark);cap.rotation.z=-Math.PI/2;cap.position.x=-0.4;spk.add(cap);
+const surround=new THREE.Mesh(new THREE.TorusGeometry(0.82,0.06,12,48),dark);surround.rotation.y=Math.PI/2;surround.position.x=0.02;spk.add(surround);
+spk.position.x=0.72;bucket.add(spk);
+// handle + little amp box
+const handle=new THREE.Mesh(new THREE.TorusGeometry(0.75,0.035,12,48,Math.PI),steel);handle.position.set(0,0.9,0);handle.castShadow=true;bucket.add(handle);
+const amp=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.26,0.5),dark);amp.position.set(-0.55,1.0,0);amp.rotation.z=0.085;amp.castShadow=true;bucket.add(amp);
+const led=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,12),new THREE.MeshBasicMaterial({color:'#5EE08A'}));led.position.set(-0.3,1.13,0.2);bucket.add(led);
+// small cradle
+for(const x of[-0.6,0.6]){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.5,1.5),dark);leg.position.set(x,-1.02,0);leg.castShadow=true;bucket.add(leg)}
+bucket.position.set(-1.7,1.28,0);scene.add(bucket);
+
+// ---- kadai pan ----
+const pan=new THREE.Group();
+const panG=new THREE.LatheGeometry([[0,0],[0.5,0.02],[0.95,0.2],[1.25,0.48],[1.34,0.7],[1.38,0.7],[1.28,0.46],[0.97,0.16],[0.5,-0.02],[0,-0.04]].map(p=>new THREE.Vector2(p[0],p[1])),64);
+const panM=new THREE.Mesh(panG,new THREE.MeshStandardMaterial({color:'#2a2c33',roughness:0.4,metalness:0.8,side:THREE.DoubleSide}));panM.castShadow=true;panM.receiveShadow=true;pan.add(panM);
+const fuel=new THREE.Mesh(new THREE.CircleGeometry(1.12,48),new THREE.MeshStandardMaterial({color:'#4a3018',roughness:0.25,metalness:0.3,emissive:'#3a1a05'}));fuel.rotation.x=-Math.PI/2;fuel.position.y=0.36;pan.add(fuel);
+for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.04,12,24),steel);h.position.set(s*1.5,0.66,0);h.rotation.x=Math.PI/2;h.castShadow=true;pan.add(h)}
+const stand=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.7,0.14,32),dark);stand.position.y=-0.07;pan.add(stand);
+pan.position.set(1.5,0.14,0);scene.add(pan);
+
+// ---- flame: three nested teardrops that wobble, lean, lift and shrink ----
+const flame=new THREE.Group(),layers=[];
+function tear(scale,color,op){const pts=[];for(let i=0;i<=28;i++){const y=i/28,r=0.56*Math.sin(Math.PI*Math.pow(y,0.5))*(1-0.55*y)+0.001;pts.push(new THREE.Vector2(r,y*2.2))}
+  const gm=new THREE.LatheGeometry(pts,40);const m=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,depthWrite:false}));m.scale.setScalar(scale);m.userData.base=gm.attributes.position.array.slice();m.userData.s=scale;flame.add(m);layers.push(m);return m}
+tear(1,new THREE.Color(1.3,0.16,0.03),0.6);tear(0.72,new THREE.Color(1.35,0.5,0.06),0.97);tear(0.44,new THREE.Color(1.5,1.05,0.3),1);
+flame.position.set(1.5,0.5,0);scene.add(flame);
+function shapeFlame(t,lean,h){for(const m of layers){const p=m.geometry.attributes.position,b=m.userData.base;for(let i=0;i<p.count;i++){const x=b[i*3],y=b[i*3+1],z=b[i*3+2],k=y/2.2;
+    p.setXYZ(i,x+Math.sin(t*9+y*3.2+m.userData.s*5)*0.11*k+lean*k*k*2.4,y*h*(1+0.06*Math.sin(t*13+m.userData.s*7)),z+Math.cos(t*7.3+y*2.6)*0.09*k)}p.needsUpdate=true}}
+// soft glow billboard
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,170,70,0.9)');gr.addColorStop(0.4,'rgba(255,110,30,0.28)');gr.addColorStop(1,'rgba(255,90,20,0)');x.fillStyle=gr;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));glow.scale.set(4.6,4.6,1);glow.position.set(1.5,1.5,0);scene.add(glow);
+
+// ---- sound rings ----
+const rings=[];for(let i=0;i<6;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1,0.028,12,72),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.02,0.2),transparent:true,depthWrite:false}));r.rotation.y=Math.PI/2;scene.add(r);rings.push(r)}
+// ---- smoke + sparks ----
+const smoke=[];for(let i=0;i<16;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:'#8d909c',transparent:true,depthWrite:false}));scene.add(s);smoke.push(s)}
+const sparks=[];for(let i=0;i<26;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,0.8,0.2),transparent:true}));scene.add(s);sparks.push(s)}
+// ---- floating "?" and tick ----
+function textTex(ch,col){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.font='800 420px Inter';x.textAlign='center';x.textBaseline='middle';x.shadowColor=col;x.shadowBlur=50;x.fillStyle=col;x.fillText(ch,256,270);return new THREE.CanvasTexture(c)}
+let qm;const tickG=new THREE.Shape();[[-0.62,0.02],[-0.2,-0.44],[0.72,0.56],[0.5,0.76],[-0.2,-0.02],[-0.42,0.22]].forEach((p,i)=>i?tickG.lineTo(p[0],p[1]):tickG.moveTo(p[0],p[1]));
+const tick=new THREE.Mesh(new THREE.ExtrudeGeometry(tickG,{depth:0.16,bevelEnabled:true,bevelSize:0.04,bevelThickness:0.04,bevelSegments:3}),new THREE.MeshStandardMaterial({color:'#39d977',emissive:'#1fae58',emissiveIntensity:0.55,roughness:0.3}));tick.castShadow=true;scene.add(tick);
+
+const composer=new EffectComposer(renderer);composer.setSize(W,H);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),0.32,0.55,0.9));composer.addPass(new OutputPass());
+
+// ---- 2D overlay: captions + channel name ----
+const ui=document.getElementById('c').getContext('2d');
+function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElement,0,0);
+  const tg=g.createLinearGradient(0,0,0,520);tg.addColorStop(0,'rgba(11,11,14,0.95)');tg.addColorStop(1,'rgba(11,11,14,0)');g.fillStyle=tg;g.fillRect(0,0,W,520);
+  g.font='600 32px Inter';g.textAlign='center';g.fillStyle='rgba(255,255,255,0.30)';g.fillText('InvisiTech',W/2,1452);
+  const i=CHUNKS.findIndex((c,k)=>t>=c[0].s-0.05&&t<(CHUNKS[k+1]&&CHUNKS[k+1][0].s-c[c.length-1].e<0.6?CHUNKS[k+1][0].s-0.05:c[c.length-1].e+0.3));if(i<0)return;const ch=CHUNKS[i];
+  g.textBaseline='middle';const size=80,sp=22,meas=w=>{g.font=`800 ${size}px Inter`;return g.measureText(w).width};
+  const ws=ch.map(w=>w.w),lines=[[]];let lw=0;ws.forEach((w,k)=>{const ww=meas(w);if(lw+ww>W-140&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(k);lw+=ww+sp});
+  lines.forEach((ln,li)=>{const tw=ln.reduce((a,k)=>a+meas(ws[k]),0)+sp*(ln.length-1);let x=W/2-tw/2;const y=330+li*98;
+    ln.forEach(k=>{const act=t>=ch[k].s-0.03&&t<ch[k].e+0.02,ww=meas(ws[k]);g.font=`${act?800:500} ${size}px Inter`;g.textAlign='center';g.shadowColor='rgba(0,0,0,0.9)';g.shadowBlur=14;g.fillStyle=act?'#fff':'#8d8f96';g.fillText(ws[k],x+ww/2,y);x+=ww+sp});g.shadowBlur=0})}
+
+window.init=async(timing)=>{T=timing;await document.fonts.load('800 80px Inter');await document.fonts.load('500 80px Inter');await document.fonts.load('600 30px Inter');
+  qm=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex('?',GOLD),transparent:true,depthWrite:false}));scene.add(qm);
+  for(const s of T.sents){let cur=[],n=0;for(const w of s.words){cur.push(w);n+=w.w.length+1;if(cur.length===4||n>20||/[,.?]$/.test(w.w)){CHUNKS.push(cur);cur=[];n=0}}if(cur.length)CHUNKS.push(cur)}
+  return T.sents[3].s-0.18};   // test covers only scene 1
+
+window.draw=(t)=>{
+  const yes=T.sents[1].s-0.05,on=ease((t-yes)/0.15),die=ease((t-yes-0.15)/0.75),gone=ease((t-yes-0.8)/0.25),end=T.sents[3].s;
+  // camera: slow orbit, then a push-in when the sound fires
+  const u=clamp(t/end),az=lerp(-0.62,0.28,ease(u)),push=ease((t-yes)/0.5),d=lerp(21,17,push),hgt=lerp(4.2,3.2,ease(u));
+  camera.position.set(Math.sin(az)*d-0.1,hgt,Math.cos(az)*d);camera.lookAt(lerp(-0.1,0.2,push),lerp(1.2,1.5,push),0);
+  // speaker pumping
+  const pump=Math.sin(TAU*5.5*t)*on;spk.position.x=0.72+0.07*pump;led.material.color.set(on>0.5?'#5EE08A':'#2c5f40');
+  bucket.position.x=-1.7-0.02*pump;
+  // rings travel from the mouth through the flame
+  rings.forEach((r,i)=>{const ph=((t*1.5+i/6)%1);r.position.set(lerp(-0.5,3.2,ph),1.28+0.05*ph,0);r.scale.setScalar(lerp(0.75,1.5,ph));r.material.opacity=on*Math.sin(Math.PI*ph)});
+  // flame
+  const h=(1-0.93*die),lean=0.03+0.42*die+0.03*Math.sin(t*38)*on;shapeFlame(t,lean,h);
+  flame.position.set(1.5+0.5*die,0.5+0.45*die,0);flame.visible=gone<1;layers.forEach((m,i)=>{m.renderOrder=10+i;m.material.opacity=[0.6,0.85,1][i]*(1-gone)});
+  const fl=(0.85+0.15*Math.sin(t*17)+0.1*Math.sin(t*29))*(1-die);fireLight.intensity=16*fl;glow.material.opacity=0.30*fl;glow.position.x=1.5+0.5*die;
+  fuel.material.emissiveIntensity=1.2*(1-die);
+  // smoke after the flame dies
+  smoke.forEach((s,i)=>{const life=2.2+rnd(i,1),ph=((t+rnd(i,2)*life)%life)/life;s.position.set(1.7+(rnd(i,3)-0.5)*0.9*(0.3+ph)+0.3*ph,0.6+ph*3.6,(rnd(i,4)-0.5)*0.8*ph);s.scale.setScalar(0.18+ph*0.55);s.material.opacity=0.2*die*Math.sin(Math.PI*ph)});
+  sparks.forEach((s,i)=>{const life=1+rnd(i,5)*1.4,ph=((t+rnd(i,6)*life)%life)/life;s.position.set(1.5+(rnd(i,7)-0.5)*1.1+Math.sin(t*3+i)*0.1,0.7+ph*2.8,(rnd(i,8)-0.5)*0.9);s.material.opacity=(1-die)*Math.sin(Math.PI*ph)});
+  // "?" then the tick
+  const q=spring(t/0.45)*(1-ease((t-yes)/0.15));qm.position.set(1.5,3.75+0.08*Math.sin(t*4),0);qm.scale.setScalar(1.9*q+0.0001);qm.material.opacity=q>0.02?1:0;
+  const tk=spring((t-yes-0.45)/0.5);tick.visible=tk>0.01;tick.scale.setScalar(1.25*tk+0.0001);tick.position.set(1.6,3.2,0);tick.rotation.y=-az*0.6+0.25*Math.sin(t*1.5);
+  composer.render();overlay(t);
+};
+</script></body></html>
