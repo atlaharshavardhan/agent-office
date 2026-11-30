@@ -16,7 +16,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*
 const spring=x=>{x=clamp(x);return 1-Math.cos(x*Math.PI*2.2)*Math.exp(-x*5)};
 const rnd=(i,s=0)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-let T,SC=[],CHUNKS=[],LAB=[],CORNER=null;
+let T,SC=[],CHUNKS=[],LAB=[],OV=[],CORNER=null;
 const sentStart=(sc,i)=>SC[sc-1].sent[i].s;
 const wt=(sc,w)=>{for(const s of SC[sc-1].sent)for(const x of s.words)if(x.w.toLowerCase().startsWith(w))return x.s;return SC[sc-1].s};
 
@@ -117,7 +117,7 @@ const B={};{const g=G[1];
   const armA=mesh(new THREE.CapsuleGeometry(0.13,0.85,6,16),blue,[0.48,1.75,0.3]);armA.rotation.set(-0.9,0,-0.5);B.fig.add(armA);
   const armB=mesh(new THREE.CapsuleGeometry(0.13,0.85,6,16),blue,[-0.42,1.72,0.4]);armB.rotation.set(-1.1,0,0.55);B.fig.add(armB);
   B.bucket=makeBucket();B.bucket.scale.setScalar(0.5);B.bucket.position.set(0.45,1.45,0.75);B.fig.add(B.bucket);
-  B.fig.position.set(-1.3,0,0);g.add(B.fig);
+  B.fig.children.forEach(c=>{if(c!==B.bucket)c.visible=false});B.bucket.scale.setScalar(0.7);B.bucket.position.set(0.9,0.9,0.75);B.fig.position.set(-1.3,0,0);g.add(B.fig);
   B.tray=mesh(new THREE.CylinderGeometry(0.55,0.6,0.5,32),M.mid,[1.9,0.25,0.75]);g.add(B.tray);
   B.flame=makeFlame();B.flame.scale.setScalar(0.55);g.add(B.flame);B.rings=makeRings(5);B.rings.position.z=0.75;g.add(B.rings);B.smoke=makeSmoke(8);B.smoke.position.set(1.9,0.6,0.75);g.add(B.smoke);
   // medal
@@ -191,7 +191,7 @@ const SCN=[
             [yes,[-7.2,3.0,6.2],[1.0,1.4,0],[-6.2,2.7,5.2],[1.2,1.4,0],34],        // over the bucket, through the rings
             [g3,[7.5,6.0,13],[0.3,2.1,0],[5,5.2,14.5],[0.3,2.2,0]]],s.e);         // high angle, tick + smoke
    const q=spring(tl/0.45)*(1-ease((t-yes)/0.15));if(q>0.02)label('?',V(1.5,3.9+0.08*Math.sin(t*4),0),q,{big:1});
-   const tk=spring((t-yes-0.45)/0.5);A.tick.visible=tk>0.01;A.tick.scale.setScalar(1.2*tk+1e-4);A.tick.position.set(1.5,3.4,0);A.tick.rotation.y=(t<g3?-0.9:0.35)+0.2*Math.sin(t*1.5)},
+   label('tick',V(1.5,3.7,0),(t-yes-0.45)/0.5,{tick:1})},
  (t,tl,s)=>{const b=wt(2,'built')-0.1,m=sentStart(2,1)-0.08,inG=t<b;
    B.globe.visible=inG;B.fig.visible=!inG;B.tray.visible=!inG;B.rings.visible=!inG;B.medal.visible=t>=m-0.05;
    // globe spins round to Mexico
@@ -199,7 +199,7 @@ const SCN=[
    if(inG&&sp>0.75)label('Tamaulipas, Mexico',V(0,2.35,2.4),(tl-1.3)/0.5,{pill:1});
    // figure fires the bucket at a small flame
    const tb=t-b,hit=ease((tb-1.3)/0.8),re=ease((tb-3.0)/0.6),k=hit*(1-re),pump=Math.sin(TAU*5.5*t);B.bucket.userData.pump(pump,1);
-   B.rings.userData.set(t,-0.25,2.6,1.45,inG?0:1,0.4,0.8,1.4);B.flame.position.set(1.9+0.3*k,0.5+0.2*k,0.75);B.flame.userData.set(t,0.05+0.4*k,1-0.92*k,inG?0:1,2,7);B.smoke.userData.set(t,inG?0:k,0.6);
+   B.rings.userData.set(t,0.5,2.7,0.9,inG?0:1,0.55,0.95,1.4);if(!inG)OV.push(g=>{const f=V(-1.9,0,0.9).project(camera),h=V(-1.9,3.6,0.9).project(camera),Xf=(f.x*0.5+0.5)*W,Yf=(-f.y*0.5+0.5)*H,Hp=Yf-(-h.y*0.5+0.5)*H,k=Hp/850;girl2d(g,Xf,Yf-394*k,k,t)});B.flame.position.set(1.9+0.3*k,0.5+0.2*k,0.75);B.flame.userData.set(t,0.05+0.4*k,1-0.92*k,inG?0:1,2,7);B.smoke.userData.set(t,inG?0:k,0.6);
    // medal drops in front and swings
    const tm=t-m,drop=1-Math.pow(1-clamp(tm/0.7),3);B.medal.position.set(0.9,lerp(9,3.3,drop)+0.05*Math.sin(tm*2),2.6);B.medal.rotation.set(0,0.55*Math.sin(tm*2.2),0.22*Math.sin(tm*3)*Math.exp(-tm*0.5));B.medalLight.intensity=t>=m?9:0;
    if(t>=m)label('Gold medal · 2026',V(0.9,2.15,2.6),(t-wt(2,'gold'))/0.5,{pill:1});
@@ -231,32 +231,55 @@ const SCN=[
  (t,tl,s)=>{const s1=sentStart(5,1)-0.05,s2=sentStart(5,2)-0.05,relit=wt(5,'and')-0.05,off=ease((tl-0.25)/0.9),re=ease((t-relit)/1.2),fadeS=1-ease((t-s2-0.9)/0.4);
    E.bucket.userData.pump(Math.sin(TAU*5.5*t)*fadeS,fadeS);E.rings.userData.set(t,-1.8,3.4,1.3,fadeS);
    const fl=(1-off)+re*1.2;E.flames.forEach((f,i)=>{f.position.set(1.2+f.userData.dx+0.9*off*(1-re),0.85+0.3*off*(1-re),0.1*(i-1));f.userData.set(t,0.05+0.4*off*(1-re),fl,clamp(fl*3),i*2,9)});
-   E.logMat.emissiveIntensity=0.22+0.1*Math.sin(t*2.6)+0.12*re;E.ember.intensity=10+4*Math.sin(t*2.6);E.sparks.userData.set(t,0.4+0.6*re,2.6,2.6);E.thermo.userData.set(0.9+0.03*Math.sin(t*3));
-   label('HEAT',V(3.0,4.25,-1.3),ease((tl-0.3)/0.4),{small:1});if(t>=s1&&t<relit)label('Still hot',V(1.6,2.75,0.4),(t-s1-0.2)/0.5,{pill:1});
+   E.logMat.emissiveIntensity=0.22+0.1*Math.sin(t*2.6)+0.12*re;E.ember.intensity=10+4*Math.sin(t*2.6);E.sparks.userData.set(t,0.4+0.6*re,2.6,2.6);E.thermo.visible=false;{const lv=0.9+0.03*Math.sin(t*3),pp=ease((tl-0.3)/0.4);OV.push(g=>gauge2d(g,V(2.5,0.5,1.2),V(2.5,3.3,1.2),lv,pp))}
+   if(t>=s1&&t<relit)label('Still hot',V(1.6,2.75,0.4),(t-s1-0.2)/0.5,{pill:1});
    shoot(t,[[s.s,[-3,4.0,16.5],[0.3,1.9,0],[-1.2,3.6,16],[0.4,1.9,0]],                 // wide: sound pushes flames off
             [s1,[-2.4,1.7,8],[2.0,1.7,-0.6],[-1.2,1.5,7.5],[2.2,1.8,-0.7],36],        // low close on glowing logs, thermometer behind
             [s2,[6.5,5,14],[0.6,1.9,0],[3,4.2,15.5],[0.6,2.0,0]]],s.e)},           // other side, flames return
  (t,tl,s)=>{const big=sentStart(6,1)-0.1;G[0].visible=t<big;G[5].visible=t>=big;
-   if(t<big){const die=ease((tl-0.6)/0.7),gone=ease((tl-1.15)/0.25);hookRig(t,1,die,gone,0.06);const tk=spring((tl-1.35)/0.5);A.tick.visible=tk>0.01;A.tick.scale.setScalar(1.2*tk+1e-4);A.tick.position.set(1.5,3.4,0);A.tick.rotation.y=0.4+0.2*Math.sin(t*1.5);
+   if(t<big){const die=ease((tl-0.6)/0.7),gone=ease((tl-1.15)/0.25);hookRig(t,1,die,gone,0.06);label('tick',V(1.5,3.7,0),(tl-1.35)/0.5,{tick:1});
      shoot(t,[[s.s,[7.5,5.2,13],[0.2,2.0,0],[5,4.6,14.5],[0.3,2.1,0]]],big)}
    else{const tb=t-big,out=ease((tb-0.8)/2.2);
      {const {x,t:tx}=F.wt;x.fillStyle='#000';x.fillRect(0,0,256,512);for(let r=0;r<9;r++)for(let q=0;q<4;q++){const i=r*4+q,hot=rnd(i,9)<0.75*(1-0.85*out),f=0.7+0.3*Math.sin(t*(6+rnd(i,2)*8)+i);x.fillStyle=hot?`rgb(255,${130+60*f|0},40)`:'#0d0e12';x.fillRect(q*64+14,r*56+14,36,34)}tx.needsUpdate=true}
      F.flames.forEach((f,i)=>{const top=i<4;f.position.set(top?0.9+i*0.85:0.45,top?8.7:1.6+(i-4)*2.6,top?-2.2:(-0.9));f.userData.set(t,top?0.08:-0.3,(1-0.85*out),1-0.7*out,i*3,6)});F.fire.intensity=30*(1-0.8*out);
      F.drops.forEach((d,i)=>{const life=0.7+rnd(i,1)*0.4,ph=((t+rnd(i,2)*life)%life)/life,sp=(rnd(i,3)-0.5)*1.4*ph;d.position.set(lerp(-1.6,1.4,ph)+sp*0.3,lerp(2.2,6.6,ph)+Math.sin(Math.PI*ph)*1.5+sp,lerp(2.1,-0.8,ph)+sp*0.4);d.scale.setScalar(0.7+ph*1.6)});
-     F.smoke.userData.set(t,1+2*out,1.8);F.thermo.userData.set(lerp(0.92,0.18,out));label('HEAT',V(-1.2,4.25,-0.6),ease(tb/0.4),{small:1});
+     F.smoke.userData.set(t,1+2*out,1.8);F.thermo.visible=false;{const lv=lerp(0.92,0.18,out),pp=ease(tb/0.4);OV.push(g=>gauge2d(g,V(-2.2,1.2,1.5),V(-2.2,4.4,1.5),lv,pp))}
      shoot(t,[[big,[-8,1.5,14.5],[0.8,4.6,-1.5],[-6,1.2,15.5],[1.0,5.0,-1.5],40]],s.e)}}];  // low angle behind the hose, looking up
 
+// ---------- flat 2D pieces drawn over the 3D picture ----------
+const SKIN='#E9A77E',SKIN2='#C9855F';
+function girl2d(g,x,y,s,t){const R=(a,b,w,h,r)=>{g.beginPath();g.roundRect(a,b,w,h,r)};g.translate(x,y);g.scale(s,s);
+  g.fillStyle='rgba(0,0,0,0.35)';g.beginPath();g.ellipse(0,394,150,22,0,0,TAU);g.fill();
+  g.fillStyle='#241611';g.beginPath();g.ellipse(0,-330,104,116,0,0,TAU);g.fill();R(-104,-340,208,250,60);g.fill();
+  g.fillStyle='#26334f';R(-70,150,60,230,26);g.fill();R(14,150,60,230,26);g.fill();g.fillStyle='#17181c';R(-84,360,84,34,14);g.fill();R(6,360,84,34,14);g.fill();
+  const bg=g.createLinearGradient(0,-210,0,190);bg.addColorStop(0,'#3F6FB5');bg.addColorStop(1,'#2A4C82');g.fillStyle=bg;R(-112,-212,224,400,[70,70,30,30]);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(-40,-212);g.lineTo(0,-150);g.lineTo(40,-212);g.closePath();g.fill();
+  g.fillStyle=SKIN2;R(-24,-250,48,60,16);g.fill();g.fillStyle=SKIN;g.beginPath();g.ellipse(0,-322,82,88,0,0,TAU);g.fill();
+  g.fillStyle='#241611';g.beginPath();g.moveTo(-86,-330);g.bezierCurveTo(-80,-430,70,-440,86,-340);g.bezierCurveTo(40,-384,-10,-390,-86,-330);g.fill();
+  const blink=(t%3.1)<0.12?0.15:1;g.fillStyle='#1b1210';g.beginPath();g.ellipse(-28,-316,8,11*blink,0,0,TAU);g.ellipse(34,-316,8,11*blink,0,0,TAU);g.fill();
+  g.strokeStyle='#8a4b3a';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(6,-292,26,0.25,Math.PI-0.45);g.stroke();
+  g.fillStyle='rgba(240,120,110,0.35)';g.beginPath();g.arc(-52,-290,13,0,TAU);g.arc(58,-290,13,0,TAU);g.fill();
+  // arm reaching toward the bucket
+  g.strokeStyle='#35619F';g.lineWidth=56;g.beginPath();g.moveTo(80,-150);g.quadraticCurveTo(150,-40,230,-60+8*Math.sin(t*5));g.stroke();g.fillStyle=SKIN;g.beginPath();g.arc(238,-62+8*Math.sin(t*5),30,0,TAU);g.fill()}
+function gauge2d(g,base,top,level,pop){if(pop<=0)return;const b=base.clone().project(camera),tp=top.clone().project(camera),x=(b.x*0.5+0.5)*W,y=(-b.y*0.5+0.5)*H,h=clamp(y-(-tp.y*0.5+0.5)*H,120,400),k=h/300;
+  const R=(a,c,w,hh,r)=>{g.beginPath();g.roundRect(a,c,w,hh,r)};g.globalAlpha=clamp(pop);g.translate(x,y);g.scale(k,k);
+  g.fillStyle='#1c1d22';R(-26,-300,52,310,26);g.fill();g.strokeStyle='#8f939e';g.lineWidth=4;g.stroke();
+  const fh=284*clamp(level),gr=g.createLinearGradient(0,0,0,-300);gr.addColorStop(0,'#FF3B1E');gr.addColorStop(1,'#FFB03A');g.fillStyle=gr;R(-16,-6-fh,32,fh+6,16);g.fill();
+  g.fillStyle='#FF3B1E';g.beginPath();g.arc(0,24,40,0,TAU);g.fill();g.strokeStyle='#8f939e';g.stroke();
+  g.font='700 34px Inter';g.fillStyle='#fff';g.textAlign='center';g.fillText('HEAT',0,-326)}
 // ---------- 2D overlay ----------
 const ui=document.getElementById('c').getContext('2d');
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElement,0,0);
   const tg=g.createLinearGradient(0,0,0,520);tg.addColorStop(0,'rgba(11,11,14,0.95)');tg.addColorStop(1,'rgba(11,11,14,0)');g.fillStyle=tg;g.fillRect(0,0,W,520);
   for(const L of LAB){const p=L.pos.project(camera);if(p.z>1)continue;const X=(p.x*0.5+0.5)*W,Y=(-p.y*0.5+0.5)*H,k=spring(L.pop);g.save();g.translate(X,Y);g.scale(k,k);g.textAlign='center';g.textBaseline='middle';
-    if(L.big){g.font='800 230px Inter';g.shadowColor='rgba(255,170,40,0.8)';g.shadowBlur=40;g.fillStyle=GOLD;g.fillText(L.txt,0,0)}
+    if(L.tick){g.strokeStyle='#5EE08A';g.lineWidth=30;g.lineCap='round';g.lineJoin='round';g.shadowColor='rgba(94,224,138,0.7)';g.shadowBlur=28;g.beginPath();g.moveTo(-82,0);g.lineTo(-22,62);g.lineTo(98,-78);g.stroke()}
+    else if(L.big){g.font='800 230px Inter';g.shadowColor='rgba(255,170,40,0.8)';g.shadowBlur=40;g.fillStyle=GOLD;g.fillText(L.txt,0,0)}
     else if(L.pill){g.font='700 40px Inter';const w=g.measureText(L.txt).width+60;g.fillStyle='rgba(20,21,26,0.92)';rr(g,-w/2,-38,w,76,38);g.fill();g.strokeStyle=GOLD;g.lineWidth=3;g.stroke();g.fillStyle=GOLD;g.fillText(L.txt,0,2)}
     else if(L.small){g.font='800 38px Inter';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,0.85)';g.lineWidth=8;g.strokeText(L.txt,0,0);g.fillStyle='#fff';g.fillText(L.txt,0,0)}
     else{g.font='800 50px Inter';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,0.85)';g.lineWidth=10;g.strokeText(L.txt,0,0);g.fillStyle='#fff';g.fillText(L.txt,0,0);if(L.sub){g.font='600 36px Inter';g.strokeText(L.sub,0,52);g.fillStyle=GOLD;g.fillText(L.sub,0,52)}}
     g.restore()}
+  for(const f of OV){g.save();f(g);g.restore()}
   if(CORNER){g.font='600 34px Inter';g.textAlign='left';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,0.9)';g.lineWidth=8;g.strokeText(CORNER,34,1560);g.fillStyle='#fff';g.fillText(CORNER,34,1560)}
   g.font='600 32px Inter';g.textAlign='center';g.fillStyle='rgba(255,255,255,0.30)';g.fillText('InvisiTech',W/2,1680);
   const i=CHUNKS.findIndex((c,k)=>t>=c[0].s-0.05&&t<(CHUNKS[k+1]&&CHUNKS[k+1][0].s-c[c.length-1].e<0.6?CHUNKS[k+1][0].s-0.05:c[c.length-1].e+0.3));
@@ -272,6 +295,6 @@ window.init=async(timing)=>{T=timing;await document.fonts.load('800 80px Inter')
   for(let s=1;s<=6;s++){const ss=T.sents.filter(x=>x.scene===s);SC.push({s:s===1?0:ss[0].s-0.18,sent:ss})}SC.forEach((x,i)=>x.e=i<5?SC[i+1].s:T.voiceEnd+0.3);
   for(const s of T.sents){let cur=[],n=0;for(const w of s.words){cur.push(w);n+=w.w.length+1;if(cur.length===4||n>20||/[,.?]$/.test(w.w)){CHUNKS.push(cur);cur=[];n=0}}if(cur.length)CHUNKS.push(cur)}
   await new Promise(r=>{const im=new Image();im.onload=r;im.src='earth.png'});await new Promise(r=>setTimeout(r,300));return T.total};
-window.draw=(t)=>{LAB=[];CORNER=null;let i=SC.findIndex(s=>t<s.e);if(i<0)i=5;G.forEach((g,k)=>g.visible=k===i);A.tick.visible=false;
+window.draw=(t)=>{LAB=[];OV=[];CORNER=null;let i=SC.findIndex(s=>t<s.e);if(i<0)i=5;G.forEach((g,k)=>g.visible=k===i);A.tick.visible=false;
   SCN[i](t,t-SC[i].s,SC[i]);composer.render();overlay(t)};
 </script></body></html>
