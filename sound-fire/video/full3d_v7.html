@@ -239,7 +239,7 @@ const SCN=[
    B.flame.position.set(1.9+0.3*hit,0.5+0.2*hit,0.75);B.flame.userData.set(t,0.05+0.4*hit,1-0.92*hit,inG?0:1,2,7);B.smoke.userData.set(t,inG?0:hit,0.6);
    const tm=t-m,drop=1-Math.pow(1-clamp(tm/0.55),3);B.medal.position.set(0.9,lerp(9,3.3,drop)+0.05*Math.sin(tm*2),2.6);B.medal.rotation.set(0,0.55*Math.sin(tm*2.2),0.22*Math.sin(tm*3)*Math.exp(-tm*0.5));B.medalLight.intensity=(t>=m&&t<b)?5:0;
    if(t>=m&&t<b)label('International gold medal',V(0.9,2.15,2.6),(tm-0.35)/0.45,{pill:1,top:1,icon:'medal'});if(t>=b)label('Low-frequency sound',V(1.0,-0.3,2.6),(t-wt(2,'low')+0.3)/0.5,{pill:1,top:1,icon:'wave'});
-   shoot(t,[[s.s,[0,4.8,23],[0,3.3,0],[0.3,4.3,16.5],[0,3.4,0]],[m,[-1.8,3.6,19.5],[0.1,2.9,1.2],[0.2,3.3,17.5],[0.2,2.9,1.4],32],[b,[6,3.2,14.5],[-0.1,2.0,0.4],[4,2.9,15.5],[0,2.0,0.4]]],s.e)},
+   shoot(t,[[s.s,[0,4.8,23],[0,3.3,0],[0.3,4.3,16.5],[0,3.4,0]],[m,[-1.8,3.6,20.5],[0.1,2.25,1.2],[0.2,3.3,18.5],[0.2,2.25,1.4],32],[b,[6,3.2,14.5],[-0.1,2.0,0.4],[4,2.9,15.5],[0,2.0,0.4]]],s.e)},
  (t,tl,s)=>{ // 3 inside: battery -> amplifier -> speaker, ~30 Hz
    const idx=[0,2,3],st=['battery','amplifier','speaker'].map(w=>wt(3,w)-0.12),pull=wt(3,'vibrations')-0.1,a3=st.map(x=>ease((t-x)/0.3)),act=[a3[0],0,a3[1],a3[2]],names=[['Battery','12 volts'],null,['Amplifier','makes it powerful'],['Speaker','vibrates the air']];
    C.dev[1].visible=false;C.lights.forEach((l,i)=>l.intensity=i===1?0:14*Math.max(act[i],0.2));C.pads.forEach((p,i)=>{p.material.opacity=0.9*act[i];p.scale.setScalar(1+0.04*Math.sin(t*4))});
@@ -249,7 +249,7 @@ const SCN=[
    const wide=t>=pull;C.dev.forEach((d,i)=>{d.position.y=0.04*act[i]*Math.sin(t*3+i);const last=act[3]>0.05?3:act[2]>0.05?2:0;if(names[i]&&i===last&&act[i]>0.05&&!wide)label(names[i][0]+' · '+names[i][1],V(0,0,0),act[i],{pill:1,top:1,icon:['bolt','','bars','speaker'][i]})});
    if(wide)label('Vibrations · about 30 hertz',V(1.5,-0.3,3.0),(t-wt(3,'around')+0.6)/0.5,{pill:1,top:1,icon:'wave'});
    const z=i=>(i%2?0.9:-0.9),sh=[];st.forEach((x,k)=>{const i=idx[k];sh.push([k?x:s.s,[C.X[i]-2.4+(i%2?4.4:0),2.6,z(i)+9.4],[C.X[i],0.95,z(i)],[C.X[i]-1.2+(i%2?2.2:0),2.2,z(i)+8.2],[C.X[i],1.0,z(i)],32])});
-   sh.push([pull,[0,10.5,22.5],[0,0.1,0],[0,9.4,20.5],[0,0.1,0],44]);shoot(t,sh,s.e)},
+   G[2].rotation.y=wide?-0.95:0;sh.push([pull,[0.4,8.6,15.8],[0.3,0.0,0],[0.4,7.8,14.6],[0.3,0.0,0],40]);shoot(t,sh,s.e)},
  (t,tl,s)=>{ // 4 science, one clear picture per line: thin layer -> sound shakes air -> layer breaks -> can't meet -> flame dies
    const a1=sentStart(4,1)-0.06,a2=sentStart(4,2)-0.06,a3=sentStart(4,3)-0.06,a4=sentStart(4,4)-0.06;
    const on=ease((t-a1)/0.2),brk=ease((t-a2-0.25)/1.1),sep=ease((t-a3-0.05)/1.0),die=ease((t-a4)/0.9),sway=Math.sin(TAU*2.0*t)*on;CORNER='Slowed down';
@@ -283,7 +283,7 @@ const SCN=[
    E.logMat.emissiveIntensity=0.1+0.05*Math.sin(t*2.6)+0.06*re;E.ember.intensity=3.5+1.5*Math.sin(t*2.6);E.sparks.userData.set(t,0.4+0.6*re,2.6,2.6);E.thermo.visible=false;
    if(t<c2){const lv=0.9+0.03*Math.sin(t*3),pp=ease((tl-0.3)/0.4);OV.push(g=>gauge2d(g,V(3.7,0.5,0.4),V(3.7,3.3,0.4),lv,pp))}
    if(t>=c1&&t<relit)label('Still hot',V(1.6,2.75,0.4),(t-c1-0.2)/0.5,{pill:1,top:1,icon:'heat',col:'#FF7A3A'});
-   if(t>=c2&&t<nr)label('Promising',V(-4.0,-0.2,2.2),(t-c2-0.2)/0.45,{pill:1,top:1,icon:'check',col:'#5EE08A'});if(t>=c2)label('+',V(-4.25,1.45,1.0),(t-c2-0.35)/0.45,{big:1});if(t>=nr)label('Not a replacement',V(-4.0,-0.2,2.2),(t-nr)/0.45,{no:1,top:1});
+   if(t>=c2&&t<nr)label('Promising',V(-4.0,-0.2,2.2),(t-c2-0.2)/0.45,{pill:1,top:1,icon:'check',col:'#5EE08A'});if(t>=nr)label('Not a replacement',V(-4.0,-0.2,2.2),(t-nr)/0.45,{no:1,top:1});
    shoot(t,[[s.s,[-3,4.0,17.5],[1.3,1.9,0],[-1.2,3.6,17],[1.4,1.9,0]],[c1,[-2.4,1.7,8],[2.0,1.7,-0.6],[-1.2,1.5,7.5],[2.2,1.8,-0.7],36],[relit,[6.5,5,15],[1.7,1.9,0],[3,4.2,16.5],[1.7,2.0,0]],
             [c2,[-6.5,3.0,15.5],[-4.0,1.6,0.5],[-4.4,2.7,15],[-3.9,1.6,0.5],32]],s.e)}];
 
