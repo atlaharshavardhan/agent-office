@@ -63,7 +63,7 @@ function makeFlame(){const f=new THREE.Group(),L=[];
         p.setXYZ(i,X+Math.sin(t*9+Y*3.2+m.userData.s*5+sd)*0.11*k+lean*k*k*2.4,Y*h*(1+0.06*Math.sin(t*13+m.userData.s*7+sd)),Z+Math.cos(t*7.3+Y*2.6+sd)*0.09*k)}p.needsUpdate=true;m.material.opacity=m.userData.op*a}
     const fl=(0.85+0.15*Math.sin(t*17+sd)+0.1*Math.sin(t*29+sd))*a*Math.min(1,h);light.intensity=pw*fl;glow.material.opacity=0.3*fl;glow.scale.setScalar(4.6*Math.max(0.3,h))};
   return f}
-function makeRings(n=6){const g=new THREE.Group(),R=[],style=window.WAVE||'rings',gold=new THREE.Color(1.5,1.02,0.2);
+function makeRings(n=6,st){const g=new THREE.Group(),R=[],style=st||window.WAVE||'caps',gold=new THREE.Color(1.5,1.02,0.2);
   if(style==='rings'){ // A: thin gold rings
     for(let i=0;i<n;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1,0.028,12,72),new THREE.MeshBasicMaterial({color:gold,transparent:true,depthWrite:false}));r.rotation.y=Math.PI/2;g.add(r);R.push(r)}
     g.userData.set=(t,x0,x1,y,a,s0=0.75,s1=1.5,sp=1.5)=>R.forEach((r,i)=>{const ph=((t*sp+i/n)%1);r.position.set(lerp(x0,x1,ph),y,0);r.scale.setScalar(lerp(s0,s1,ph));r.material.opacity=a*Math.sin(Math.PI*ph)})}
@@ -172,7 +172,7 @@ const C={dev:[],lights:[],pads:[]};{const g=G[2];const X=[-3.9,-1.3,1.3,3.9];C.X
 
 // S4: flame on a burner, blue air balls, bucket
 const D={};{const g=G[3];g.add(mesh(new THREE.CylinderGeometry(1.25,1.35,0.16,48),M.dark,[1.2,0.08,0]));
-  D.flame=makeFlame();D.flame.scale.setScalar(1.35);g.add(D.flame);D.bucket=makeBucket();D.bucket.position.set(-3.1,1.5,0);g.add(D.bucket);D.rings=makeRings();g.add(D.rings);D.smoke=makeSmoke();D.smoke.position.set(1.6,0.4,0);g.add(D.smoke);
+  D.flame=makeFlame();D.flame.scale.setScalar(1.35);g.add(D.flame);D.bucket=makeBucket();D.bucket.position.set(-3.1,1.5,0);g.add(D.bucket);D.rings=makeRings();g.add(D.rings);D.dots=makeRings(6,'dots');g.add(D.dots);D.smoke=makeSmoke();D.smoke.position.set(1.6,0.4,0);g.add(D.smoke);
   const am=new THREE.MeshStandardMaterial({color:'#4f9bff',emissive:'#1f5fd0',emissiveIntensity:0.8,roughness:0.25,metalness:0.1});
   D.balls=[...Array(64)].map(()=>{const b=mesh(new THREE.SphereGeometry(0.13,20,14),am,null,false);g.add(b);return b})}
 
@@ -251,7 +251,7 @@ const SCN=[
  (t,tl,s)=>{ // 4 science, one clear picture per line: thin layer -> sound shakes air -> layer breaks -> can't meet -> flame dies
    const a1=sentStart(4,1)-0.06,a2=sentStart(4,2)-0.06,a3=sentStart(4,3)-0.06,a4=sentStart(4,4)-0.06;
    const on=ease((t-a1)/0.2),brk=ease((t-a2-0.25)/1.1),sep=ease((t-a3-0.05)/1.0),die=ease((t-a4)/0.9),sway=Math.sin(TAU*2.0*t)*on;CORNER='Slowed down';
-   D.bucket.userData.pump(sway,on);D.rings.userData.set(t,-1.9,3.6,1.5,0.5*on*(1-0.6*die),0.8,1.6,1.1);D.balls.forEach(b=>b.scale.setScalar(1e-4));
+   D.bucket.userData.pump(sway,on);D.rings.userData.set(t,-1.9,3.6,1.5,0.75*ease((t-a2)/0.4)*(1-0.4*die),0.8,1.6,1.1);D.dots.userData.set(t,-1.9,4.2,1.5,on*(1-0.55*ease((t-a2)/0.5)),0.9,1.7,1.1);D.balls.forEach(b=>b.scale.setScalar(1e-4));
    // flame
    const fx=1.2+0.22*sway*(1-die)+0.35*sep;D.flame.position.set(fx,0.16,0);D.flame.scale.setScalar(1.35);
    D.flame.userData.set(t,0.03+0.1*sway+0.2*brk*Math.sin(t*13)+0.25*sep,(1-0.12*brk-0.25*sep)*(1-0.95*die),1-ease((t-a4-0.75)/0.3),1,20);D.smoke.userData.set(t,die);
