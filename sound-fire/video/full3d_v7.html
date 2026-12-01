@@ -51,17 +51,36 @@ function makeBucket(){const b=new THREE.Group();
   const led=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,12),new THREE.MeshBasicMaterial({color:'#5EE08A'}));led.position.set(-0.3,1.13,0.2);b.add(led);
   for(const x of[-0.6,0.6])b.add(mesh(new THREE.BoxGeometry(0.16,0.5,1.5),M.dark,[x,-1.02,0]));
   b.userData={spk,led,pump(p,on=1){spk.position.x=1.06+0.07*p;led.material.color.set(on>0.5?'#5EE08A':'#2c5f40')}};return b}
-function makeFlame(){const f=new THREE.Group(),L=[];
-  const tear=(sc,col,op)=>{const pts=[];for(let i=0;i<=28;i++){const y=i/28,r=0.56*Math.sin(Math.PI*Math.pow(y,0.5))*(1-0.55*y)+0.001;pts.push(new THREE.Vector2(r,y*2.2))}
-    const gm=new THREE.LatheGeometry(pts,36),m=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));m.scale.setScalar(sc);m.userData={base:gm.attributes.position.array.slice(),s:sc,op};m.renderOrder=10+L.length;f.add(m);L.push(m)};
-  tear(1,new THREE.Color(1.3,0.16,0.03),0.6);tear(0.72,new THREE.Color(1.35,0.5,0.06),0.85);tear(0.44,new THREE.Color(1.5,1.05,0.3),1);
+const FLAMES=[];
+function makeFlame(){const f=new THREE.Group();
+  // real-looking fire: a camera-facing sheet shaded with rolling noise (bright core, orange body, red tips, blue base)
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uT:{value:0},uLean:{value:0},uH:{value:1},uA:{value:1},uSeed:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`precision highp float;varying vec2 vUv;uniform float uT,uLean,uH,uA,uSeed;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+      void main(){float x=(vUv.x-.5)*3.0,y=vUv.y*3.4,yy=y/(2.35*max(uH,.03));
+        x-=uLean*yy*yy*2.3;
+        float n1=fbm(vec2(x*1.9+uSeed,y*1.3-uT*2.6)),n2=fbm(vec2(x*4.2-uSeed*1.3,y*2.6-uT*4.6)),n3=fbm(vec2(x*8.5+uSeed,y*5.-uT*7.5));
+        x+=(n1-.5)*.75*yy;
+        float w=.72*sin(3.14159*pow(clamp(yy,0.,1.),.5))*(1.-.5*yy)+.02;
+        float d=1.-abs(x)/w;
+        float fl=d+(n2-.5)*1.15*(.22+yy)+(n3-.5)*.5*yy-.12*yy;
+        float a=smoothstep(.0,.38,fl)*smoothstep(1.2,.85,yy)*smoothstep(.0,.035,yy);
+        vec3 c=mix(vec3(.70,.07,.0),vec3(.95,.30,.02),smoothstep(.05,.45,fl));
+        c=mix(c,vec3(1.,.55,.08),smoothstep(.4,.8,fl));
+        c=mix(c,vec3(1.,.80,.36),smoothstep(.75,1.15,fl)*(1.-.5*yy));
+        c=mix(c,vec3(1.,.93,.70),smoothstep(1.05,1.45,fl)*(1.-.8*yy));
+        c=mix(c,vec3(.22,.42,1.),smoothstep(.16,.0,yy)*smoothstep(.75,.2,fl)*.75);
+        gl_FragColor=vec4(c*.82,a*uA*.92);}`});
+  const geo=new THREE.PlaneGeometry(3.0,3.4);geo.translate(0,1.7,0);const q=new THREE.Mesh(geo,mat);q.renderOrder=10;q.frustumCulled=false;f.add(q);
   const light=new THREE.PointLight('#ff8a2a',0,16,1.6);light.position.y=1.1;f.add(light);
   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,170,70,0.9)');gr.addColorStop(0.4,'rgba(255,110,30,0.28)');gr.addColorStop(1,'rgba(255,90,20,0)');x.fillStyle=gr;x.fillRect(0,0,256,256);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));glow.scale.set(4.6,4.6,1);glow.position.y=1.0;f.add(glow);
-  // set(t, lean, height 0..1+, alpha, seed, power)
-  f.userData.set=(t,lean,h,a=1,sd=0,pw=16)=>{f.visible=a>0.01&&h>0.02;for(const m of L){const p=m.geometry.attributes.position,b=m.userData.base;for(let i=0;i<p.count;i++){const X=b[i*3],Y=b[i*3+1],Z=b[i*3+2],k=Y/2.2;
-        p.setXYZ(i,X+Math.sin(t*9+Y*3.2+m.userData.s*5+sd)*0.11*k+lean*k*k*2.4,Y*h*(1+0.06*Math.sin(t*13+m.userData.s*7+sd)),Z+Math.cos(t*7.3+Y*2.6+sd)*0.09*k)}p.needsUpdate=true;m.material.opacity=m.userData.op*a}
-    const fl=(0.85+0.15*Math.sin(t*17+sd)+0.1*Math.sin(t*29+sd))*a*Math.min(1,h);light.intensity=pw*fl;glow.material.opacity=0.3*fl;glow.scale.setScalar(4.6*Math.max(0.3,h))};
+  f.userData.quad=q;FLAMES.push(f);
+  f.userData.set=(t,lean,h,a=1,sd=0,pw=16)=>{f.visible=a>0.01&&h>0.02;const u=mat.uniforms;u.uT.value=t;u.uLean.value=lean;u.uH.value=h;u.uA.value=a;u.uSeed.value=sd*3.7;
+    const fl=(0.85+0.15*Math.sin(t*17+sd)+0.1*Math.sin(t*29+sd))*a*Math.min(1,h);light.intensity=pw*fl;glow.material.opacity=0.14*fl;glow.scale.setScalar(4.6*Math.max(0.3,h))};
   return f}
 function makeRings(n=6,st){const g=new THREE.Group(),R=[],style=st||window.WAVE||'caps',gold=new THREE.Color(1.5,1.02,0.2);
   if(style==='rings'){ // A: thin gold rings
@@ -221,7 +240,7 @@ const bubMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniform
 const o2tex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffffff';x.shadowColor='rgba(40,110,220,0.9)';x.shadowBlur=14;x.font='800 120px Arial';x.fillText('O',104,128);x.font='800 70px Arial';x.fillText('2',176,164);return new THREE.CanvasTexture(c)})();
 D.o2=[...Array(22)].map(()=>{const b=new THREE.Mesh(new THREE.SphereGeometry(0.27,32,24),bubMat);b.renderOrder=20;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o2tex,transparent:true,depthWrite:false,depthTest:false}));sp.scale.set(0.42,0.42,1);sp.renderOrder=21;b.add(sp);G[3].add(b);return b});
 D.shell=(()=>{const pts=[];for(let i=0;i<=28;i++){const y=i/28,r=0.56*Math.sin(Math.PI*Math.pow(y,0.5))*(1-0.55*y)+0.001;pts.push(new THREE.Vector2(r*1.09,y*2.2*1.04))}
-  const out=[];for(let k=0;k<7;k++){const m=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(k*4,k*4+5),40),new THREE.MeshBasicMaterial({color:new THREE.Color(0.55,1.45,1.7),transparent:true,opacity:0,side:THREE.BackSide,depthWrite:false}));m.scale.setScalar(1.35);m.renderOrder=6;G[3].add(m);out.push(m)}return out})();
+  const out=[];for(let k=0;k<7;k++){const m=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(k*4,k*4+5),40),new THREE.MeshBasicMaterial({color:new THREE.Color(0.3,1.2,1.7),transparent:true,opacity:0,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.setScalar(1.35);m.renderOrder=6;G[3].add(m);out.push(m)}return out})();
 const hideD=()=>{D.o2.forEach(b=>b.scale.setScalar(1e-4));D.shell.forEach(m=>m.material.opacity=0);D.balls.forEach(b=>b.scale.setScalar(1e-4));D.fuelB.forEach(b=>b.scale.setScalar(1e-4));D.smoke.userData.set(0,0)};
 const SCN=[
  (t,tl,s)=>{ // 1 hook: ...using nothing but sound?
@@ -257,7 +276,7 @@ const SCN=[
    D.flame.userData.set(t,0.03+0.1*sway+0.2*brk*Math.sin(t*13)+0.25*sep,(1-0.12*brk-0.25*sep)*(1-0.95*die),1-ease((t-a4-0.75)/0.3),1,20);D.smoke.userData.set(t,die);
    // the thin burning layer: a bright shell that later breaks into pieces
    const layerOn=ease((t-wt(4,'thin')+0.25)/0.5);D.shell.forEach((m,i)=>{const sc=brk*(0.6+rnd(i,31)),a=rnd(i,32)*TAU;m.position.set(fx+Math.cos(a)*1.5*sc,0.16+sc*(rnd(i,33)-0.3)*1.6,Math.sin(a)*1.0*sc);m.rotation.set(sc*(rnd(i,34)-0.5)*2,0,sc*(rnd(i,35)-0.5)*2);
-     m.material.opacity=layerOn*(0.75+0.2*Math.sin(t*6+i))*(1-ease(brk*1.25-0.15))});
+     m.material.opacity=layerOn*(0.11+0.04*Math.sin(t*6+i))*(1-ease(brk*1.25-0.15))});
    // oxygen: transparent air bubbles marked O2. They drift in to the layer, shake with the sound, then get pushed away
    D.o2.forEach((b,i)=>{const ang=rnd(i,41)*TAU,ph=((t*0.22+rnd(i,42))%1),r=lerp(2.25,1.05,ph)*(1-sep)+2.0*sep,y=0.9+rnd(i,43)*2.3;
      const x=1.2+Math.cos(ang)*r+0.55*sway+sep*(2.6+rnd(i,44)*1.6),z=Math.sin(ang)*r*0.75;b.position.set(x,y+0.08*Math.sin(t*2+i),z);
@@ -361,5 +380,5 @@ window.init=async(timing)=>{T=timing;await document.fonts.load('800 100px Fig');
   for(const s of T.sents){let cur=[],n=0;for(const w of s.words){cur.push(w);n+=w.w.length+1;if(cur.length===5||n>24||/[,.?…]$/.test(w.w)){CHUNKS.push(cur);cur=[];n=0}}if(cur.length)CHUNKS.push(cur)}
   await new Promise(r=>{const im=new Image();im.onload=r;im.src='earth-day.jpg'});await new Promise(r=>{const im=new Image();im.onload=r;im.src='earth-night.jpg'});await new Promise(r=>setTimeout(r,600));return T.total};
 window.draw=(t)=>{LAB=[];OV=[];CORNER=null;let i=SC.findIndex(s=>t<s.e);if(i<0)i=4;G.forEach((g,k)=>g.visible=k===GROUP[i]);A.tick.visible=false;
-  SCN[i](t,t-SC[i].s,SC[i]);composer.render();overlay(t)};
+  SCN[i](t,t-SC[i].s,SC[i]);camera.updateMatrixWorld();{const wp=new THREE.Vector3();for(const f of FLAMES){f.getWorldPosition(wp);f.userData.quad.rotation.y=Math.atan2(camera.position.x-wp.x,camera.position.z-wp.z)}}composer.render();overlay(t)};
 </script></body></html>
