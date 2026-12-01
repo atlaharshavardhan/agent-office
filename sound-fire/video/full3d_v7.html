@@ -202,7 +202,7 @@ const composer=new EffectComposer(renderer);composer.setSize(W,H);composer.addPa
 
 // ---------- camera shots: [startTime, fromPos, fromLook, toPos, toLook] ; hard cut at each startTime ----------
 function shoot(t,shots,end){let i=0;while(i<shots.length-1&&t>=shots[i+1][0])i++;const s=shots[i],e=i<shots.length-1?shots[i+1][0]:end,u=ease((t-s[0])/Math.max(0.01,e-s[0]));
-  camera.position.lerpVectors(V(...s[1]),V(...s[3]),u);camera.lookAt(V(...s[2]).lerp(V(...s[4]),u));camera.fov=s[5]||30;camera.setViewOffset(W,H,0,190,W,H);camera.updateProjectionMatrix()}
+  camera.position.lerpVectors(V(...s[1]),V(...s[3]),u);camera.lookAt(V(...s[2]).lerp(V(...s[4]),u));camera.fov=s[5]||30;camera.setViewOffset(W,H,0,110,W,H);camera.updateProjectionMatrix()}
 const label=(txt,pos,pop,o={})=>{if(pop>0)LAB.push({txt,pos:pos.clone(),pop,...o})};
 
 // ---------- scenes ----------
@@ -267,7 +267,7 @@ const SCN=[
    // fuel: orange balls rising from below, moving out to the layer
    D.fuelB.forEach((f,i)=>{const life=1.5+rnd(i,21)*0.8,ph=((t+rnd(i,22)*life)%life)/life,a=rnd(i,23)*TAU,r=0.12+0.62*ph;f.position.set(fx+Math.cos(a)*r,0.3+ph*1.5,Math.sin(a)*r*0.8);f.scale.setScalar(ease(tl/0.5)*1.25*Math.sin(Math.PI*ph)*(1-die)+1e-4)});
    // labels
-   if(t<a1){label('Thin burning layer',V(2.05,2.1,0.9),(t-wt(4,'thin')+0.2)/0.45,{pill:1,col:'#8FE9FF',icon:'layer'});label('Fuel',V(1.2,-0.12,1.9),(t-wt(4,'fuel')+0.15)/0.45,{pill:1,col:'#FF9A3A',icon:'flame'});label('Oxygen',V(-0.15,3.05,0.6),(t-wt(4,'oxygen')+0.25)/0.45,{pill:1,col:'#9CCBFF',icon:'bubble'})}
+   if(t<a1){label('Thin burning layer',V(2.05,2.1,0.9),(t-wt(4,'thin')+0.2)/0.45,{pill:1,col:'#8FE9FF',icon:'layer'});label('Fuel',V(2.5,0.75,0.5),(t-wt(4,'fuel')+0.15)/0.45,{pill:1,col:'#FF9A3A',icon:'flame'});label('Oxygen',V(-0.15,3.05,0.6),(t-wt(4,'oxygen')+0.25)/0.45,{pill:1,col:'#9CCBFF',icon:'bubble'})}
    else if(t<a2)label('Air shakes',V(-0.2,-0.2,2.4),(t-a1-0.3)/0.45,{pill:1,top:1,icon:'arrows'});
    else if(t<a3)label('Layer broken',V(1.4,-0.15,2.2),(t-a2-0.9)/0.45,{no:1,top:1});
    else if(t<a4)label('Can’t meet',V(2.6,-0.1,2.2),(t-a3-0.7)/0.45,{no:1,top:1});
@@ -326,7 +326,7 @@ function icon(g,n,x,y,col){g.save();g.translate(x,y);g.strokeStyle=col;g.fillSty
   else if(n==='layer'){g.lineWidth=5;g.beginPath();g.moveTo(0,-26);g.bezierCurveTo(26,-4,22,24,0,24);g.bezierCurveTo(-22,24,-26,-4,0,-26);g.stroke()}
   g.restore()}
 function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElement,0,0);
-  const tg=g.createLinearGradient(0,1120,0,1560);tg.addColorStop(0,'rgba(11,11,14,0)');tg.addColorStop(0.45,'rgba(11,11,14,0.62)');tg.addColorStop(1,'rgba(11,11,14,0)');g.fillStyle=tg;g.fillRect(0,1120,W,440);
+  const tg=g.createLinearGradient(0,1300,0,1740);tg.addColorStop(0,'rgba(11,11,14,0)');tg.addColorStop(0.45,'rgba(11,11,14,0.62)');tg.addColorStop(1,'rgba(11,11,14,0)');g.fillStyle=tg;g.fillRect(0,1300,W,440);
   const tg2=g.createLinearGradient(0,0,0,460);tg2.addColorStop(0,'rgba(11,11,14,0.8)');tg2.addColorStop(1,'rgba(11,11,14,0)');g.fillStyle=tg2;g.fillRect(0,0,W,460);
   for(const L of LAB){let X,Y;if(L.top){X=W/2;Y=330+(L.row||0)*112}else{const p=L.pos.project(camera);if(p.z>1)continue;X=(p.x*0.5+0.5)*W;Y=(-p.y*0.5+0.5)*H}const k=spring(L.pop);g.save();g.translate(X,Y);g.scale(k,k);g.textAlign='center';g.textBaseline='middle';
     if(L.card){g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(0,0,17,0,TAU);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(0,0,6,0,TAU);g.fill();
@@ -345,7 +345,7 @@ function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElem
   const i=CHUNKS.findIndex((c,k)=>t>=c[0].s-0.05&&t<(CHUNKS[k+1]&&CHUNKS[k+1][0].s-c[c.length-1].e<0.6?CHUNKS[k+1][0].s-0.05:c[c.length-1].e+0.3));
   if(i>=0){const ch=CHUNKS[i];g.textBaseline='middle';const size=96,sp=34,meas=w=>{g.font=`800 ${size}px Fig`;return g.measureText(w).width};
     const ws=ch.map(w=>w.w),lines=[[]];let lw=0;ws.forEach((w,k)=>{const ww=meas(w);if(lw+ww>W-130&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(k);lw+=ww+sp});
-    lines.forEach((ln,li)=>{const tw=ln.reduce((a,k)=>a+meas(ws[k]),0)+sp*(ln.length-1);let x=W/2-tw/2;const y=1318+li*122-(lines.length-1)*61;
+    lines.forEach((ln,li)=>{const tw=ln.reduce((a,k)=>a+meas(ws[k]),0)+sp*(ln.length-1);let x=W/2-tw/2;const y=1500+li*118-(lines.length-1)*59;
       ln.forEach(k=>{const ww=meas(ws[k]),inn=clamp((t-ch[k].s+0.05)/0.13),nextS=k<ch.length-1?ch[k+1].s:1e9,cur=t<nextS-0.03;
         if(inn>0){g.save();g.globalAlpha=inn;if(inn<1)g.filter=`blur(${(1-inn)*7}px)`;g.textAlign='center';
           if(cur){const px=16,bh=size*1.16,x0=x-px,y0=y-bh/2-2,bw=ww+px*2;g.fillStyle='rgba(15,27,58,0.94)';g.fillRect(x0,y0,bw,bh);g.strokeStyle='#4a82ec';g.lineWidth=4;g.strokeRect(x0,y0,bw,bh);
