@@ -341,7 +341,7 @@ function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElem
     g.restore()}
   for(const f of OV){g.save();f(g);g.restore()}
   if(CORNER){g.font='600 34px Inter';g.textAlign='left';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,0.9)';g.lineWidth=8;g.strokeText(CORNER,40,205);g.fillStyle='#fff';g.fillText(CORNER,40,205)}
-  g.font='600 32px Inter';g.textAlign='center';g.fillStyle='rgba(255,255,255,0.30)';g.textAlign='right';g.fillText('InvisiTech',W-40,205);g.textAlign='center';
+  g.font='600 32px Inter';g.textAlign='center';g.fillStyle='rgba(255,255,255,0.30)';{const tx='@TheInvisiTech';g.font='600 34px Inter';const tw=g.measureText(tx).width,x0=W/2-(tw+46)/2,yy=1336;g.save();g.globalAlpha=0.5;g.fillStyle='#E0863A';g.beginPath();g.arc(x0+15,yy,15,0,TAU);g.fill();g.strokeStyle='#1b1c22';g.lineWidth=4;g.beginPath();g.arc(x0+15,yy,6.5,0,TAU);g.stroke();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(tx,x0+42,yy+1);g.restore();g.textAlign='center'}
   const i=CHUNKS.findIndex((c,k)=>t>=c[0].s-0.05&&t<(CHUNKS[k+1]&&CHUNKS[k+1][0].s-c[c.length-1].e<0.6?CHUNKS[k+1][0].s-0.05:c[c.length-1].e+0.3));
   if(i>=0){const ch=CHUNKS[i];g.textBaseline='middle';const size=96,sp=34,meas=w=>{g.font=`800 ${size}px Fig`;return g.measureText(w).width};
     const ws=ch.map(w=>w.w),lines=[[]];let lw=0;ws.forEach((w,k)=>{const ww=meas(w);if(lw+ww>W-130&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(k);lw+=ww+sp});
@@ -355,7 +355,7 @@ function overlay(t){const g=ui;g.clearRect(0,0,W,H);g.drawImage(renderer.domElem
           g.restore()}
         x+=ww+sp})})}
   const a=ease((t-T.voiceEnd-0.15)/0.4);if(a>0){const te=t-T.voiceEnd;g.save();g.globalAlpha=a;g.fillStyle=BGC;g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.font='800 124px Inter';g.shadowColor='rgba(255,170,40,0.7)';g.shadowBlur=36;g.fillStyle=GOLD;
-    g.translate(W/2,H/2-40);const k=spring((te-0.25)/0.7);g.scale(k,k);g.fillText('InvisiTech',0,0);g.shadowBlur=0;g.font='500 46px Inter';g.fillStyle='#d0d2d8';g.globalAlpha=a*ease((te-0.8)/0.4);g.fillText('Follow for more',0,120);g.restore()}}
+    g.translate(W/2,H/2-40);const k=spring((te-0.25)/0.7);g.scale(k,k);g.fillText('InvisiTech',0,0);g.shadowBlur=0;g.font='700 64px Inter';g.fillStyle='#fff';g.globalAlpha=a*ease((te-0.45)/0.3);g.fillText('Follow for more',0,140);g.font='600 40px Inter';g.fillStyle='#b9bcc6';g.fillText('@TheInvisiTech',0,222);g.restore()}}
 
 window.init=async(timing)=>{T=timing;await document.fonts.load('800 100px Fig');await document.fonts.load('500 100px Fig');await document.fonts.load('800 80px Inter');await document.fonts.load('500 80px Inter');await document.fonts.load('600 30px Inter');await document.fonts.load('700 40px Inter');await document.fonts.load('500 40px DejaVu Sans Mono');
   C.bt.x.fillStyle='#1d1e24';C.bt.x.fillRect(0,0,512,256);C.bt.x.fillStyle='#fff';C.bt.x.font='800 150px Inter';C.bt.x.textAlign='center';C.bt.x.textBaseline='middle';C.bt.x.fillText('12V',256,136);C.bt.t.needsUpdate=true;
