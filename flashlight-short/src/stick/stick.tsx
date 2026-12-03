@@ -17,7 +17,7 @@ const rot = (p: Pt, deg: number): Pt => { const r = (deg * Math.PI) / 180; retur
 export type Expr = 'angry' | 'strain' | 'shock' | 'shout' | 'smug' | 'idea' | 'calm' | 'worried';
 type GuyP = {
   x: number; y: number; s?: number; flip?: boolean; lean?: number; tilt?: number;
-  top: string; topSh: string; hair?: boolean; bulky?: boolean; hood?: boolean; bud?: boolean; pack?: boolean;
+  top: string; topSh: string; hair?: boolean; bulky?: boolean; hood?: boolean; grip?: boolean; bud?: boolean; pack?: boolean;
   expr: Expr; look?: Pt; hands: [Pt, Pt]; feet?: [Pt, Pt]; elbow?: [1 | -1, 1 | -1];
   held?: React.ReactNode; heldFar?: React.ReactNode;
 };
@@ -63,6 +63,25 @@ const Face: React.FC<{ expr: Expr; look: Pt }> = ({ expr, look }) => {
   );
 };
 
+// a gloved cartoon hand: palm, four fingers and a thumb. Points along +x (the forearm comes in from -x).
+// grip = fingers curled round something (a wire, a handle); otherwise a loose, slightly open hand.
+const Fist: React.FC<{ grip?: boolean }> = ({ grip }) => {
+  const st = { fill: '#fff', stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const };
+  return grip ? (
+    <g>
+      <path d="M -26 -24 Q -34 0 -26 26 L 8 30 Q 20 4 8 -28 Z" {...st} />
+      {[-21, -7, 7, 21].map((y, i) => <path key={i} d={`M 4 ${y - 7} H 26 Q 38 ${y - 7} 38 ${y} Q 38 ${y + 7} 26 ${y + 7} H 4 Q -2 ${y} 4 ${y - 7} Z`} {...st} />)}
+      {[-21, -7, 7, 21].map((y, i) => <path key={`k${i}`} d={`M 20 ${y - 6} q 5 6 0 12`} fill="none" stroke={INK} strokeWidth={2.6} />)}
+      <path d="M -18 -22 C -12 -44 14 -46 30 -36 C 36 -30 30 -22 22 -24 C 10 -28 0 -24 -6 -14 Z" {...st} />
+    </g>
+  ) : (
+    <g>
+      <path d="M -26 -24 Q -34 0 -26 26 L 14 28 Q 24 2 14 -26 Z" {...st} />
+      {[[-19, -8, 34], [-6, -2, 40], [8, 4, 38], [21, 10, 30]].map(([y, a, len], i) => <g key={i} transform={`translate(10 ${y}) rotate(${a})`}><path d={`M 0 -7 H ${len} Q ${len + 10} -7 ${len + 10} 0 Q ${len + 10} 7 ${len} 7 H 0 Z`} {...st} /><path d={`M ${len * 0.5} -6 q 4 6 0 12`} fill="none" stroke={INK} strokeWidth={2.4} /></g>)}
+      <path d="M -16 -22 C -8 -46 16 -52 26 -44 C 30 -36 22 -32 14 -32 C 6 -30 0 -24 -4 -14 Z" {...st} />
+    </g>
+  );
+};
 export const Guy: React.FC<GuyP> = (g) => {
   const s = g.s ?? 1, lean = g.lean ?? 0, look = g.look ?? [0.4, 0.1];
   const hip: Pt = [0, -230];
@@ -78,8 +97,7 @@ export const Guy: React.FC<GuyP> = (g) => {
         <polyline points={pts} fill="none" stroke={far ? g.topSh : g.top} strokeWidth={g.bulky ? 48 : 30} strokeLinecap="round" strokeLinejoin="round" />
         {g.bulky && (() => { const c: Pt = [el[0] + (hand[0] - el[0]) * 0.8, el[1] + (hand[1] - el[1]) * 0.8]; return <><line x1={c[0]} y1={c[1]} x2={hand[0]} y2={hand[1]} stroke={INK} strokeWidth={62} strokeLinecap="butt" /><line x1={c[0]} y1={c[1]} x2={hand[0]} y2={hand[1]} stroke={g.topSh} strokeWidth={50} strokeLinecap="butt" /><path d={`M ${sh[0] + 6} ${sh[1] + 30} Q ${el[0] - 10} ${el[1] - 16} ${el[0] + 4} ${el[1] + 6}`} fill="none" stroke={g.topSh} strokeWidth={7} strokeLinecap="round" /></>; })()}
         {held && <g transform={`translate(${hand[0]} ${hand[1]})`}>{held}</g>}
-        <circle cx={hand[0]} cy={hand[1]} r={g.bulky ? 32 : 24} fill="#fff" stroke={INK} strokeWidth={6} />
-        <path d={`M ${hand[0] - 14} ${hand[1] - 14} q 14 8 24 0 M ${hand[0] - 4} ${hand[1] + 4} q 10 6 20 -2 M ${hand[0] - 10} ${hand[1] + 18} q 8 4 16 0`} fill="none" stroke={INK} strokeWidth={3.5} strokeLinecap="round" />
+        <g transform={`translate(${hand[0]} ${hand[1]}) rotate(${(Math.atan2(hand[1] - el[1], hand[0] - el[0]) * 180) / Math.PI}) scale(${g.bulky ? 1.2 : 0.9})`}><Fist grip={g.grip} /></g>
       </g>
     );
   };
@@ -381,9 +399,9 @@ export const K8: React.FC = () => {
       <g transform="translate(800 962)"><rect width={250} height={110} rx={14} fill="#26272e" stroke={INK} strokeWidth={6} />{[0, 1].map((i) => <g key={i}><rect x={16 + i * 114} y={14} width={104} height={82} rx={12} fill={i ? '#d2a23a' : '#2f6db3'} stroke={INK} strokeWidth={5} /><rect x={16 + i * 114} y={14} width={104} height={18} rx={9} fill="#fff" opacity={0.25} /></g>)}<path d="M 110 30 l -16 26 h 16 l -10 26 l 30 -34 h -16 l 12 -18 Z" fill="#ffd84a" stroke={INK} strokeWidth={4} strokeLinejoin="round" /></g>
       <g transform="translate(730 1066)"><rect x={-46} y={-40} width={92} height={40} rx={6} fill="#8a5a36" stroke={INK} strokeWidth={5} /><g transform="translate(0 -74) scale(1.1)"><Bulb /></g></g>
       {/* wires */}
-      {[['#d2382e', 'M 640 1004 C 700 940 760 940 812 990'], ['#22232a', 'M 600 1040 C 640 1130 690 1060 700 1046']].map(([c, d], i) => <g key={i} fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth={18} /><path d={d} stroke={c} strokeWidth={10} /></g>)}
+      {[['#d2382e', 'M 600 930 C 680 870 770 920 812 990'], ['#22232a', 'M 548 1066 C 590 1150 680 1090 700 1046']].map(([c, d], i) => <g key={i} fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth={18} /><path d={d} stroke={c} strokeWidth={10} /></g>)}
       <ellipse cx={330} cy={1540} rx={230} ry={30} fill="#000" opacity={0.35} filter="url(#k-blur)" />
-      <Guy {...g} {...STU2} lean={34} tilt={2} expr="angry" look={[0.6, 0.8]} hands={[loc(g, 650, 1000), loc(g, 606, 1044)]} feet={[[-70, 0], [50, 0]]} elbow={[1, 1]} />
+      <Guy {...g} {...STU2} lean={34} tilt={2} expr="angry" look={[0.6, 0.8]} grip hands={[loc(g, 622, 948), loc(g, 570, 1050)]} feet={[[-70, 0], [50, 0]]} elbow={[1, 1]} />
       <rect width={W} height={H} fill="url(#k8-light)" style={{ mixBlendMode: 'screen' }} /><rect width={W} height={H} fill="url(#k8-vig)" />
     </Shot>
   );
