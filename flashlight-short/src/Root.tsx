@@ -5,6 +5,7 @@ import { Composition, Still } from 'remotion';
 import { DURATION, FPS, FlashlightShort } from './video';
 import { S1Room, S2Shout, S3Bulbs, S4Cutaway, S5LooksUp } from './scenes';
 import { BOARD } from './storyboard';
+import { STICK } from './stick/stick';
 import { WalkTest } from './dev/WalkTest';
 import { SHEET, StudentSheet } from './review/Sheet';
 import { FoilBuild } from './review/Desk';
@@ -27,6 +28,8 @@ export const Root: React.FC = () => (
     <Still id="review-2-foil-build" component={FoilBuild} width={1080} height={1920} />
     <Still id="review-3-exterior" component={Exterior} width={1080} height={1920} />
     <Still id="dev-walk" component={WalkTest} width={1080} height={1920} />
+    {/* stick-figure doodle style */}
+    {STICK.map(([id, C]) => <Still key={id} id={`stick-${id}`} component={C} width={1080} height={1920} />)}
     {/* storyboard pass 2: one still per scene beat */}
     {BOARD.map(([id, C]) => <Still key={id} id={`sb-${id}`} component={C} width={1080} height={1920} />)}
     {/* pass 1 art-direction samples (kept for reference) */}
