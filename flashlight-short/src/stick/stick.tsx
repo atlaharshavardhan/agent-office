@@ -17,7 +17,7 @@ const rot = (p: Pt, deg: number): Pt => { const r = (deg * Math.PI) / 180; retur
 export type Expr = 'angry' | 'strain' | 'shock' | 'shout' | 'smug' | 'idea' | 'calm' | 'worried';
 type GuyP = {
   x: number; y: number; s?: number; flip?: boolean; lean?: number; tilt?: number;
-  top: string; topSh: string; hair?: boolean; bud?: boolean; pack?: boolean;
+  top: string; topSh: string; hair?: boolean; bulky?: boolean; hood?: boolean; bud?: boolean; pack?: boolean;
   expr: Expr; look?: Pt; hands: [Pt, Pt]; feet?: [Pt, Pt]; elbow?: [1 | -1, 1 | -1];
   held?: React.ReactNode; heldFar?: React.ReactNode;
 };
@@ -74,11 +74,12 @@ export const Guy: React.FC<GuyP> = (g) => {
     const el = ik(sh, hand, 112, 112, bend), pts = `${sh} ${el} ${hand}`;
     return (
       <g>
-        <polyline points={pts} fill="none" stroke={INK} strokeWidth={42} strokeLinecap="round" strokeLinejoin="round" />
-        <polyline points={pts} fill="none" stroke={far ? g.topSh : g.top} strokeWidth={30} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={pts} fill="none" stroke={INK} strokeWidth={g.bulky ? 60 : 42} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={pts} fill="none" stroke={far ? g.topSh : g.top} strokeWidth={g.bulky ? 48 : 30} strokeLinecap="round" strokeLinejoin="round" />
+        {g.bulky && (() => { const c: Pt = [el[0] + (hand[0] - el[0]) * 0.8, el[1] + (hand[1] - el[1]) * 0.8]; return <><line x1={c[0]} y1={c[1]} x2={hand[0]} y2={hand[1]} stroke={INK} strokeWidth={62} strokeLinecap="butt" /><line x1={c[0]} y1={c[1]} x2={hand[0]} y2={hand[1]} stroke={g.topSh} strokeWidth={50} strokeLinecap="butt" /><path d={`M ${sh[0] + 6} ${sh[1] + 30} Q ${el[0] - 10} ${el[1] - 16} ${el[0] + 4} ${el[1] + 6}`} fill="none" stroke={g.topSh} strokeWidth={7} strokeLinecap="round" /></>; })()}
         {held && <g transform={`translate(${hand[0]} ${hand[1]})`}>{held}</g>}
-        <circle cx={hand[0]} cy={hand[1]} r={24} fill={HEAD} stroke={INK} strokeWidth={6} />
-        <path d={`M ${hand[0] - 8} ${hand[1] - 12} q 10 6 16 0`} fill="none" stroke={INK} strokeWidth={3} />
+        <circle cx={hand[0]} cy={hand[1]} r={g.bulky ? 32 : 24} fill="#fff" stroke={INK} strokeWidth={6} />
+        <path d={`M ${hand[0] - 14} ${hand[1] - 14} q 14 8 24 0 M ${hand[0] - 4} ${hand[1] + 4} q 10 6 20 -2 M ${hand[0] - 10} ${hand[1] + 18} q 8 4 16 0`} fill="none" stroke={INK} strokeWidth={3.5} strokeLinecap="round" />
       </g>
     );
   };
@@ -87,8 +88,10 @@ export const Guy: React.FC<GuyP> = (g) => {
     return (
       <g>
         <polyline points={`${hp} ${kn} ${an}`} fill="none" stroke={far ? '#2a2a30' : INK} strokeWidth={20} strokeLinecap="round" strokeLinejoin="round" />
-        <path d={`M ${ft[0] - 22} ${ft[1] - 26} h 30 q 38 2 40 26 h -70 Z`} fill="#2b2b33" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
-        <path d={`M ${ft[0] - 24} ${ft[1] - 4} h 74`} stroke="#f3f2ed" strokeWidth={7} strokeLinecap="round" />
+        <path d={`M ${ft[0] - 26} ${ft[1] - 34} h 34 q 48 2 52 34 h -86 Z`} fill="#3a3a44" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+        <path d={`M ${ft[0] + 26} ${ft[1] - 22} q 30 4 34 22 h -40 Z`} fill="#fff" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+        <path d={`M ${ft[0] - 28} ${ft[1] - 3} h 90`} stroke="#fff" strokeWidth={9} strokeLinecap="round" />
+        <path d={`M ${ft[0] - 6} ${ft[1] - 30} l 14 10 M ${ft[0] + 6} ${ft[1] - 32} l 14 10`} stroke="#fff" strokeWidth={4} strokeLinecap="round" />
       </g>
     );
   };
@@ -99,7 +102,9 @@ export const Guy: React.FC<GuyP> = (g) => {
       <g transform={`translate(${hip[0]} ${hip[1]}) rotate(${lean})`}>
         {g.pack && <path d="M -56 -196 q -64 6 -62 96 q 2 70 62 74 Z" fill="#26272e" stroke={INK} strokeWidth={6} strokeLinejoin="round" />}
         {g.hair && <path d="M -50 -214 q -6 -44 34 -40 q 30 4 28 34 Z" fill={g.topSh} stroke={INK} strokeWidth={6} strokeLinejoin="round" />}
-        <path d="M -54 -202 Q 0 -218 56 -202 L 66 14 Q 0 28 -64 14 Z" fill={g.top} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+        {g.hood && <path d="M -64 -196 C -110 -214 -112 -292 -56 -300 C -20 -302 4 -270 0 -226 Z" fill={g.topSh} stroke={INK} strokeWidth={6} strokeLinejoin="round" />}
+        <path d={g.bulky ? 'M -66 -206 Q 0 -226 66 -204 C 84 -120 86 -50 78 14 Q 0 30 -78 14 C -88 -60 -84 -130 -66 -206 Z' : 'M -54 -202 Q 0 -218 56 -202 L 66 14 Q 0 28 -64 14 Z'} fill={g.top} stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+        {g.bulky && <><path d="M -78 -8 Q 0 8 78 -8 L 78 14 Q 0 30 -78 14 Z" fill={g.topSh} stroke={INK} strokeWidth={5} strokeLinejoin="round" />{[-56, -34, -12, 10, 32, 54].map((x) => <line key={x} x1={x} y1={0} x2={x} y2={20} stroke={INK} strokeWidth={3} />)}<path d="M -40 -150 q 20 30 10 70 M 50 -160 q -14 40 -4 80" fill="none" stroke={g.topSh} strokeWidth={7} strokeLinecap="round" /></>}
         <path d="M -54 -202 L -64 14 Q -44 20 -30 20 L -22 -206 Z" fill={g.topSh} opacity={0.75} />
         {g.hair
           ? <><path d="M -10 -70 h 60 l 6 52 h -72 Z" fill="none" stroke={INK} strokeWidth={4} strokeLinejoin="round" /><path d="M 14 -200 v 56 M 34 -200 v 60" stroke={INK} strokeWidth={4} strokeLinecap="round" /><path d="M -64 0 Q 0 14 66 0" fill="none" stroke={INK} strokeWidth={4} /></>
@@ -109,7 +114,8 @@ export const Guy: React.FC<GuyP> = (g) => {
         <circle r={92} fill={HEAD} stroke={INK} strokeWidth={7} />
         <path d="M -24 -88 A 92 92 0 0 0 -24 88 A 140 140 0 0 1 -24 -88 Z" fill="#c8c7c2" />
         {g.hair && <path d="M -66 -64 q -4 -40 22 -52 q -4 16 4 22 q 8 -34 38 -34 q -8 16 0 22 q 18 -20 44 -10 q -16 8 -14 22 q 22 -4 36 16 Q 30 -92 -66 -64 Z" fill="#1c1c22" stroke={INK} strokeWidth={5} strokeLinejoin="round" />}
-        <Face expr={g.expr} look={look} />
+        <clipPath id={`hc-${Math.round(g.x)}-${Math.round(g.y)}`}><circle r={89} /></clipPath>
+        <g clipPath={`url(#hc-${Math.round(g.x)}-${Math.round(g.y)})`}><Face expr={g.expr} look={look} /></g>
         {g.bud && <g><circle cx={-58} cy={10} r={13} fill="#fff" stroke={INK} strokeWidth={4} /><rect x={-64} y={16} width={10} height={30} rx={5} fill="#fff" stroke={INK} strokeWidth={4} /></g>}
       </g>
       {arm(shN, g.hands[1], eb[1], false, g.held)}
@@ -119,6 +125,7 @@ export const Guy: React.FC<GuyP> = (g) => {
 
 // ------------------------------------------------------------------ shared scene bits
 const STU = { top: '#f2b014', topSh: '#c8870a', hair: true };
+const STU2 = { ...STU, bulky: true, hood: true };
 const FRD = { top: '#c8352e', topSh: '#932220', bud: true, pack: true };
 const Defs: React.FC = () => (
   <defs>
@@ -325,4 +332,60 @@ export const K7: React.FC = () => {
     </Shot>
   );
 };
-export const STICK: [string, React.FC][] = [['01-door-stuck', K1], ['02-power-cut', K2], ['03-shout', K3], ['04-earbuds', K4], ['05-bulb-burns', K5], ['06-foil-beam', K6], ['07-he-looks-up', K7]];
+// 8 · style test: full figure wiring the bulb, detailed room (bricks, wood grain, window light)
+const rnd = (i: number) => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
+export const K8: React.FC = () => {
+  const g = { x: 250, y: 1530, s: 1.75 };
+  const BR = ['#a5533a', '#b25c40', '#9a4a34', '#b8674a', '#a8563c'];
+  return (
+    <Shot bg="#a5533a">
+      <defs>
+        <linearGradient id="k8-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fc0ea" /><stop offset="1" stopColor="#dcecf8" /></linearGradient>
+        <linearGradient id="k8-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9a6a42" /><stop offset="1" stopColor="#6a4226" /></linearGradient>
+        <linearGradient id="k8-bench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8a5a34" /><stop offset="1" stopColor="#5e3a20" /></linearGradient>
+        <linearGradient id="k8-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity={0.28} /><stop offset="0.6" stopColor="#fff" stopOpacity={0} /></linearGradient>
+        <radialGradient id="k8-vig" cx="0.45" cy="0.45" r="0.8"><stop offset="0.6" stopColor="#000" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.4} /></radialGradient>
+        <filter id="k8-far"><feGaussianBlur stdDeviation="5" /></filter>
+      </defs>
+      {/* brick wall */}
+      <rect width={W} height={1500} fill="#d9cdbd" />
+      {Array.from({ length: 26 }, (_, r) => Array.from({ length: 9 }, (_, c) => {
+        const x = c * 150 - (r % 2 ? 75 : 0) - 20, y = r * 58, k = rnd(r * 13 + c);
+        return <g key={`${r}-${c}`}><rect x={x} y={y} width={142} height={50} rx={5} fill={BR[Math.floor(k * 5)]} /><rect x={x} y={y} width={142} height={10} rx={5} fill="#fff" opacity={0.1} /><rect x={x} y={y + 40} width={142} height={10} rx={5} fill="#000" opacity={0.14} /></g>;
+      }))}
+      {/* window with daylight */}
+      <g>
+        <rect x={40} y={170} width={400} height={560} fill="#f1ebe0" stroke={INK} strokeWidth={6} />
+        <rect x={68} y={198} width={344} height={504} fill="url(#k8-sky)" stroke={INK} strokeWidth={4} />
+        <g filter="url(#k8-far)"><ellipse cx={130} cy={640} rx={120} ry={90} fill="#5f9a54" /><ellipse cx={330} cy={660} rx={130} ry={80} fill="#4c8546" /><rect x={230} y={520} width={120} height={180} fill="#b98a6a" /><polygon points="210,520 290,450 370,520" fill="#a8523a" /><ellipse cx={300} cy={290} rx={90} ry={26} fill="#fff" opacity={0.9} /></g>
+        <rect x={228} y={198} width={24} height={504} fill="#f1ebe0" stroke={INK} strokeWidth={4} /><rect x={68} y={430} width={344} height={22} fill="#f1ebe0" stroke={INK} strokeWidth={4} />
+        <rect x={16} y={726} width={448} height={34} fill="#e2d9c8" stroke={INK} strokeWidth={6} />
+      </g>
+      {/* shelf with jars */}
+      <rect x={620} y={420} width={420} height={26} fill="#7a4c2a" stroke={INK} strokeWidth={5} />
+      {[[660, '#7fb0c9'], [760, '#d8b25a'], [860, '#9cc48a'], [950, '#c97f7f']].map(([x, c], i) => <g key={i}><rect x={x as number} y={330 + (i % 2) * 14} width={64} height={90 - (i % 2) * 14} rx={10} fill={c as string} stroke={INK} strokeWidth={5} /><rect x={(x as number) + 8} y={318 + (i % 2) * 14} width={48} height={16} rx={4} fill="#d9d2c4" stroke={INK} strokeWidth={4} /></g>)}
+      {/* floor planks in perspective */}
+      <rect y={1500} width={W} height={420} fill="url(#k8-floor)" /><rect y={1486} width={W} height={26} fill="#5a361e" stroke={INK} strokeWidth={4} />
+      {Array.from({ length: 9 }, (_, i) => <line key={i} x1={i * 150 - 60} y1={1512} x2={i * 250 - 480} y2={1920} stroke="#4e2e18" strokeWidth={5} />)}
+      {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M ${rnd(i) * 1000} ${1560 + rnd(i + 9) * 330} q 60 -8 130 0`} stroke="#5a381f" strokeWidth={3} fill="none" opacity={0.6} />)}
+      {/* workbench */}
+      <g>
+        <ellipse cx={840} cy={1530} rx={300} ry={30} fill="#000" opacity={0.3} filter="url(#k-blur)" />
+        <rect x={640} y={1120} width={460} height={400} fill="url(#k8-bench)" stroke={INK} strokeWidth={6} />
+        {[1200, 1290, 1380, 1460].map((y) => <path key={y} d={`M 650 ${y} q 200 -12 440 0`} stroke="#4a2c16" strokeWidth={3} fill="none" opacity={0.7} />)}
+        <rect x={610} y={1070} width={500} height={56} rx={6} fill="#a87444" stroke={INK} strokeWidth={6} />
+        <path d="M 620 1084 q 240 -10 480 0" stroke="#c99560" strokeWidth={5} fill="none" />
+        <rect x={700} y={1230} width={300} height={130} rx={8} fill="#6e4426" stroke={INK} strokeWidth={5} /><circle cx={850} cy={1295} r={14} fill="#d0a848" stroke={INK} strokeWidth={4} />
+      </g>
+      {/* battery pack and the bulb in its holder */}
+      <g transform="translate(800 962)"><rect width={250} height={110} rx={14} fill="#26272e" stroke={INK} strokeWidth={6} />{[0, 1].map((i) => <g key={i}><rect x={16 + i * 114} y={14} width={104} height={82} rx={12} fill={i ? '#d2a23a' : '#2f6db3'} stroke={INK} strokeWidth={5} /><rect x={16 + i * 114} y={14} width={104} height={18} rx={9} fill="#fff" opacity={0.25} /></g>)}<path d="M 110 30 l -16 26 h 16 l -10 26 l 30 -34 h -16 l 12 -18 Z" fill="#ffd84a" stroke={INK} strokeWidth={4} strokeLinejoin="round" /></g>
+      <g transform="translate(730 1066)"><rect x={-46} y={-40} width={92} height={40} rx={6} fill="#8a5a36" stroke={INK} strokeWidth={5} /><g transform="translate(0 -74) scale(1.1)"><Bulb /></g></g>
+      {/* wires */}
+      {[['#d2382e', 'M 640 1004 C 700 940 760 940 812 990'], ['#22232a', 'M 600 1040 C 640 1130 690 1060 700 1046']].map(([c, d], i) => <g key={i} fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth={18} /><path d={d} stroke={c} strokeWidth={10} /></g>)}
+      <ellipse cx={330} cy={1540} rx={230} ry={30} fill="#000" opacity={0.35} filter="url(#k-blur)" />
+      <Guy {...g} {...STU2} lean={34} tilt={2} expr="angry" look={[0.6, 0.8]} hands={[loc(g, 650, 1000), loc(g, 606, 1044)]} feet={[[-70, 0], [50, 0]]} elbow={[1, 1]} />
+      <rect width={W} height={H} fill="url(#k8-light)" style={{ mixBlendMode: 'screen' }} /><rect width={W} height={H} fill="url(#k8-vig)" />
+    </Shot>
+  );
+};
+export const STICK: [string, React.FC][] = [['08-style-test', K8], ['01-door-stuck', K1], ['02-power-cut', K2], ['03-shout', K3], ['04-earbuds', K4], ['05-bulb-burns', K5], ['06-foil-beam', K6], ['07-he-looks-up', K7]];
