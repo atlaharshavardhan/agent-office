@@ -213,10 +213,19 @@ for s, sx in (("L", 1), ("R", -1)):
     hp_, kn, an = J["hip." + s], J["kn." + s], J["an." + s]
     leg = tube([hp_, kn, an], [0.09, 0.074, 0.062], "pants", "Leg")
     PARTS["Trousers"].append(chain(leg, [hp_, kn, an], ["thigh." + s, "shin." + s], 0.1))
-    c = Vector((sx * 0.22, -0.18, 0.2))
-    PARTS["Shoes"].append(rigid(rbox(c, (0.16, 0.4, 0.15), "black", 0.85), "foot." + s))
-    PARTS["Shoes"].append(rigid(rbox(Vector((c.x, c.y - 0.01, 0.065)), (0.175, 0.43, 0.07), "white", 0.95), "foot." + s))
-    PARTS["Shoes"].append(rigid(torus(an + Vector((0, 0, 0.05)), 0.085, 0.035, "black"), "foot." + s))
+    # rounded sneaker: soft black upper sitting in a thick white sole that wraps up over the toe
+    x = sx * 0.22
+    sole = tube([(0, 0.26, 0), (0, 0.2, 0), (0, 0.0, 0), (0, -0.4, 0), (0, -0.68, 0), (0, -0.745, 0)],
+                [0.04, 0.15, 0.175, 0.175, 0.15, 0.04], "white", "ShoeSole")
+    sole.location = (x, 0, 0.085); sole.scale = (1.0, 1, 0.5)
+    PARTS["Shoes"].append(rigid(sole, "foot." + s))
+    upper = tube([(0, 0.22, 0), (0, 0.16, 0), (0, -0.1, 0), (0, -0.42, -0.03), (0, -0.58, -0.06), (0, -0.63, -0.07)],
+                 [0.04, 0.13, 0.155, 0.145, 0.11, 0.03], "black", "ShoeUpper")
+    upper.location = (x, 0, 0.2); upper.scale = (1.0, 1, 0.85)
+    PARTS["Shoes"].append(rigid(upper, "foot." + s))
+    PARTS["Shoes"].append(rigid(sphere((x, -0.555, 0.135), (0.158, 0.17, 0.105), "white", sub=2), "foot." + s))  # toe cap
+    PARTS["Shoes"].append(rigid(sphere((x, 0.1, 0.27), (0.12, 0.12, 0.12), "black"), "foot." + s))              # ankle opening
+    PARTS["Shoes"].append(rigid(torus(an + Vector((0, 0.03, 0.08)), 0.08, 0.028, "black"), "foot." + s))         # ankle collar
 
 # ------------------------------------------------------------------ armature
 arm_d = bpy.data.armatures.new("GuyRig")
