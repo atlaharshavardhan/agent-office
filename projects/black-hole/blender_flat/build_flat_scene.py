@@ -11,6 +11,9 @@ import bpy, bmesh, math, os, sys, random
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "flat_scene_preview.png")
 SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 16
+T = float(os.environ.get("BH_T", "0"))          # animation time in seconds
+SAVE_BLEND = os.environ.get("BH_SAVE", "1") == "1"
+DUR = 8.0
 W, H = 1080, 1920
 D = math.pi / 180
 
@@ -139,18 +142,30 @@ def disk_pt(r, th):
     lx, ly = r * math.cos(th), r * K * math.sin(th)
     return (C[0] + lx * cph - ly * sph, C[1] + lx * sph + ly * cph, math.sin(th) > 0)
 
-def spiral(th0, th1, r0, r1, w, col, back_coll, front_coll, head=1.15, N=120, taper=True):
+def omega(r):
+    """Orbital speed (rad/s): inner matter swirls faster, like a real disk."""
+    return 42 * D * (350.0 / r) ** 1.5
+
+def tint(hexcol, k):
+    h = hexcol.lstrip("#")
+    c = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#%02X%02X%02X" % tuple(int(v + (255 - v) * k) for v in c)
+
+def spiral(th0, th1, r0, r1, w, col, back_coll, front_coll, head=1.15, N=120, taper=True, ta=0.0, tb=1.0):
     run, rf = [], None
     def flush():
         if len(run) > 1:
             l, r_ = ribbon(run)
             strip("Band", l, r_, col, front_coll if rf else back_coll)
     for i in range(N + 1):
-        t = i / N
+        tl = i / N                                   # position within the drawn piece
+        t = ta + (tb - ta) * tl                      # position along the whole band path
         th = th0 + (th1 - th0) * t
         e = 1 - (1 - t) ** 1.8
         x, y, front = disk_pt(r0 + (r1 - r0) * e, th)
-        if taper:   # long pointed flame head, rounded tail into the disk
+        if taper == "streak":   # travelling flame: pointed at both ends
+            shape = math.sin(math.pi * tl) ** 0.8
+        elif taper:   # long pointed flame head, rounded tail into the disk
             u = min(1.0, t / 0.35)
             shape = (u * u * (3 - 2 * u)) ** 1.2 * (math.sin(math.pi * min(1.0, t * head)) ** 0.3)
         else:
@@ -175,7 +190,8 @@ for i in range(150):
     if math.hypot(x - C[0], (y - C[1]) * 1.3) < 560:
         continue
     r = 1.4 + random.random() * 1.6 if random.random() < 0.8 else 3 + random.random() * 2.2
-    poly("Star", circle_pts(x, y, r, 10), random.choice(["#B9A2F0", "#FFFFFF", "#8E78D6"]), c_st)
+    tw = 1.0 + 0.35 * math.sin(T * (1.3 + (i % 7) * 0.4) + i)
+    poly("Star", circle_pts(x, y, r * tw, 10), random.choice(["#B9A2F0", "#FFFFFF", "#8E78D6"]), c_st)
 
 # Planets with crescent lighting (light comes from the black hole)
 c_pl = collection("Planets")
@@ -194,6 +210,13 @@ c_front = collection("Disk Front")
 
 for r, w, col in ((620, 190, "#3A1468"), (520, 140, "#7E1D88"), (445, 100, "#C9296E"), (390, 70, "#F2621F"), (348, 46, "#FFB12E"), (318, 22, "#FFE7B0")):
     spiral(-180 * D, 182 * D, r, r, w, col, c_back, c_front, N=180, taper=False)   # closed ring
+STREAKS = []
+def HIGHLIGHT(r):
+    """Highlight colour for a band at radius r: the next-warmer colour of the disk palette."""
+    for lim, col in ((590, "#7E2AA8"), (490, "#C13AA0"), (425, "#F26A8A"), (378, "#FFA54D"), (340, "#FFE38A")):
+        if r > lim:
+            return col
+    return "#FFFFFF"
 bands = [
     ((600, 680), (110, 150), ("#4A1878", "#5E1F95"), 3),
     ((500, 570), (80, 110), ("#9A2190", "#7A1A82"), 3),
@@ -207,17 +230,37 @@ for (r0_, r1_), (w0, w1), cols, n in bands:
         rEnd = r0_ + random.random() * (r1_ - r0_)
         th0 = (125 + random.random() * 45) * D
         th1 = th0 + (200 + random.random() * 160) * D
-        spiral(th0, th1, rEnd + 90 + random.random() * 200, rEnd, w0 + random.random() * (w1 - w0), cols[i % len(cols)], c_back, c_front)
+        r0b, wb = rEnd + 90 + random.random() * 200, w0 + random.random() * (w1 - w0)
+        col = cols[i % len(cols)]
+        spiral(th0, th1, r0b, rEnd, wb, col, c_back, c_front)
+        STREAKS.append((th0, th1, r0b, rEnd, wb, col))
 for i in range(6):
     rEnd = 350 + random.random() * 160
     th0 = (130 + random.random() * 30) * D
     spiral(th0, th0 + (70 + random.random() * 70) * D, rEnd + 80 + random.random() * 120, rEnd, 10 + random.random() * 10,
            ("#FFF4D6", "#FFD24A", "#FF9A3D")[i % 3], c_back, c_front)
+# travelling flame streaks: matter flowing along each band toward the hole (loops every 4 s)
+for j, (th0, th1, r0b, rEnd, wb, col) in enumerate(STREAKS):
+    for k in range(2):
+        u = ((j * 0.37 + k * 0.5) + T / (3.0 + (j % 3) * 0.5)) % 1.0
+        ln = 0.22
+        ta, tb = u - ln, u
+        if ta < 0.02:
+            continue
+        hl = HIGHLIGHT(rEnd)                                  # saturated highlight, never greyish
+        spiral(th0, th1, r0b, rEnd, wb * 0.55, hl, c_back, c_front, N=40, taper="streak", ta=ta, tb=min(tb, 0.995))
+# bright arcs riding the closed rings, orbiting faster closer in
+for r, w in ((620, 190), (520, 140), (445, 100), (390, 70), (348, 46)):
+    for k in range(3):
+        a0 = (k * 120 + r) * D + omega(r) * T
+        spiral(a0, a0 + 38 * D, r, r, w * 0.35, HIGHLIGHT(r), c_back, c_front, N=30, taper="streak")
+
 # speckles on the front of the disk (texture like flat editorial art)
 for i in range(40):
     th = (20 + random.random() * 150) * D
-    x, y, _ = disk_pt(360 + random.random() * 260, th)
-    poly("Speckle", circle_pts(x, y, 2.5 + random.random() * 3, 8), random.choice(["#FF9A3D", "#E0405F", "#2A0E45"]), c_front)
+    rr = 360 + random.random() * 260
+    x, y, fr = disk_pt(rr, th + omega(rr) * T)
+    poly("Speckle", circle_pts(x, y, 2.5 + random.random() * 3, 8), random.choice(["#FF9A3D", "#E0405F", "#2A0E45"]), c_front if fr else c_back)
 
 poly("Event Horizon", circle_pts(C[0], C[1], R, 128), "#0A0412", c_hole)
 poly("Shadow Core", circle_pts(C[0], C[1], R - 60, 128), "#06020C", c_hole)
@@ -227,7 +270,8 @@ for dr, w, col, a0, a1 in ((16, 26, "#FFF1C9", 125, 330), (42, 22, "#FFD24A", 12
     for i in range(101):
         t = i / 100
         a = (a0 + (a1 - a0) * t) * D
-        pts.append((C[0] + (R + dr) * math.cos(a), C[1] + (R + dr) * math.sin(a), w * (math.sin(math.pi * t) ** 0.5) + 0.5))
+        pulse = 1.0 + 0.06 * math.sin(T * 2.2 + dr * 0.1 + t * 4)
+        pts.append((C[0] + (R + dr) * math.cos(a), C[1] + (R + dr) * math.sin(a), w * pulse * (math.sin(math.pi * t) ** 0.5) + 0.5))
     l, r_ = ribbon(pts)
     strip("Lensed Band", l, r_, col, c_lens)
 
@@ -236,6 +280,17 @@ c_deb = collection("Debris")
 for x, y, s, rt in ((560, 1060, 34, 15), (700, 990, 20, -10), (420, 1180, 26, 30), (800, 1120, 14, 5), (330, 1320, 30, -20),
                     (620, 1250, 12, 40), (980, 1180, 22, 10), (1030, 1290, 12, -30), (470, 1460, 18, 20), (260, 1430, 10, 0),
                     (720, 1520, 26, -15), (880, 1420, 10, 25), (520, 1600, 9, 0)):
+    vx, vy = x - C[0], y - C[1]
+    dist, ang = math.hypot(vx, vy), math.atan2(vy, vx)
+    ang += (3.5 * D) * (700 / dist) ** 1.3 * T               # orbit (clockwise on screen)
+    dist *= max(0.0, 1 - 0.02 * T * (700 / dist))            # pulled inward
+    if dist < R + 70:
+        continue                                             # swallowed
+    x, y = C[0] + dist * math.cos(ang), C[1] + dist * math.sin(ang)
+    if y < C[1] and abs(x - C[0]) < R + 40:
+        continue                                             # behind the hole
+    s *= min(1.0, (dist - R) / 220)                          # shrink as it nears the edge
+    rt += (35 + s) * T * (1 if rt >= 0 else -1)
     body = [(x - s, y - s * .2), (x - s * .5, y - s * .75), (x + s * .7, y - s * .65), (x + s, y), (x + s * .6, y + s * .6), (x - s * .7, y + s * .55)]
     top = [(x - s, y - s * .2), (x - s * .5, y - s * .75), (x + s * .7, y - s * .65), (x + s * .3, y - s * .15)]
     lit = [(x + s * .7, y - s * .65), (x + s, y), (x + s * .75, y + s * .2), (x + s * .45, y - s * .3)]
@@ -261,16 +316,22 @@ for p1, p2, w, col in (((60, 1640), (150, 1730), 16, "#FFFFFF"), ((40, 1700), (1
 # ------------------------------------------------------------------ flat astronaut (reusable collection)
 c_astro = collection("Astronaut")
 AX, AY, AS = 40, 1110, 1.15                     # placement of the 300x300 design box
+A_ROT = 5 * math.sin(math.tau * T / DUR) - 2 * T / DUR          # degrees
+A_DX = 8 * math.sin(math.tau * T / 4.0) + 26 * T / DUR
+A_DY = 12 * math.sin(math.tau * T / 5.0) - 30 * T / DUR
 L1, L2, L3, DK, GL = "#ECE4FB", "#CDBDF0", "#B3A0E6", "#3E2470", "#4A2A7A"
 def A(pts):
-    return [(AX + x * AS, AY + y * AS) for x, y in pts]
+    pts = rot_pts(pts, A_ROT, 150, 170)
+    return [(AX + A_DX + x * AS, AY + A_DY + y * AS) for x, y in pts]
 def ap(name, pts, col):
     return poly("Astro " + name, A(pts), col, c_astro)
 
 # tether first (behind the astronaut): backpack -> hatch
 bx, by = 72, 168
 tpts = []
-P0 = (AX + bx * AS, AY + by * AS); P1 = (P0[0] - 60, P0[1] + 120); P2 = (P0[0] + 80, P0[1] + 230); P3 = (250, 1598)
+P0 = A([(bx, by)])[0]
+sway = 22 * math.sin(math.tau * T / 3.0)
+P1 = (P0[0] - 60 + sway, P0[1] + 120); P2 = (P0[0] + 80 - sway * 0.6, P0[1] + 230); P3 = (250, 1598)
 for i in range(61):
     t = i / 60
     x = (1 - t) ** 3 * P0[0] + 3 * (1 - t) ** 2 * t * P1[0] + 3 * (1 - t) * t * t * P2[0] + t ** 3 * P3[0]
@@ -302,9 +363,11 @@ ap("Visor Glint", capsule_pts((192, 58), (210, 63), 6), "#FFF0B8")
 
 # ------------------------------------------------------------------ camera + render
 cam_d = bpy.data.cameras.new("Cam")
-cam_d.type = "ORTHO"; cam_d.ortho_scale = H / 100.0
+k_zoom = 1 - 0.05 * (T / DUR) ** 1.2                    # slow push-in
+cam_d.type = "ORTHO"; cam_d.ortho_scale = H / 100.0 * k_zoom
 cam = bpy.data.objects.new("Cam", cam_d); scene.collection.objects.link(cam)
-cam.location = (0, 0, 500)
+px, py = to3((C[0] - 120, C[1] + 200))                  # zoom toward a point just below-left of the hole
+cam.location = (px * (1 - k_zoom), py * (1 - k_zoom), 500)
 cam_d.clip_end = 2000
 scene.camera = cam
 r = scene.render
@@ -320,6 +383,7 @@ scene.view_settings.look = "None"
 w = bpy.data.worlds.new("World"); scene.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
 r.filepath = OUT
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "flat_scene.blend"))
+if SAVE_BLEND:
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "flat_scene.blend"))
 bpy.ops.render.render(write_still=True)
 print("DONE", OUT, "objects:", len(bpy.data.objects))
