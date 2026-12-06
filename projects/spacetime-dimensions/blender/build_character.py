@@ -131,18 +131,18 @@ def chain(o, joints, bones, blend=0.12):
 
 PARTS = {"Head": [], "Hair": [], "Hoodie": [], "Trousers": [], "Hands": [], "Shoes": []}
 
-# ------------------------------------------------------------------ proportions (head diameter = 1.0)
-HEADC = Vector((0, 0, 2.72)); HR = 0.5
+# ------------------------------------------------------------------ proportions (head diameter = 1.0, ~5.3 heads tall)
+HEADC = Vector((0, 0, 4.6)); HR = 0.5
 J = {  # joints
-    "hips": Vector((0, 0, 1.3)), "spine": Vector((0, 0, 1.6)), "chest": Vector((0, 0, 1.88)),
-    "neck": Vector((0, 0, 2.18)), "head": Vector((0, 0, 2.3)), "headtop": Vector((0, 0, 3.2)),
-    "hood": Vector((0, 0.2, 2.16)), "hoodtip": Vector((0, 0.36, 1.8)),
+    "hips": Vector((0, 0, 2.3)), "spine": Vector((0, 0, 2.9)), "chest": Vector((0, 0, 3.5)),
+    "neck": Vector((0, 0, 4.05)), "head": Vector((0, 0, 4.18)), "headtop": Vector((0, 0, 5.1)),
+    "hood": Vector((0, 0.32, 4.0)), "hoodtip": Vector((0, 0.5, 3.55)),
 }
 for s, sx in (("L", 1), ("R", -1)):
-    J["sh." + s] = Vector((sx * 0.24, 0, 2.08)); J["el." + s] = Vector((sx * 0.47, 0.04, 1.72))
-    J["wr." + s] = Vector((sx * 0.66, 0, 1.36))
-    J["hip." + s] = Vector((sx * 0.12, 0, 1.36)); J["kn." + s] = Vector((sx * 0.14, -0.04, 0.78))
-    J["an." + s] = Vector((sx * 0.155, 0, 0.2))
+    J["sh." + s] = Vector((sx * 0.36, 0, 3.85)); J["el." + s] = Vector((sx * 0.62, 0.05, 3.0))
+    J["wr." + s] = Vector((sx * 0.76, 0, 2.15))
+    J["hip." + s] = Vector((sx * 0.17, 0, 2.3)); J["kn." + s] = Vector((sx * 0.19, -0.05, 1.25))
+    J["an." + s] = Vector((sx * 0.21, 0, 0.26))
 EYE = {s: HEADC + Vector((sx * 0.115, -0.478, 0.02)) for s, sx in (("L", 1), ("R", -1))}
 BROW = {s: HEADC + Vector((sx * 0.12, -0.475, 0.19)) for s, sx in (("L", 1), ("R", -1))}
 MOUTH = HEADC + Vector((0, -0.465, -0.19))
@@ -186,21 +186,21 @@ setmat(hair, "hair")
 PARTS["Hair"].append(hair)
 
 # ------------------------------------------------------------------ hoodie
-torso = tube([(0, 0, 1.3), (0, 0, 1.42), (0, 0, 1.8), (0, 0, 2.1), (0, 0, 2.28)], [0.17, 0.27, 0.31, 0.25, 0.13], "navy", "Torso")
-PARTS["Hoodie"].append(chain(torso, [J["hips"], J["spine"], J["chest"], J["neck"], J["head"]], ["hips", "spine", "chest", "neck"], 0.1))
-PARTS["Hoodie"].append(rigid(torus((0, 0, 1.44), 0.262, 0.04, "navy"), "hips"))                          # hem band
-PARTS["Hoodie"].append(rigid(torus((0, 0, 2.2), 0.17, 0.07, "navy", scale=(1.1, 1.05, 1)), "chest"))     # hood collar
-hood = tube([(0, 0.05, 2.14), (0, 0.24, 2.12), (0, 0.34, 1.95), (0, 0.36, 1.8)], [0.2, 0.21, 0.17, 0.07], "navy", "Hood")
-PARTS["Hoodie"].append(chain(hood, [(0, 0, 2.14), J["hood"], J["hoodtip"]], ["chest", "hood"], 0.1))
+torso = tube([(0, 0, 1.97), (0, 0, 2.0), (0, 0, 2.06), (0, 0, 2.15), (0, 0, 2.3), (0, 0, 2.9), (0, 0, 3.5), (0, 0, 3.95), (0, 0, 4.14)],
+             [0.04, 0.2, 0.31, 0.39, 0.45, 0.47, 0.43, 0.34, 0.15], "navy", "Torso")                                         # long bean body
+PARTS["Hoodie"].append(chain(torso, [J["hips"], J["spine"], J["chest"], J["neck"], J["head"]], ["hips", "spine", "chest", "neck"], 0.15))
+PARTS["Hoodie"].append(rigid(torus((0, 0, 4.06), 0.21, 0.075, "navy", scale=(1.1, 1.05, 1)), "chest"))    # hood collar
+hood = tube([(0, 0.08, 4.02), (0, 0.32, 4.0), (0, 0.46, 3.8), (0, 0.5, 3.55)], [0.25, 0.26, 0.21, 0.08], "navy", "Hood")
+PARTS["Hoodie"].append(chain(hood, [(0, 0, 4.02), J["hood"], J["hoodtip"]], ["chest", "hood"], 0.12))
 for sx in (-1, 1):                                                                                        # drawstrings
-    a = Vector((sx * 0.085, -0.2, 2.14)); b = a + Vector((sx * 0.02, -0.05, -0.36 - 0.05 * (sx < 0)))
-    PARTS["Hoodie"].append(rigid(tube([a, (a + b) / 2 + Vector((0, -0.03, 0)), b], [0.013] * 3, "white", "String"), "chest"))
-    PARTS["Hoodie"].append(rigid(sphere(b, (0.019, 0.019, 0.034), "white"), "chest"))
+    a = Vector((sx * 0.1, -0.33, 3.98)); b = a + Vector((sx * 0.02, -0.07, -0.5 - 0.06 * (sx < 0)))
+    PARTS["Hoodie"].append(rigid(tube([a, (a + b) / 2 + Vector((0, -0.04, 0)), b], [0.015] * 3, "white", "String"), "chest"))
+    PARTS["Hoodie"].append(rigid(sphere(b, (0.022, 0.022, 0.04), "white"), "chest"))
 
 # ------------------------------------------------------------------ arms + mitten fists
 for s, sx in (("L", 1), ("R", -1)):
     sh, el, wr = J["sh." + s], J["el." + s], J["wr." + s]
-    arm_t = tube([sh, el, wr], [0.085, 0.07, 0.058], "navy", "Arm")
+    arm_t = tube([sh, el, wr], [0.085, 0.072, 0.06], "navy", "Arm")
     PARTS["Hoodie"].append(chain(arm_t, [sh, el, wr], ["upper_arm." + s, "forearm." + s], 0.1))
     d = (wr - el).normalized()
     PARTS["Hoodie"].append(rigid(torus(wr, 0.06, 0.02, "navy", d), "hand." + s))
@@ -211,12 +211,12 @@ for s, sx in (("L", 1), ("R", -1)):
 # ------------------------------------------------------------------ legs + sneakers
 for s, sx in (("L", 1), ("R", -1)):
     hp_, kn, an = J["hip." + s], J["kn." + s], J["an." + s]
-    leg = tube([hp_, kn, an], [0.09, 0.07, 0.058], "pants", "Leg")
+    leg = tube([hp_, kn, an], [0.09, 0.074, 0.062], "pants", "Leg")
     PARTS["Trousers"].append(chain(leg, [hp_, kn, an], ["thigh." + s, "shin." + s], 0.1))
-    c = Vector((sx * 0.155, -0.13, 0.165))
-    PARTS["Shoes"].append(rigid(rbox(c, (0.13, 0.3, 0.125), "black", 0.85), "foot." + s))
-    PARTS["Shoes"].append(rigid(rbox(Vector((c.x, c.y - 0.01, 0.06)), (0.14, 0.325, 0.06), "white", 0.95), "foot." + s))
-    PARTS["Shoes"].append(rigid(torus(an + Vector((0, 0, 0.06)), 0.07, 0.03, "black"), "foot." + s))
+    c = Vector((sx * 0.22, -0.18, 0.2))
+    PARTS["Shoes"].append(rigid(rbox(c, (0.16, 0.4, 0.15), "black", 0.85), "foot." + s))
+    PARTS["Shoes"].append(rigid(rbox(Vector((c.x, c.y - 0.01, 0.065)), (0.175, 0.43, 0.07), "white", 0.95), "foot." + s))
+    PARTS["Shoes"].append(rigid(torus(an + Vector((0, 0, 0.05)), 0.085, 0.035, "black"), "foot." + s))
 
 # ------------------------------------------------------------------ armature
 arm_d = bpy.data.armatures.new("GuyRig")
