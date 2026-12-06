@@ -1,0 +1,1070 @@
+import React from "react";
+import { AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig, interpolate, delayRender, continueRender } from "remotion";
+import tracksV2 from "./tracks_v2.json";
+import feedsJson from "./feeds.json";
+import nnJson from "./nn.json";
+
+const W = 1080, H = 1920;
+const CY = "#50dcff", GREY = "rgba(150,158,170,0.9)";
+// scene starts in base.mp4 (seconds)
+// 42s cut: hook, rise, cameras, detection, neural-net explainer, car screen, turn, AI view
+const S = { s1: 0, s2: 4.0, s3a: 10.4, s4: 13.4, s3b: 17.6, car: 28.4, s5: 32.2, s6: 35.8, end: 40.5, out: 42 };
+const CAR_F0 = 9; // first frame of the in-car clip used
+const TURN_K = 5.0 / 3.6; // turn shot sped up to fit
+const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
+const ramp = (t: number, a: number, d: number) => ease((t - a) / d);
+
+// ---------- fonts
+const fontHandle = typeof window !== "undefined" ? delayRender("fonts") : 0;
+if (typeof window !== "undefined") {
+  const fs = [["Inter", "Inter-Bold.otf", "700"], ["Inter", "Inter-SemiBold.otf", "600"], ["Inter", "Inter-Medium.otf", "500"], ["Poppins", "Poppins-Bold.ttf", "700"], ["Poppins", "Poppins-SemiBold.ttf", "600"]];
+  Promise.all(fs.map(([f, file, w]) => new FontFace(f, `url(${staticFile("fonts/" + file)})`, { weight: w }).load().then((ff) => (document as any).fonts.add(ff))))
+    .then(() => continueRender(fontHandle)).catch(() => continueRender(fontHandle));
+}
+
+// ---------- captions: chunks per voice line, [keyword] in brackets
+const LINES: [number, number, string[]][] = [
+  [0.2, 4.96, ["What if your Tesla could see everything around it...", "from a camera that [doesn't] [even] [exist?]"]],
+  [5.3, 10.14, ["There's no [drone] up here.", "This view is built by [AI,]", "from [eight] [cameras] on the car."]],
+  [10.5, 13.17, ["Front, sides and rear,", "all filming at [once.]"]],
+  [13.5, 17.34, ["Every frame, it spots [cars,] [people] and [lights,]", "and [tracks] each one."]],
+  [17.7, 28.67, ["How? A [neural] [network.]", "Each frame is just [millions] of [pixels.]", "The first layers find [edges,]", "the next build [shapes] like wheels and legs,", "and the last decide:", "[car,] [person,] [traffic] [light.]"]],
+  [29.0, 31.97, ["All eight views become", "one live [3D] [map.]"]],
+  [32.3, 35.59, ["So it [plans] the path:", "wait for the pedestrian, then [turn.]"]],
+  [36.0, 40.54, ["That sky view?", "It's AI's picture of the world.", "The camera [never] [existed.]"]],
+];
+type Word = { w: string; key: boolean; t0: number; t1: number };
+type Chunk = { t0: number; t1: number; words: Word[] };
+const CHUNKS: Chunk[] = [];
+for (const [a, b, chunks] of LINES) {
+  const total = chunks.reduce((s, c) => s + c.replace(/[\[\]]/g, "").length, 0);
+  let t = a;
+  for (const c of chunks) {
+    const clean = c.replace(/[\[\]]/g, "");
+    const dur = ((b - a) * clean.length) / total;
+    const toks = c.split(" ");
+    const tl = toks.reduce((s, x) => s + x.replace(/[\[\]]/g, "").length + 1, 0);
+    let tw = t; const words: Word[] = [];
+    for (const tok of toks) {
+      const key = tok.startsWith("[");
+      const w = tok.replace(/[\[\]]/g, "");
+      const d = (dur * (w.length + 1)) / tl;
+      words.push({ w, key, t0: tw, t1: tw + d }); tw += d;
+    }
+    CHUNKS.push({ t0: t, t1: t + dur, words }); t += dur;
+  }
+}
+const TITLE_END = 2.9;
+const CAP_Y = 1290; // lower third, inside the Shorts / Reels safe area
+const Captions: React.FC<{ t: number }> = ({ t }) => {
+  if (t < TITLE_END || t >= S.end) return null; // hook title owns the start, end card owns the finish
+  let i = -1; for (let k = 0; k < CHUNKS.length; k++) if (t >= CHUNKS[k].t0 - 0.12) i = k;
+  if (i < 0) return null;
+  const c = CHUNKS[i]; const next = CHUNKS[i + 1];
+  const tEnd = next && next.t0 - c.t1 < 0.6 ? next.t0 - 0.12 : c.t1 + 0.35;
+  if (t >= tEnd) return null;
+  const op = Math.min(ramp(t, c.t0 - 0.12, 0.12), 1 - ramp(t, tEnd - 0.1, 0.1));
+  const y = CAP_Y + 12 * (1 - ramp(t, c.t0 - 0.12, 0.2));
+  let act = -1; c.words.forEach((w, k) => { if (t >= w.t0) act = k; });
+  return (
+    <div style={{ position: "absolute", top: y, left: 110, width: 800, textAlign: "center", opacity: op }}>
+      <div style={{ fontFamily: "Poppins", fontWeight: 600, fontSize: 64, lineHeight: 1.22, letterSpacing: -0.5, textShadow: "0 3px 22px rgba(0,0,0,0.75)" }}>
+        {c.words.map((w, k) => {
+          const on = k === act;
+          const col = on ? "#ffffff" : w.key && k < act ? "rgba(80,220,255,0.62)" : "rgba(150,156,166,0.72)";
+          const sp = k < c.words.length - 1 ? " " : "";
+          if (!on) return <span key={k} style={{ color: col }}>{w.w + sp}</span>;
+          const HB = "#5b8cf0";
+          return (
+            <React.Fragment key={k}>
+              <span style={{ position: "relative", display: "inline-block", color: col, fontWeight: 700, padding: "0 12px", margin: "0 -6px",
+                background: "rgba(14,22,40,0.9)", border: `2.5px solid ${HB}`, lineHeight: 1.12 }}>
+                {w.w}
+                <span style={{ position: "absolute", left: -10, top: -10, width: 18, height: 18, borderRadius: 9, background: HB, boxShadow: "0 0 0 2px rgba(10,16,28,0.9)" }} />
+                <span style={{ position: "absolute", right: -10, bottom: -10, width: 18, height: 18, borderRadius: 9, background: HB, boxShadow: "0 0 0 2px rgba(10,16,28,0.9)" }} />
+              </span>{sp}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ---------- hook title, on screen from frame 1
+const HookTitle: React.FC<{ t: number }> = ({ t }) => {
+  const op = 1 - ramp(t, TITLE_END - 0.35, 0.3);
+  if (op <= 0) return null;
+  const s = 1.06 - 0.06 * ease(t / 0.35);
+  return (
+    <div style={{ position: "absolute", top: 230, width: W, textAlign: "center", opacity: op, transform: `scale(${s})`, transformOrigin: "540px 120px",
+      fontFamily: "Inter", fontWeight: 700, fontSize: 92, lineHeight: 1.08, letterSpacing: -1, textShadow: "0 4px 30px rgba(0,0,0,0.7)" }}>
+      <div style={{ color: "white" }}>A CAMERA THAT</div>
+      <div style={{ color: CY }}>DOESN'T EXIST?</div>
+    </div>
+  );
+};
+
+// ---------- mapping of base-plate points through each scene's own zoom
+const mapZoom = (px: number, py: number, z: number, cx: number, cy: number) => {
+  const w = W / z, h = H / z;
+  const x0 = Math.min(Math.max(cx - w / 2, 0), W - w), y0 = Math.min(Math.max(cy - h / 2, 0), H - h);
+  return [(px - x0) * z, (py - y0) * z];
+};
+const Callout: React.FC<{ p: number[]; dx: number; dy: number; label: string; op: number; dot?: boolean }> = ({ p, dx, dy, label, op, dot = true }) => {
+  if (op <= 0.001) return null;
+  const q = [p[0] + dx, p[1] + dy]; const right = dx >= 0; const L = 110 * op;
+  const e = [q[0] + (right ? L : -L), q[1]];
+  return (
+    <div style={{ position: "absolute", inset: 0, opacity: Math.min(1, op * 1.4) }}>
+      <svg width={W} height={H} style={{ position: "absolute" }}>
+        {dot && <circle cx={p[0]} cy={p[1]} r={15} fill="none" stroke={CY} strokeOpacity={0.5} strokeWidth={2} />}
+        {dot && <circle cx={p[0]} cy={p[1]} r={6} fill={CY} />}
+        <polyline points={`${p[0]},${p[1]} ${p[0] + dx * op},${p[1] + dy * op} ${op > 0.99 ? `${e[0]},${e[1]}` : ""}`} fill="none" stroke="white" strokeOpacity={0.75} strokeWidth={2} />
+      </svg>
+      <div style={{ position: "absolute", top: q[1] - 54, left: right ? q[0] + 4 : undefined, right: right ? undefined : W - q[0] - 4,
+        fontFamily: "Inter", fontWeight: 700, fontSize: 31, letterSpacing: 1.5, color: "#eef3f8", padding: "7px 15px",
+        background: "rgba(8,12,18,0.72)", border: "1px solid rgba(255,255,255,0.22)", borderRadius: 8, opacity: ramp(op, 0.6, 0.4), whiteSpace: "nowrap" }}>{label}</div>
+    </div>
+  );
+};
+const Callouts: React.FC<{ t: number }> = ({ t }) => {
+  const out: React.ReactNode[] = [];
+  // S4: tracked boxes on the real cars and people in the shot
+  if (t >= S.s4 && t < S.s3b) {
+    const v = t - S.s4, u = v + 1.8, hide = 1 - ramp(v, 3.95, 0.2); // shot starts 1.8s in
+    const tb = TR.B;
+    const focus = 1 - 0.55 * ramp(u, 4.0, 0.4); // others dim once the crossing person is locked
+    out.push(<TrackBox key="b1" tr={tb.carR} u={u} label="CAR" op={ramp(v, 0.15, 0.3) * hide * focus} />);
+    out.push(<TrackBox key="b2" tr={tb.carL} u={u} label="CAR" op={ramp(v, 0.4, 0.3) * (1 - ramp(u, 3.6, 0.3)) * hide} />);
+    out.push(<TrackBox key="b3" tr={tb.pW} u={u} label="PERSON" small op={ramp(v, 0.7, 0.3) * hide * focus} />);
+    out.push(<TrackBox key="b4" tr={tb.pX} u={u} label="PERSON · CROSSING" hero op={ramp(u, 4.0, 0.35) * hide} />);
+  }
+  // S5: planned route from the real car's position into the right turn
+  if (t >= S.s5 && t < S.s6) {
+    const u = (t - S.s5) * TURN_K;
+    out.push(<Route key="r1" u={u} op={ramp(u, 0.3, 0.3) * (1 - ramp(u, 4.7, 0.3))} />);
+  }
+  return <>{out}</>;
+};
+
+// ---------- tracked boxes (YOLO + ByteTrack on the shot, smoothed)
+type Track = { t0: number; t1: number; dt: number; b: number[][] };
+const TR = tracksV2 as unknown as { Cpan: { dt: number; p: number[][] }; B: Record<string, Track>; C: Record<string, Track>; Cpeople: { t0: number; t1: number; k: number[][] }[] };
+const peopleAt = (u: number) => TR.Cpeople.filter((p) => u >= p.t0 && u <= p.t1).map((p) => { let best = p.k[0]; for (const k of p.k) if (Math.abs(k[0] - u) < Math.abs(best[0] - u)) best = k; return best.slice(1); });
+const boxAt = (tr: Track, u: number) => {
+  const f = Math.max(0, Math.min(tr.b.length - 1, u / tr.dt)); const i = Math.floor(f), k = f - i;
+  const a = tr.b[i], b = tr.b[Math.min(i + 1, tr.b.length - 1)];
+  return a.map((v, j) => v + (b[j] - v) * k);
+};
+const TrackBox: React.FC<{ tr: Track; u: number; label: string; op: number; hero?: boolean; small?: boolean }> = ({ tr, u, label, op, hero, small }) => {
+  if (op <= 0.001 || u < tr.t0 || u > tr.t1 + 0.1) return null;
+  const [x0, y0, x1, y1] = boxAt(tr, u); const pad = hero ? 10 : 6;
+  const L = Math.min(34, (x1 - x0) / 3), col = CY, sw = hero ? 5 : 3;
+  const X0 = x0 - pad, Y0 = y0 - pad, X1 = x1 + pad, Y1 = y1 + pad;
+  const corners = [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]];
+  const fs = hero ? 34 : small ? 22 : 26;
+  const labelLeft = Math.max(20, Math.min(X0, W - 20 - label.length * fs * 0.68));
+  return (
+    <div style={{ position: "absolute", inset: 0, opacity: op }}>
+      <svg width={W} height={H} style={{ position: "absolute" }}>
+        <rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} fill={hero ? "rgba(80,220,255,0.10)" : "rgba(80,220,255,0.04)"} stroke={col} strokeOpacity={0.35} strokeWidth={1.5} />
+        {corners.map(([cx, cy, dx, dy], i) => <polyline key={i} points={`${cx},${cy + dy * L} ${cx},${cy} ${cx + dx * L},${cy}`} fill="none" stroke={col} strokeWidth={sw} />)}
+      </svg>
+      <div style={{ position: "absolute", left: labelLeft, top: Math.max(575, Y0 - fs - (hero ? 34 : 22)), fontFamily: "Inter", fontWeight: 700, fontSize: fs, letterSpacing: 1.2,
+        color: hero ? "#031018" : "#eef3f8", background: hero ? CY : "rgba(8,12,18,0.75)", padding: hero ? "8px 16px" : "4px 10px", borderRadius: 8, whiteSpace: "nowrap",
+        border: hero ? "none" : "1px solid rgba(80,220,255,0.5)" }}>{label}</div>
+    </div>
+  );
+};
+
+// ---------- planned route, anchored to the tracked Tesla
+const Route: React.FC<{ u: number; op: number }> = ({ u, op }) => {
+  if (op <= 0.001) return null;
+  const tr = TR.C.tesla, uu = Math.min(u, tr.t1);
+  const ctr = (v: number) => { const b = boxAt(tr, Math.max(0, Math.min(tr.t1, v))); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const panAt = (v: number) => { const pp = TR.Cpan.p; const f = Math.max(0, Math.min(pp.length - 1, v / TR.Cpan.dt)); const i = Math.floor(f), k = f - i, q = pp[Math.min(i + 1, pp.length - 1)]; return [pp[i][0] + (q[0] - pp[i][0]) * k, pp[i][1] + (q[1] - pp[i][1]) * k]; };
+  const b0 = boxAt(tr, 0), w = b0[2] - b0[0], carL = b0[3] - b0[1];
+  // heading from the car's motion over the ground (screen motion minus camera pan)
+  const hd = (v: number) => { const a1 = ctr(v - 0.45), a2 = ctr(v + 0.45), p1 = panAt(Math.max(0, v - 0.45)), p2 = panAt(Math.min(tr.t1, v + 0.45));
+    const vx = a2[0] - a1[0] - (p2[0] - p1[0]), vy = a2[1] - a1[1] - (p2[1] - p1[1]); return Math.hypot(vx, vy) < 18 ? 0 : Math.max(0, Math.min(1.15, Math.atan2(vx, -vy))); };
+  const th = (hd(uu - 0.2) + hd(uu) + hd(uu + 0.2)) / 3;
+  const c = ctr(uu), dir = [Math.sin(th), -Math.cos(th)];
+  const S0 = [c[0] + dir[0] * 0.44 * carL, c[1] + dir[1] * 0.44 * carL];
+  const pan = panAt(uu), E = [(b0[0] + b0[2]) / 2 + 1.6 * w + pan[0], b0[1] + 0.06 * w - 1.04 * w + pan[1]];
+  const D = Math.hypot(E[0] - S0[0], E[1] - S0[1]);
+  const P = [S0, [S0[0] + dir[0] * 0.55 * D, S0[1] + dir[1] * 0.55 * D], [E[0] - 0.5 * D, E[1] + 0.03 * D], E];
+  const bz = (s: number) => { const m = 1 - s; return [0, 1].map((k) => m * m * m * P[0][k] + 3 * m * m * s * P[1][k] + 3 * m * s * s * P[2][k] + s * s * s * P[3][k]); };
+  const draw = ramp(u, 0.3, 1.3), N = 40, left: number[][] = [], right: number[][] = [], center: number[][] = [];
+  for (let i = 0; i <= N; i++) {
+    const s = (i / N) * draw; const p = bz(s), q = bz(Math.min(1, s + 0.01)), r = bz(Math.max(0, s - 0.01));
+    let tx = q[0] - r[0], ty = q[1] - r[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    let nx = -ty, ny = tx * 0.42; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl; // foreshortened ground normal
+    const hw = 0.29 * w * (1 - 0.55 * s) * (Math.abs(ty) > 0.5 ? 1 : 0.6 + 0.4 * Math.abs(ty) * 2);
+    left.push([p[0] + nx * hw, p[1] + ny * hw]); right.push([p[0] - nx * hw, p[1] - ny * hw]); center.push(p);
+  }
+  const quads = []; for (let i = 0; i < N; i++) {
+    const s = i / N, a = Math.pow(1 - s * 0.85, 1.4) * (i < 3 ? i / 3 : 1);
+    const pts = [left[i], left[i + 1], right[i + 1], right[i]].map((v) => v.join(",")).join(" ");
+    quads.push(<polygon key={i} points={pts} fill="#2a86ff" fillOpacity={0.42 * a} stroke="#2a86ff" strokeOpacity={0.42 * a} strokeWidth={0.6} />);
+  }
+  const line = (arr: number[][]) => arr.map((v) => v.join(",")).join(" ");
+  return (
+    <div style={{ position: "absolute", inset: 0, opacity: op, mixBlendMode: "screen" }}>
+      <svg width={W} height={H} style={{ position: "absolute", filter: "blur(1.2px)" }}>
+        <defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1={P[0][0]} y1={P[0][1]} x2={P[3][0]} y2={P[3][1]}>
+          <stop offset="0" stopColor="#9fd2ff" stopOpacity={0.85} /><stop offset="1" stopColor="#9fd2ff" stopOpacity={0.05} /></linearGradient></defs>
+        <mask id="ppl" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}><rect width={W} height={H} fill="white" />
+          {peopleAt(u).map((b, i) => <rect key={i} x={b[0] - 6} y={b[1] - 6} width={b[2] - b[0] + 12} height={b[3] - b[1] + 12} rx={10} fill="black" />)}</mask>
+        <g mask="url(#ppl)">{quads}
+        <polyline points={line(left)} fill="none" stroke="url(#fade)" strokeWidth={2.5} />
+        <polyline points={line(right)} fill="none" stroke="url(#fade)" strokeWidth={2.5} /></g>
+      </svg>
+    </div>
+  );
+};
+
+// ---------- S3a: 8 cameras, field-of-view cones and a scan sweep over the clean overhead plate
+const CAR_C: [number, number] = [540, 1190];
+type Cam = { id: string; g: "front" | "left" | "right" | "rear"; x: number; y: number; dir: number; half: number; len: number; ix: number; iy: number };
+// dir in degrees from straight ahead (up), clockwise. ix/iy = icon offset so badges do not stack
+const CAMS: Cam[] = [
+  { id: "fn", g: "front", x: 540, y: 1046, dir: 0, half: 9, len: 1000, ix: 0, iy: -105 },
+  { id: "fm", g: "front", x: 540, y: 1046, dir: 0, half: 24, len: 640, ix: -92, iy: -70 },
+  { id: "fw", g: "front", x: 540, y: 1046, dir: 0, half: 62, len: 330, ix: 92, iy: -70 },
+  { id: "bl", g: "left", x: 436, y: 1190, dir: -78, half: 42, len: 400, ix: -84, iy: 14 },
+  { id: "br", g: "right", x: 644, y: 1190, dir: 78, half: 42, len: 400, ix: 84, iy: 14 },
+  { id: "rl", g: "left", x: 440, y: 1078, dir: -152, half: 28, len: 460, ix: -84, iy: -30 },
+  { id: "rr", g: "right", x: 640, y: 1078, dir: 152, half: 28, len: 460, ix: 84, iy: -30 },
+  { id: "rc", g: "rear", x: 540, y: 1404, dir: 180, half: 36, len: 460, ix: 0, iy: 82 },
+];
+const GROUPS: { g: Cam["g"]; a: number; b: number; title: string; sub: string }[] = [
+  { g: "front", a: 0.6, b: 1.3, title: "FRONT", sub: "3 CAMERAS · UP TO 250 M" },
+  { g: "right", a: 1.3, b: 2.0, title: "RIGHT SIDE", sub: "2 CAMERAS · BLIND SPOT" },
+  { g: "left", a: 2.0, b: 2.7, title: "LEFT SIDE", sub: "2 CAMERAS · BLIND SPOT" },
+  { g: "rear", a: 2.7, b: 3.25, title: "REAR", sub: "1 CAMERA · BEHIND" },
+];
+const rad = (d: number) => (d * Math.PI) / 180;
+const conePath = (c: Cam, k: number) => {
+  const L = c.len * k, n = 18; let d = `M ${c.x} ${c.y}`;
+  for (let i = 0; i <= n; i++) { const a = rad(c.dir - c.half + (2 * c.half * i) / n); d += ` L ${c.x + Math.sin(a) * L} ${c.y - Math.cos(a) * L}`; }
+  return d + " Z";
+};
+const CamIcon: React.FC<{ x: number; y: number; op: number; hot: number; pop: number }> = ({ x, y, op, hot, pop }) => {
+  if (op <= 0.001) return null;
+  const s = 1.45 * (0.6 + 0.4 * ease(pop)) + 0.12 * Math.max(0, 1 - Math.abs(pop - 0.8) * 4);
+  return (
+    <g opacity={op} transform={`translate(${x} ${y}) scale(${s})`}>
+      <circle r={30 + 22 * pop} fill="none" stroke={CY} strokeOpacity={0.5 * (1 - pop)} strokeWidth={2} />
+      <rect x={-21} y={-17} width={42} height={34} rx={10} fill="rgba(6,14,22,0.88)" stroke={CY} strokeOpacity={0.55 + 0.45 * hot} strokeWidth={2} />
+      <rect x={-12} y={-7} width={17} height={14} rx={3} fill="none" stroke={hot > 0.5 ? CY : "#dff6ff"} strokeWidth={2.2} />
+      <path d="M 5 -3 L 12 -7 L 12 7 L 5 3 Z" fill={hot > 0.5 ? CY : "#dff6ff"} />
+      <circle cx={-3.5} cy={0} r={2.6} fill={hot > 0.5 ? CY : "#dff6ff"} />
+    </g>
+  );
+};
+const CamScene: React.FC<{ u: number }> = ({ u }) => {
+  const z = 1 + 0.18 * ease(u / 3.5);
+  const focus = (g: Cam["g"]) => { const G = GROUPS.find((x) => x.g === g)!; return ramp(u, G.a, 0.25) * (1 - ramp(u, G.b, 0.25)); };
+  const anyFocus = ramp(u, 0.6, 0.25);
+  const scanR = 120 + 900 * ease((u - 0.35) / 1.2), ringOp = (1 - ramp(u, 1.2, 0.5)) * ramp(u, 0.3, 0.1);
+  const flash = ramp(u, 3.2, 0.3);
+  const grp = GROUPS.find((G) => u >= G.a - 0.05 && u < G.b + 0.2);
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: `${CAR_C[0]}px ${CAR_C[1]}px` }}>
+        <AbsoluteFill style={{ filter: "brightness(0.9) contrast(1.1)" }}><ScrollRoad name="real" o={ROAD_V * u} /></AbsoluteFill>
+        {/* ground dot grid, lit only inside the scan */}
+        <AbsoluteFill style={{ backgroundImage: "radial-gradient(rgba(120,225,255,0.55) 1.3px, transparent 1.6px)", backgroundSize: "36px 36px", backgroundPosition: `18px ${22 + ROAD_V * u}px`,
+          WebkitMaskImage: `radial-gradient(circle at ${CAR_C[0]}px ${CAR_C[1]}px, rgba(0,0,0,0.75) 0px, rgba(0,0,0,0.25) ${Math.max(10, scanR * 0.55)}px, transparent ${scanR}px)`, opacity: 0.55 * ramp(u, 0.5, 0.4) * (1 - flash) }} />
+        <svg width={W} height={H} style={{ position: "absolute", mixBlendMode: "screen" }}>
+          <defs>
+            {CAMS.map((c) => (
+              <radialGradient key={c.id} id={`cg_${c.id}`} gradientUnits="userSpaceOnUse" cx={c.x} cy={c.y} r={c.len}>
+                <stop offset="0" stopColor={CY} stopOpacity={0.55} /><stop offset="0.55" stopColor={CY} stopOpacity={0.16} /><stop offset="1" stopColor={CY} stopOpacity={0} />
+              </radialGradient>
+            ))}
+            <radialGradient id="sweepFade" gradientUnits="userSpaceOnUse" cx={CAR_C[0]} cy={CAR_C[1]} r={760}>
+              <stop offset="0.12" stopColor={CY} stopOpacity={0.0} /><stop offset="0.2" stopColor={CY} stopOpacity={0.5} /><stop offset="1" stopColor={CY} stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          {/* field-of-view cones */}
+          {CAMS.map((c, i) => {
+            const grow = ease((u - 0.45 - i * 0.04) / 0.6); if (grow <= 0) return null;
+            const f = focus(c.g), dim = 1 - 0.72 * anyFocus * (1 - f);
+            return (
+              <g key={c.id} opacity={dim * (1 - flash)}>
+                <path d={conePath(c, grow)} fill={`url(#cg_${c.id})`} />
+                {f > 0.01 && <path d={conePath(c, grow)} fill={`url(#cg_${c.id})`} opacity={(c.g === "rear" ? 1.8 : 0.9) * f * (0.85 + 0.15 * Math.sin(u * 9))} />}
+                {f > 0.01 && c.g === "rear" && <path d={conePath(c, grow)} fill={`url(#cg_${c.id})`} opacity={0.8 * f} />}
+                <path d={conePath(c, grow)} fill="none" stroke={CY} strokeOpacity={0.25 + 0.5 * f} strokeWidth={1.5 + 0.8 * f} strokeDasharray="2 7" />
+              </g>
+            );
+          })}
+          {/* scan pulse ring */}
+          {ringOp > 0 && <circle cx={CAR_C[0]} cy={CAR_C[1]} r={scanR} fill="none" stroke={CY} strokeOpacity={0.6 * ringOp} strokeWidth={3} />}
+          {/* camera badges, with a hairline to the real mount point */}
+          {CAMS.map((c, i) => {
+            const pop = ramp(u, 0.15 + i * 0.06, 0.3); const f = focus(c.g);
+            const op = pop * (1 - 0.45 * anyFocus * (1 - f)) * (1 - flash);
+            return (
+              <g key={"i" + c.id}>
+                <circle cx={c.x} cy={c.y} r={4} fill={CY} opacity={op} />
+                <line x1={c.x} y1={c.y} x2={c.x + c.ix * 0.7} y2={c.y + c.iy * 0.7} stroke={CY} strokeOpacity={0.6 * op} strokeWidth={1.5} />
+                <CamIcon x={c.x + c.ix} y={c.y + c.iy} op={op} hot={f} pop={pop} />
+              </g>
+            );
+          })}
+        </svg>
+      </AbsoluteFill>
+      {/* one group label at a time, screen space, under the caption */}
+      {grp && (() => {
+        const o = ramp(u, grp.a, 0.25) * (1 - ramp(u, grp.b, 0.2)) * (1 - flash);
+        return (
+          <div style={{ position: "absolute", top: 470 + 14 * (1 - ramp(u, grp.a, 0.3)), width: W, textAlign: "center", opacity: o }}>
+            <div style={{ display: "inline-block", padding: "12px 26px", borderRadius: 14, background: "rgba(6,12,18,0.78)", border: "1.5px solid rgba(80,220,255,0.6)" }}>
+              <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 46, letterSpacing: 3, color: CY, lineHeight: 1.05 }}>{grp.title}</div>
+              <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 25, letterSpacing: 2, color: "#eef3f8", marginTop: 6 }}>{grp.sub}</div>
+            </div>
+          </div>
+        );
+      })()}
+      <AbsoluteFill style={{ background: "#ebf8ff", opacity: 0.9 * flash }} />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- overhead: car stays fixed, the road scrolls under it (mirror-tiled clean strip)
+const ROAD_V = 520, SH = 1260;
+const ScrollRoad: React.FC<{ name: "real" | "digital"; o: number }> = ({ name, o }) => {
+  const off = ((o % (2 * SH)) + 2 * SH) % (2 * SH);
+  const tiles: React.ReactNode[] = [];
+  for (let k = -4; k <= 2; k++) {
+    const y = 660 + off + k * SH; if (y >= H + 300 || y + SH <= -300) continue;
+    const flip = ((k % 2) + 2) % 2 === 1;
+    tiles.push(<Img key={k} src={staticFile(`strip_${name}.png`)} style={{ position: "absolute", left: 0, top: y, width: W, height: SH + 1, transform: flip ? "scaleY(-1)" : undefined }} />);
+  }
+  return (
+    <AbsoluteFill>
+      {tiles}
+      <Img src={staticFile(`light_${name}.png`)} style={{ position: "absolute", width: W, height: H, mixBlendMode: "screen" }} />
+      <Img src={staticFile(`car_${name}.png`)} style={{ position: "absolute", width: W, height: H }} />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- scene 6: AI view from the sky, car fixed, world streaming past
+const AIScene: React.FC<{ u: number }> = ({ u }) => {
+  const z = 1.45 - 0.45 * ease(u / 6);
+  const o = 470 * u;
+  const real = ramp(u, 1.7, 0.9) * (1 - ramp(u, 3.9, 0.9));
+  const ov = ramp(u, 0.15, 0.4) * (1 - real);
+  const boxes: React.ReactNode[] = [];
+  const LANES = [[300, 400, 0], [685, 785, 520], [300, 400, 1150], [685, 785, 1650]];
+  LANES.forEach(([x0, x1, ph], i) => {
+    const y = ((660 + ph + o) % 2400) - 300;
+    boxes.push(<rect key={i} x={x0} y={y} width={x1 - x0} height={150} rx={18} fill="rgba(80,220,255,0.18)" stroke={CY} strokeOpacity={0.85} strokeWidth={3} />);
+    boxes.push(<circle key={"d" + i} cx={x0 - 40} cy={y + 75} r={7} fill={CY} opacity={0.8} />);
+  });
+  return (
+    <AbsoluteFill style={{ filter: "brightness(1.0) contrast(1.1) saturate(1.08)" }}>
+      <AbsoluteFill style={{ transform: `translateY(-120px) scale(${z})`, transformOrigin: "540px 1000px" }}>
+        <ScrollRoad name="digital" o={o} />
+        <AbsoluteFill style={{ opacity: real }}><ScrollRoad name="real" o={o} /></AbsoluteFill>
+        <svg width={W} height={H} style={{ position: "absolute", opacity: ov }}>
+          <defs>
+            <linearGradient id="aiPath" x1="0" y1="900" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#7fe9ff" stopOpacity={0.95} /><stop offset="1" stopColor="#2a86ff" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          {boxes}
+          <path d="M 540 892 L 540 120" stroke="url(#aiPath)" strokeWidth={30} strokeLinecap="round" opacity={0.28} style={{ filter: "blur(8px)" }} />
+          <path d="M 540 892 L 540 120" stroke="url(#aiPath)" strokeWidth={9} strokeLinecap="round" />
+        </svg>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- in-car screen: clean Tesla-style visualization (vector, crisp at any size)
+const ScreenUI: React.FC<{ w: number; h: number; u: number }> = ({ w, h, u }) => {
+  const s = w / 426, cx = w / 2, hy = Math.min(h * 0.16, 60 * s + h * 0.08);
+  const egoY = h * 0.87, f = 400 * s, fh = (egoY - hy) * 8;
+  const P = (X: number, Z: number) => [cx + (f * X) / Z, hy + fh / Z];
+  const Hm = (Z: number, hgt: number) => (f * hgt) / Z * 0.55;
+  const quad = (X0: number, X1: number, Z0: number, Z1: number) => { const a = P(X0, Z0), b = P(X1, Z0), c = P(X1, Z1), d = P(X0, Z1); return `${a[0]},${a[1]} ${b[0]},${b[1]} ${c[0]},${c[1]} ${d[0]},${d[1]}`; };
+  const v = 10.5; const off = (u * v) % 9;
+  const car = (X: number, Z: number, col: string, top: string, key: string, len = 4.6, wd = 1.95) => {
+    if (Z < 5.2 || Z > 90) return null;
+    const hz = (zz: number) => Hm(zz, 1.45);
+    const r0 = P(X - wd / 2, Z), r1 = P(X + wd / 2, Z), f0 = P(X - wd / 2, Z + len), f1 = P(X + wd / 2, Z + len);
+    const up = (q: number[], zz: number, sx: number) => [cx + (q[0] - cx) * 1 + sx, q[1] - hz(zz)];
+    const t0 = up(P(X - wd * 0.4, Z + 0.3), Z, 0), t1 = up(P(X + wd * 0.4, Z + 0.3), Z, 0), t2 = up(P(X + wd * 0.4, Z + len - 0.6), Z + len, 0), t3 = up(P(X - wd * 0.4, Z + len - 0.6), Z + len, 0);
+    const g0 = up(P(X - wd * 0.33, Z + 0.9), Z, 0), g1 = up(P(X + wd * 0.33, Z + 0.9), Z, 0), g2 = up(P(X + wd * 0.33, Z + len - 1.3), Z + len, 0), g3 = up(P(X - wd * 0.33, Z + len - 1.3), Z + len, 0);
+    const sw = Math.max(1, (f * 0.25) / Z);
+    return (
+      <g key={key} strokeLinejoin="round">
+        <ellipse cx={(r0[0] + r1[0]) / 2} cy={(r0[1] + f0[1]) / 2 + 2 * s} rx={(r1[0] - r0[0]) * 0.62} ry={Math.max(2, (r0[1] - f0[1]) * 0.7)} fill="rgba(0,0,0,0.3)" />
+        <polygon points={`${r0[0]},${r0[1]} ${r1[0]},${r1[1]} ${f1[0]},${f1[1]} ${f0[0]},${f0[1]}`} fill={col} stroke={col} strokeWidth={sw} />
+        <polygon points={`${r0[0]},${r0[1]} ${r1[0]},${r1[1]} ${t1[0]},${t1[1]} ${t0[0]},${t0[1]}`} fill={col} stroke={col} strokeWidth={sw} />
+        <polygon points={`${t0[0]},${t0[1]} ${t1[0]},${t1[1]} ${t2[0]},${t2[1]} ${t3[0]},${t3[1]}`} fill={top} stroke={top} strokeWidth={sw} />
+        <polygon points={`${g0[0]},${g0[1]} ${g1[0]},${g1[1]} ${g2[0]},${g2[1]} ${g3[0]},${g3[1]}`} fill="rgba(30,36,46,0.75)" />
+      </g>
+    );
+  };
+  const ped = (X: number, Z: number) => {
+    if (Z < 5.5 || Z > 90) return null;
+    const b = P(X, Z), ht = (f * 1.75) / Z * 0.75, wd = Math.max(2, (f * 0.5) / Z);
+    return (
+      <g key="ped">
+        <ellipse cx={b[0]} cy={b[1]} rx={wd * 0.9} ry={wd * 0.3} fill="rgba(0,0,0,0.45)" />
+        <rect x={b[0] - wd / 2} y={b[1] - ht * 0.8} width={wd} height={ht * 0.62} rx={wd / 2} fill="#b9c0ca" />
+        <circle cx={b[0]} cy={b[1] - ht * 0.88} r={wd * 0.42} fill="#d5dae1" />
+      </g>
+    );
+  };
+  const dashes: React.ReactNode[] = [];
+  for (let k = 0; k < 22; k++) {
+    const z0 = 6 + k * 9 - off, z1 = z0 + 3; if (z1 < 5.5) continue;
+    for (const X of [-1.8, 1.8]) dashes.push(<polygon key={`${k}_${X}`} points={quad(X - 0.08, X + 0.08, Math.max(5.5, z0), z1)} fill="rgba(215,222,232,0.75)" />);
+  }
+  const objs: [number, React.ReactNode][] = [
+    [22 + 2.5 * Math.sin(u * 0.9), car(0, 22 + 2.5 * Math.sin(u * 0.9), "#7d848f", "#9aa1ab", "lead")],
+    [30 - 4.2 * u, car(-3.6, 30 - 4.2 * u, "#7d848f", "#9aa1ab", "left")],
+    [52 - 8 * u, car(3.6, 52 - 8 * u, "#6f7680", "#8e959f", "right", 6.5, 2.3)],
+    [46 - v * u, ped(6.9 - 0.3 * u, 46 - v * u)],
+  ];
+  objs.sort((a, b) => b[0] - a[0]);
+  const pz0 = 12.9, pz1 = 75;
+  const pa = P(0, pz0), pb = P(0, pz1);
+  return (
+    <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, display: "block" }}>
+      <defs>
+        <linearGradient id="scrBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#171b22" /><stop offset="1" stopColor="#0b0e13" /></linearGradient>
+        <linearGradient id="pathG" gradientUnits="userSpaceOnUse" x1="0" y1={pa[1]} x2="0" y2={pb[1]}>
+          <stop offset="0" stopColor="#3b78ff" stopOpacity={0.95} /><stop offset="0.7" stopColor="#3b78ff" stopOpacity={0.5} /><stop offset="1" stopColor="#3b78ff" stopOpacity={0} />
+        </linearGradient>
+        <radialGradient id="roadFade" cx="0.5" cy="0.15" r="0.6"><stop offset="0" stopColor="#0b0e13" stopOpacity={1} /><stop offset="1" stopColor="#0b0e13" stopOpacity={0} /></radialGradient>
+      </defs>
+      <rect width={w} height={h} fill="url(#scrBg)" />
+      <polygon points={quad(-5.4, 5.4, 5.5, 160)} fill="#1d222a" />
+      <polygon points={quad(-5.55, -5.4, 5.5, 160)} fill="rgba(200,208,218,0.55)" />
+      <polygon points={quad(5.4, 5.55, 5.5, 160)} fill="rgba(200,208,218,0.55)" />
+      <polygon points={quad(-8.2, -8.1, 5.5, 160)} fill="rgba(200,208,218,0.18)" />
+      <polygon points={quad(8.1, 8.2, 5.5, 160)} fill="rgba(200,208,218,0.18)" />
+      {dashes}
+      <polygon points={quad(-0.95, 0.95, pz0, pz1)} fill="url(#pathG)" />
+      <polygon points={quad(-1.15, 1.15, pz0, pz1)} fill="url(#pathG)" opacity={0.35} style={{ filter: `blur(${3 * s}px)` }} />
+      {objs.map((o) => o[1])}
+      {car(0, 8.2, "#c9ced6", "#f2f4f7", "ego")}
+      <rect width={w} height={hy + 12 * s} fill="url(#scrBg)" opacity={0.0} />
+      <rect y={0} width={w} height={hy * 1.25} fill="url(#roadFade)" />
+      <text x={14 * s} y={34 * s} fill="#f4f6f8" fontFamily="Inter" fontWeight={700} fontSize={30 * s}>38</text>
+      <text x={15 * s} y={46 * s} fill="#8e96a1" fontFamily="Inter" fontWeight={600} fontSize={8.5 * s} letterSpacing={1 * s}>KM/H</text>
+      <g transform={`translate(${70 * s} ${24 * s})`}>
+        <circle r={8 * s} fill="none" stroke="#3b78ff" strokeWidth={2 * s} />
+        <circle r={2.4 * s} fill="#3b78ff" />
+        <path d={`M ${-8 * s} 0 L ${8 * s} 0 M 0 ${2 * s} L 0 ${8 * s}`} stroke="#3b78ff" strokeWidth={2 * s} />
+      </g>
+      <text x={w - 14 * s} y={22 * s} textAnchor="end" fill="#8e96a1" fontFamily="Inter" fontWeight={600} fontSize={9 * s}>21:08</text>
+      <text x={w - 14 * s} y={36 * s} textAnchor="end" fill={CY} fontFamily="Inter" fontWeight={600} fontSize={8 * s} letterSpacing={1.2 * s} opacity={0.7 + 0.3 * Math.sin(u * 5)}>● AI VIEW · LIVE</text>
+    </svg>
+  );
+};
+
+const SCR = { x0: 331, y0: 820, x1: 757, y1: 1081 };
+const InCarScene: React.FC<{ u: number }> = ({ u }) => {
+  const shake = 1 - ramp(u, 3.6, 0.5); const jx = shake * (1.1 * Math.sin(u * 31) + 0.6 * Math.sin(u * 53 + 2)), jy = shake * (1.3 * Math.sin(u * 27 + 1) + 0.7 * Math.sin(u * 61));
+  const D = S.s4 - S.s3b, e = ramp(u, D, 0.5); // e: detection footage opening out of the screen
+  const k = 1 + 0.025 * Math.min(u, D) + 1.3 * ease((u - 2.5) / 1.9) + 0.9 * e;
+  const O = [544, 950], VP = [536, 638];
+  const per = 1.45, Z = 1.32, p1 = (u / per) % 1, p2 = (p1 + 0.5) % 1;
+  const tr = (x: number, y: number) => [O[0] + (x - O[0]) * k + jx, O[1] + (y - O[1]) * k + jy];
+  const [ax, ay] = tr(SCR.x0, SCR.y0), [bx, by] = tr(SCR.x1, SCR.y1);
+  const hx0 = ax * (1 - e), hy0 = ay * (1 - e), hx1 = bx + (W - bx) * e, hy1 = by + (H - by) * e;
+  const clip = e > 0 ? `path(evenodd, "M0 0 H${W} V${H} H0 Z M${hx0} ${hy0} H${hx1} V${hy1} H${hx0} Z")` : undefined;
+  // lane dashes streaming toward us on the real road outside
+  const off = (u * 12) % 9; const dl: React.ReactNode[] = [];
+  for (let i = 0; i < 18; i++) {
+    const z0 = 5.6 + i * 9 - off, z1 = z0 + 3.2; if (z1 < 5.6) continue;
+    const yA = VP[1] + 930 / Math.max(5.6, z0), yB = VP[1] + 930 / z1;
+    for (const kk of [-0.62, 0.845]) {
+      const wA = 0.045 * (yA - VP[1]), wB = 0.045 * (yB - VP[1]);
+      const xA = VP[0] + (yA - VP[1]) * kk, xB = VP[0] + (yB - VP[1]) * kk;
+      dl.push(<polygon key={`${i}_${kk}`} points={`${xA - wA},${yA} ${xA + wA},${yA} ${xB + wB},${yB} ${xB - wB},${yB}`} fill="#eef3f8" opacity={0.5} />);
+    }
+  }
+  const fadeIn = 1 - ramp(u, 0, 0.35);
+  const glow = ramp(u, D - 0.25, 0.2) * (1 - e);
+  return (
+    <AbsoluteFill style={{ background: e > 0 ? undefined : "#000", clipPath: clip }}>
+      <AbsoluteFill style={{ transform: `translate(${jx}px, ${jy}px) scale(${k})`, transformOrigin: `${O[0]}px ${O[1]}px` }}>
+        <AbsoluteFill style={{ overflow: "hidden" }}>
+          <Img src={staticFile("cabin_outside.png")} style={{ position: "absolute", width: W, height: H, transform: `scale(${Math.pow(Z, p1)})`, transformOrigin: `${VP[0]}px ${VP[1]}px` }} />
+          <Img src={staticFile("cabin_outside.png")} style={{ position: "absolute", width: W, height: H, transform: `scale(${Math.pow(Z, p2)})`, transformOrigin: `${VP[0]}px ${VP[1]}px`, opacity: Math.pow(Math.sin(Math.PI * p2), 2) }} />
+          <svg width={W} height={H} style={{ position: "absolute", filter: "blur(0.8px)", mixBlendMode: "screen" }}>{dl}</svg>
+          {/* faint reflection of the screen on the glass */}
+          <div style={{ position: "absolute", left: SCR.x0 + 20, top: 640, width: SCR.x1 - SCR.x0 - 40, height: 150, overflow: "hidden", opacity: 0.1, filter: "blur(3px)", transform: "scaleY(-1)", mixBlendMode: "screen" }}>
+            <ScreenUI w={SCR.x1 - SCR.x0 - 40} h={150} u={u} />
+          </div>
+        </AbsoluteFill>
+        <Img src={staticFile("cabin_front.png")} style={{ position: "absolute", width: W, height: H }} />
+        {/* screen light spilling on the dashboard */}
+        <AbsoluteFill style={{ mixBlendMode: "screen", background: "radial-gradient(ellipse 360px 120px at 544px 812px, rgba(90,140,255,0.28), rgba(90,140,255,0) 100%), radial-gradient(ellipse 520px 330px at 544px 980px, rgba(70,110,230,0.16), rgba(70,110,230,0) 100%)" }} />
+      </AbsoluteFill>
+      {u < D && (
+        <div style={{ position: "absolute", left: ax, top: ay, width: bx - ax, height: by - ay, borderRadius: 7 * k, overflow: "hidden", boxShadow: `0 0 ${24 + 40 * glow}px rgba(80,130,255,${0.35 + 0.4 * glow})` }}>
+          <div style={{ position: "absolute", width: 426, height: 261, transform: `scale(${(bx - ax) / 426})`, transformOrigin: "0 0" }}><ScreenUI w={426} h={261} u={u} /></div>
+          <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 60%, rgba(190,225,255,0.95), rgba(70,130,255,0.7))", opacity: glow }} />
+        </div>
+      )}
+      {e > 0 && <svg width={W} height={H} style={{ position: "absolute" }}><rect x={hx0} y={hy0} width={hx1 - hx0} height={hy1 - hy0} rx={7 * k * (1 - e)} fill="none" stroke="#5b8cf0" strokeWidth={3} opacity={0.9 * (1 - e)} /></svg>}
+      <AbsoluteFill style={{ background: "#ebf8ff", opacity: 0.85 * fadeIn }} />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- in-car: keep the original screen video, make the world outside the windshield drive past
+const clipZoom = (n: number) => { const x = Math.max(0, Math.min(139, n)); return -6.05658e-7 * x * x * x + 1.28316e-4 * x * x - 2.98495e-5 * x + 1.000588; };
+const WindshieldMotion: React.FC<{ u: number }> = ({ u }) => {
+  const s = clipZoom(u * 30), C = [550.4, 930.4], VP = [536, 638];
+  const op = ramp(u, 0.12, 0.3) * (1 - ramp(u, 3.9, 0.35));
+  if (op <= 0) return null;
+  const per = 1.45, Z = 1.32, p1 = (u / per) % 1, p2 = (p1 + 0.5) % 1;
+  const off = (u * 12) % 9; const dl: React.ReactNode[] = [];
+  for (let i = 0; i < 18; i++) {
+    const z0 = 5.6 + i * 9 - off, z1 = z0 + 3.2; if (z1 < 5.6) continue;
+    const yA = VP[1] + 930 / Math.max(5.6, z0), yB = VP[1] + 930 / z1;
+    for (const kk of [-0.62, 0.845]) {
+      const wA = 0.045 * (yA - VP[1]), wB = 0.045 * (yB - VP[1]);
+      const xA = VP[0] + (yA - VP[1]) * kk, xB = VP[0] + (yB - VP[1]) * kk;
+      dl.push(<polygon key={`${i}_${kk}`} points={`${xA - wA},${yA} ${xA + wA},${yA} ${xB + wB},${yB} ${xB - wB},${yB}`} fill="#eef3f8" opacity={0.5} />);
+    }
+  }
+  const mask = `url(${staticFile("win_mask.png")})`;
+  return (
+    <AbsoluteFill style={{ opacity: op, transform: `translate(${C[0] * (1 - s)}px, ${C[1] * (1 - s)}px) scale(${s})`, transformOrigin: "0 0" }}>
+      <AbsoluteFill style={{ overflow: "hidden", WebkitMaskImage: mask, maskImage: mask, WebkitMaskSize: `${W}px ${H}px`, maskSize: `${W}px ${H}px` } as React.CSSProperties}>
+        <Img src={staticFile("cabin_outside.png")} style={{ position: "absolute", width: W, height: H, transform: `scale(${Math.pow(Z, p1)})`, transformOrigin: `${VP[0]}px ${VP[1]}px` }} />
+        <Img src={staticFile("cabin_outside.png")} style={{ position: "absolute", width: W, height: H, transform: `scale(${Math.pow(Z, p2)})`, transformOrigin: `${VP[0]}px ${VP[1]}px`, opacity: Math.pow(Math.sin(Math.PI * p2), 2) }} />
+        <svg width={W} height={H} style={{ position: "absolute", filter: "blur(0.8px)", mixBlendMode: "screen" }}>{dl}</svg>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- in-car overlay: 8 camera feeds -> AI detects objects -> one 3D view on the screen
+const FEEDS = feedsJson as { label: string; boxes: (number | string)[][] }[];
+const BOXC: Record<string, string> = { CAR: CY, BUS: CY, TRUCK: CY, PERSON: "#ffc94d", LIGHT: "#7dff9a" };
+const FeedsOverlay: React.FC<{ u: number }> = ({ u }) => {
+  const out = 1 - ramp(u, 3.65, 0.3);
+  if (u < 0.15 || out <= 0) return null;
+  const TW = 226, TH = 127, G = 10, X0 = 73, Y0 = 368;
+  const step = u < 1.2 ? 0 : u < 2.3 ? 1 : 2;
+  const titles = ["1 · CAMERAS CAPTURE THE WORLD", "2 · AI DETECTS EVERY OBJECT", "3 · BUILDS ONE 3D VIEW"];
+  const scanX = X0 - 20 + (4 * TW + 3 * G + 40) * ease((u - 1.2) / 0.7), scanOp = ramp(u, 1.2, 0.1) * (1 - ramp(u, 1.9, 0.15));
+  const dimT = 1 - 0.4 * ramp(u, 2.4, 0.4);
+  // screen rect in frame space (follows the clip's own push-in)
+  const sz = clipZoom(u * 30), sx = (x: number) => 550.4 + (x - 550.4) * sz, sy = (y: number) => 930.4 + (y - 930.4) * sz;
+  const scr = { x0: sx(331), y0: sy(820), x1: sx(757), y1: sy(1081) };
+  const gs = 1 - 0.24 * ramp(u, 2.25, 0.4); const gx = (x: number) => 540 + (x - 540) * gs, gy = (y: number) => Y0 + (y - Y0) * gs;
+  const netY = 638, NL = 5, NN = [6, 8, 8, 6, 3];
+  const netOp = ramp(u, 2.3, 0.3);
+  const nodes = NN.map((n, l) => Array.from({ length: n }, (_, j) => [300 + (l * 480) / (NL - 1), netY - 30 + (60 * (j + 0.5)) / n]));
+  const counts: Record<string, number> = {}; FEEDS.forEach((f) => f.boxes.forEach((b) => { const k = String(b[4]); counts[k] = (counts[k] || 0) + 1; }));
+  const tops = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [gx(X0 + (i % 4) * (TW + G) + TW / 2), gy(Y0 + Math.floor(i / 4) * (TH + G) + TH)]);
+  return (
+    <AbsoluteFill style={{ opacity: out }}>
+      {/* step title */}
+      <div style={{ position: "absolute", top: 312, width: W, textAlign: "center" }}>
+        <span key={step} style={{ display: "inline-block", fontFamily: "Inter", fontWeight: 700, fontSize: 25, letterSpacing: 2, color: "#eef3f8", padding: "8px 18px", borderRadius: 10, background: "rgba(6,12,18,0.8)", border: "1.5px solid rgba(80,220,255,0.55)", opacity: ramp(u, [0.2, 1.2, 2.3][step], 0.25) }}>
+          <span style={{ color: CY }}>{titles[step].slice(0, 1)}</span>{titles[step].slice(1)}
+        </span>
+      </div>
+      {/* feeds grid */}
+      <AbsoluteFill style={{ transform: `scale(${gs})`, transformOrigin: `540px ${Y0}px` }}>
+      <div style={{ position: "absolute", left: X0 - 14, top: Y0 - 14, width: 4 * TW + 3 * G + 28, height: 2 * TH + G + 28, borderRadius: 18, background: "linear-gradient(180deg, rgba(10,22,34,0.72), rgba(4,10,16,0.82))", border: "1px solid rgba(80,220,255,0.35)", boxShadow: "0 0 40px rgba(40,150,255,0.25), inset 0 1px 0 rgba(255,255,255,0.08)", backdropFilter: "blur(6px)", opacity: ramp(u, 0.15, 0.3) * dimT }} />
+      {FEEDS.map((f, i) => {
+        const x = X0 + (i % 4) * (TW + G), y = Y0 + Math.floor(i / 4) * (TH + G);
+        const pop = ramp(u, 0.25 + i * 0.06, 0.25);
+        return (
+          <div key={i} style={{ position: "absolute", left: x, top: y + 10 * (1 - pop), width: TW, height: TH, borderRadius: 8, overflow: "hidden", opacity: pop * dimT, border: "1.5px solid rgba(80,220,255,0.45)", boxShadow: "0 6px 18px rgba(0,0,0,0.5)", background: "#000" }}>
+            <Img src={staticFile(`feed_${i}.jpg`)} style={{ width: TW, height: TH, transform: `scale(${1.04 + 0.03 * Math.sin(u * 1.3 + i)})` }} />
+            <AbsoluteFill style={{ background: "repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)" }} />
+            <svg width={TW} height={TH} style={{ position: "absolute", left: 0, top: 0 }}>
+              {f.boxes.map((b, k) => {
+                const [bx0, by0, bx1, by1] = (b as number[]).map((v, j) => v * (j % 2 ? TH : TW)); const lab = String(b[4]);
+                const o = ramp(u, 1.2 + 0.7 * ((x + (bx0 + bx1) / 2 - X0) / (4 * TW + 3 * G)), 0.15);
+                if (o <= 0) return null;
+                return (
+                  <g key={k} opacity={o}>
+                    <rect x={bx0} y={by0} width={bx1 - bx0} height={by1 - by0} fill={BOXC[lab]} fillOpacity={0.12} stroke={BOXC[lab]} strokeOpacity={0.55} strokeWidth={1} />
+                    {(() => { const L = Math.min(9, (bx1 - bx0) / 3, (by1 - by0) / 3); return <path d={`M ${bx0} ${by0 + L} V ${by0} H ${bx0 + L} M ${bx1 - L} ${by0} H ${bx1} V ${by0 + L} M ${bx1} ${by1 - L} V ${by1} H ${bx1 - L} M ${bx0 + L} ${by1} H ${bx0} V ${by1 - L}`} fill="none" stroke={BOXC[lab]} strokeWidth={2.2} />; })()}
+                    <rect x={bx0} y={Math.max(0, by0 - 11)} width={lab.length * 6.2 + 6} height={11} rx={2} fill={BOXC[lab]} />
+                    <text x={bx0 + 3} y={Math.max(0, by0 - 11) + 8.8} fontFamily="Inter" fontWeight={700} fontSize={8.5} fill="#05080c">{lab}</text>
+                  </g>
+                );
+              })}
+              <text x={7} y={TH - 7} fontFamily="Inter" fontWeight={700} fontSize={10.5} letterSpacing={1} fill="white" style={{ textShadow: "0 1px 3px #000" } as React.CSSProperties}>{f.label}</text>
+              <circle cx={TW - 11} cy={11} r={3.5} fill="#ff4d4d" opacity={0.6 + 0.4 * Math.sin(u * 8)} />
+            </svg>
+          </div>
+        );
+      })}
+      </AbsoluteFill>
+      {/* scan sweep */}
+      <svg width={W} height={H} style={{ position: "absolute" }}>
+        <defs>
+          <linearGradient id="scanG" x1="0" x2="1"><stop offset="0" stopColor={CY} stopOpacity={0} /><stop offset="1" stopColor={CY} stopOpacity={0.5} /></linearGradient>
+        </defs>
+        {scanOp > 0 && <rect x={scanX - 60} y={Y0 - 6} width={60} height={2 * TH + G + 12} fill="url(#scanG)" opacity={scanOp} />}
+        {scanOp > 0 && <line x1={scanX} x2={scanX} y1={Y0 - 6} y2={Y0 + 2 * TH + G + 6} stroke={CY} strokeWidth={2.5} opacity={scanOp} />}
+        {/* data flowing into the network, then into the screen */}
+        {netOp > 0 && (
+          <g opacity={netOp}>
+            <rect x={262} y={netY - 42} width={556} height={84} rx={14} fill="rgba(6,12,18,0.72)" stroke="rgba(80,220,255,0.45)" strokeWidth={1.5} />
+            {tops.map((p, i) => <path key={"f" + i} d={`M ${p[0]} ${p[1] + 2} C ${p[0]} ${netY - 40}, ${nodes[0][Math.min(5, Math.round(i * 0.72))][0] - 40} ${nodes[0][Math.min(5, Math.round(i * 0.72))][1]}, ${nodes[0][Math.min(5, Math.round(i * 0.72))][0]} ${nodes[0][Math.min(5, Math.round(i * 0.72))][1]}`} fill="none" stroke={CY} strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="4 6" strokeDashoffset={-u * 60} />)}
+            {tops.map((p, i) => { const n = nodes[0][Math.min(5, Math.round(i * 0.72))]; return [0, 0.33, 0.66].map((ph) => { const q = (u * 1.6 + ph + i * 0.13) % 1; const mt = 1 - q; const cy1 = netY - 40;
+              const x = mt * mt * mt * p[0] + 3 * mt * mt * q * p[0] + 3 * mt * q * q * (n[0] - 40) + q * q * q * n[0];
+              const y = mt * mt * mt * p[1] + 3 * mt * mt * q * cy1 + 3 * mt * q * q * n[1] + q * q * q * n[1];
+              return <circle key={`pt${i}_${ph}`} cx={x} cy={y} r={3} fill="#bff4ff" opacity={0.9} style={{ filter: "drop-shadow(0 0 4px #50dcff)" }} />; }); })}
+            {nodes.slice(0, -1).map((col, l) => col.map((a, i) => nodes[l + 1].map((b, j) => ((i + j + l) % 2 === 0 ? <line key={`${l}_${i}_${j}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={CY} strokeOpacity={0.12 + 0.25 * Math.max(0, Math.sin(u * 7 - l * 1.3 + i * 0.4))} strokeWidth={1} /> : null))))}
+            {nodes.map((col, l) => col.map((a, i) => <circle key={`n${l}_${i}`} cx={a[0]} cy={a[1]} r={4} fill={l === NL - 1 ? "#ffffff" : CY} opacity={0.5 + 0.5 * Math.max(0, Math.sin(u * 7 - l * 1.3 + i * 0.4))} />))}
+            <text x={540} y={netY - 50} textAnchor="middle" fontFamily="Inter" fontWeight={700} fontSize={17} letterSpacing={2.5} fill={CY}>NEURAL NETWORK</text>
+            {(() => { const a = nodes[NL - 1][1], prog = ramp(u, 2.7, 0.4); const yEnd = a[1] + (scr.y0 - 6 - a[1]) * prog; return (
+              <g>
+                <path d={`M ${a[0]} ${a[1]} C ${a[0] + 70} ${a[1]}, ${(scr.x0 + scr.x1) / 2 + 40} ${a[1] + 10}, ${(scr.x0 + scr.x1) / 2} ${Math.max(a[1], yEnd)}`} fill="none" stroke={CY} strokeWidth={10} opacity={prog > 0 ? 0.25 : 0} style={{ filter: "blur(5px)" }} />
+                <path d={`M ${a[0]} ${a[1]} C ${a[0] + 70} ${a[1]}, ${(scr.x0 + scr.x1) / 2 + 40} ${a[1] + 10}, ${(scr.x0 + scr.x1) / 2} ${Math.max(a[1], yEnd)}`} fill="none" stroke="#bff4ff" strokeWidth={3} opacity={prog > 0 ? 0.95 : 0} strokeDasharray="10 8" strokeDashoffset={-u * 90} />
+              </g>
+            ); })()}
+          </g>
+        )}
+        {/* the screen lights up as the 3D view */}
+        {(() => { const g = ramp(u, 3.0, 0.3); if (g <= 0) return null; return (
+          <g opacity={g}>
+            <rect x={scr.x0 - 4} y={scr.y0 - 4} width={scr.x1 - scr.x0 + 8} height={scr.y1 - scr.y0 + 8} rx={14} fill="none" stroke={CY} strokeWidth={3} />
+            <rect x={scr.x0 - 10} y={scr.y0 - 10} width={scr.x1 - scr.x0 + 20} height={scr.y1 - scr.y0 + 20} rx={18} fill="none" stroke={CY} strokeOpacity={0.3} strokeWidth={6} style={{ filter: "blur(4px)" }} />
+            {(() => { const k = ease((u - 3.0) / 0.55); if (k <= 0 || k >= 1) return null; const yy = scr.y0 + (scr.y1 - scr.y0) * k; return <rect x={scr.x0} y={yy - 26} width={scr.x1 - scr.x0} height={26} fill={CY} opacity={0.28 * Math.sin(Math.PI * k)} style={{ filter: "blur(6px)" }} />; })()}
+            <text x={(scr.x0 + scr.x1) / 2} y={scr.y1 + 34} textAnchor="middle" fontFamily="Inter" fontWeight={700} fontSize={22} letterSpacing={3} fill={CY} opacity={ramp(u, 3.15, 0.3)}>3D VECTOR SPACE · LIVE</text>
+          </g>
+        ); })()}
+      </svg>
+      {/* object counter */}
+      <div style={{ position: "absolute", top: Y0 + 2 * TH + G + 14, width: W, textAlign: "center", opacity: ramp(u, 1.5, 0.3) * (1 - ramp(u, 2.3, 0.2)) }}>
+        {Object.entries(counts).map(([k, v]) => (
+          <span key={k} style={{ display: "inline-block", margin: "0 7px", fontFamily: "Inter", fontWeight: 700, fontSize: 20, letterSpacing: 1.5, color: BOXC[k], padding: "5px 12px", borderRadius: 8, background: "rgba(6,12,18,0.78)" }}>{v} {k === "PERSON" ? (v > 1 ? "PEOPLE" : "PERSON") : k + (v > 1 ? "S" : "")}</span>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- full-screen AI explainer after the cameras, then it shrinks into the car's screen
+const Explainer: React.FC<{ u: number }> = ({ u }) => {
+  const T_SHRINK = 2.65, T_END = 3.35;
+  if (u >= T_END) return null;
+  const k = ease((u - T_SHRINK) / (T_END - T_SHRINK)); // shrink progress
+  const step = u < 0.85 ? 0 : u < 1.75 ? 1 : 2;
+  const titles = [["1", "8 CAMERAS SEE ALL AROUND"], ["2", "NEURAL NET FINDS EVERY OBJECT"], ["3", "FUSED INTO ONE 3D VIEW"]];
+  const subs = ["36 frames a second from every camera", "cars · people · lanes · traffic lights", "distance, speed and the path ahead"];
+  const TW = 300, TH = 169, G = 13, X0 = (W - 2 * TW - G) / 2, Y0 = 455;
+  const fuse = ease((u - 1.75) / 0.55); // feeds collapse into the 3D view
+  const scanY = Y0 - 10 + (4 * TH + 3 * G + 20) * ease((u - 0.85) / 0.7), scanOp = ramp(u, 0.85, 0.1) * (1 - ramp(u, 1.55, 0.15));
+  // panel = fused 3D view, centre of frame, then flies into the dashboard screen of the in-car clip
+  const PW = 760, PH = 466, PX = (W - PW) / 2, PY = 560;
+  const sz = clipZoom(T_END * 30), sx = (x: number) => 550.4 + (x - 550.4) * sz, sy = (y: number) => 930.4 + (y - 930.4) * sz;
+  const tgt = { x: sx(331), y: sy(820), w: sx(757) - sx(331), h: sy(1081) - sy(820) };
+  const px = PX + (tgt.x - PX) * k, py = PY + (tgt.y - PY) * k, pw = PW + (tgt.w - PW) * k, ph = PH + (tgt.h - PH) * k;
+  const panelOp = ramp(u, 1.85, 0.35) * (1 - ramp(u, T_END - 0.35, 0.3));
+  const bgOp = 1 - ramp(u, T_SHRINK + 0.05, 0.5);
+  const counts: Record<string, number> = {}; FEEDS.forEach((f) => f.boxes.forEach((b) => { const kk = String(b[4]); counts[kk] = (counts[kk] || 0) + 1; }));
+  const tOp = 1 - ramp(u, T_SHRINK - 0.1, 0.25);
+  return (
+    <AbsoluteFill>
+      {/* dark lab background with a faint grid */}
+      <AbsoluteFill style={{ opacity: bgOp, background: "radial-gradient(ellipse 70% 45% at 50% 42%, #0d2238 0%, #060b12 60%, #03060a 100%)" }}>
+        <AbsoluteFill style={{ backgroundImage: "linear-gradient(rgba(80,220,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(80,220,255,0.06) 1px, transparent 1px)", backgroundSize: "54px 54px", backgroundPosition: `0 ${u * 30}px` }} />
+      </AbsoluteFill>
+      {/* step title */}
+      <div style={{ position: "absolute", top: 300, width: W, textAlign: "center", opacity: tOp }}>
+        <div key={step} style={{ opacity: ramp(u, [0.05, 0.85, 1.75][step], 0.2), transform: `translateY(${10 * (1 - ramp(u, [0.05, 0.85, 1.75][step], 0.25))}px)` }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 14, fontFamily: "Inter", fontWeight: 700, fontSize: 40, letterSpacing: 1.5, color: "white" }}>
+            <span style={{ width: 54, height: 54, borderRadius: 27, background: CY, color: "#04121a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>{titles[step][0]}</span>{titles[step][1]}
+          </div>
+          <div style={{ marginTop: 10, fontFamily: "Inter", fontWeight: 600, fontSize: 24, letterSpacing: 1.5, color: "rgba(190,215,230,0.85)" }}>{subs[step]}</div>
+        </div>
+      </div>
+      {/* camera feeds: 2 x 4, then they fly into the 3D view */}
+      {FEEDS.map((f, i) => {
+        const cx0 = X0 + (i % 2) * (TW + G), cy0 = Y0 + Math.floor(i / 2) * (TH + G);
+        const pop = ramp(u, 0.08 + i * 0.07, 0.3);
+        const tx = (W / 2 - (cx0 + TW / 2)) * fuse, ty = (PY + PH / 2 - (cy0 + TH / 2)) * fuse, sc = 1 - 0.75 * fuse;
+        const op = pop * (1 - ramp(u, 1.95, 0.25));
+        if (op <= 0.001) return null;
+        return (
+          <div key={i} style={{ position: "absolute", left: cx0, top: cy0, width: TW, height: TH, borderRadius: 12, overflow: "hidden", opacity: op, transform: `translate(${tx}px, ${ty + 14 * (1 - pop)}px) scale(${sc * (0.94 + 0.06 * pop)})`, border: "1.5px solid rgba(80,220,255,0.5)", boxShadow: "0 10px 30px rgba(0,0,0,0.6), 0 0 18px rgba(40,150,255,0.18)", background: "#000" }}>
+            <Img src={staticFile(`feed_${i}.jpg`)} style={{ width: TW, height: TH, transform: `scale(${1.05 + 0.03 * Math.sin(u * 1.4 + i)})` }} />
+            <AbsoluteFill style={{ background: "repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.5) 100%)" }} />
+            <svg width={TW} height={TH} style={{ position: "absolute", left: 0, top: 0 }}>
+              {f.boxes.map((b, kk) => {
+                const [bx0, by0, bx1, by1] = (b as number[]).map((v, j) => v * (j % 2 ? TH : TW)); const lab = String(b[4]);
+                const o = ramp(u, 0.85 + 0.7 * ((cy0 + (by0 + by1) / 2 - Y0) / (4 * TH + 3 * G)), 0.15);
+                if (o <= 0) return null;
+                const L = Math.min(12, (bx1 - bx0) / 3, (by1 - by0) / 3);
+                return (
+                  <g key={kk} opacity={o}>
+                    <rect x={bx0} y={by0} width={bx1 - bx0} height={by1 - by0} fill={BOXC[lab]} fillOpacity={0.12} stroke={BOXC[lab]} strokeOpacity={0.5} strokeWidth={1} />
+                    <path d={`M ${bx0} ${by0 + L} V ${by0} H ${bx0 + L} M ${bx1 - L} ${by0} H ${bx1} V ${by0 + L} M ${bx1} ${by1 - L} V ${by1} H ${bx1 - L} M ${bx0 + L} ${by1} H ${bx0} V ${by1 - L}`} fill="none" stroke={BOXC[lab]} strokeWidth={2.6} />
+                    <rect x={bx0} y={Math.max(0, by0 - 16)} width={lab.length * 8.6 + 10} height={16} rx={3} fill={BOXC[lab]} />
+                    <text x={bx0 + 5} y={Math.max(0, by0 - 16) + 12.5} fontFamily="Inter" fontWeight={700} fontSize={12} fill="#05080c">{lab}</text>
+                  </g>
+                );
+              })}
+              <text x={10} y={TH - 10} fontFamily="Inter" fontWeight={700} fontSize={15} letterSpacing={1.2} fill="white" style={{ textShadow: "0 1px 4px #000" } as React.CSSProperties}>{f.label}</text>
+              <circle cx={TW - 14} cy={14} r={4.5} fill="#ff4d4d" opacity={0.6 + 0.4 * Math.sin(u * 8)} />
+            </svg>
+          </div>
+        );
+      })}
+      {/* scan bar */}
+      {scanOp > 0 && (
+        <svg width={W} height={H} style={{ position: "absolute" }}>
+          <defs><linearGradient id="exScan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={CY} stopOpacity={0} /><stop offset="1" stopColor={CY} stopOpacity={0.45} /></linearGradient></defs>
+          <rect x={X0 - 12} y={scanY - 70} width={2 * TW + G + 24} height={70} fill="url(#exScan)" opacity={scanOp} />
+          <line x1={X0 - 12} x2={X0 + 2 * TW + G + 12} y1={scanY} y2={scanY} stroke={CY} strokeWidth={3} opacity={scanOp} />
+        </svg>
+      )}
+      {/* object tally */}
+      <div style={{ position: "absolute", top: Y0 + 4 * TH + 3 * G + 22, width: W, textAlign: "center", opacity: ramp(u, 1.2, 0.25) * (1 - ramp(u, 1.85, 0.2)) }}>
+        {Object.entries(counts).map(([kk, v]) => (
+          <span key={kk} style={{ display: "inline-block", margin: "0 8px", fontFamily: "Inter", fontWeight: 700, fontSize: 26, letterSpacing: 1.5, color: BOXC[kk], padding: "7px 16px", borderRadius: 10, background: "rgba(6,12,18,0.85)", border: `1px solid ${BOXC[kk]}55` }}>{v} {kk === "PERSON" ? (v > 1 ? "PEOPLE" : "PERSON") : kk + (v > 1 ? "S" : "")}</span>
+        ))}
+      </div>
+      {/* fused 3D view (vector space), then into the car screen */}
+      {panelOp > 0.001 && (
+        <div style={{ position: "absolute", left: px, top: py, width: pw, height: ph, borderRadius: 18 - 10 * k, overflow: "hidden", opacity: panelOp, border: `2px solid rgba(80,220,255,${0.7 * (1 - k) + 0.2})`, boxShadow: `0 0 ${50 * (1 - k) + 10}px rgba(40,150,255,0.35)` }}>
+          <Sequence from={Math.round(S.s3b * 30)} durationInFrames={141} layout="none"><OffthreadVideo src={staticFile("screen_content.mp4")} muted style={{ position: "absolute", width: pw, height: ph }} /></Sequence>
+        </div>
+      )}
+      {/* labels on the fused view */}
+      {(() => { const o = ramp(u, 2.05, 0.25) * (1 - ramp(u, T_SHRINK - 0.1, 0.2)); if (o <= 0) return null; return (
+        <div style={{ position: "absolute", top: PY + PH + 22, width: W, textAlign: "center", opacity: o }}>
+          {[["YOUR CAR", "#e0302a"], ["OTHER CARS", "#a7aeb8"], ["PLANNED PATH", "#3b78ff"]].map(([l, c]) => (
+            <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 12px", fontFamily: "Inter", fontWeight: 700, fontSize: 22, letterSpacing: 1.5, color: "#e8eef5" }}>
+              <span style={{ width: 14, height: 14, borderRadius: 4, background: c }} />{l}
+            </span>
+          ))}
+        </div>
+      ); })()}
+    </AbsoluteFill>
+  );
+};
+
+// ---------- neural network explainer: pixels -> edges -> shapes -> objects, then 8 views -> one 3D map -> car screen
+const NN = nnJson as { boxes: (number | string)[][]; patch: { cx: number; cy: number; v: number[][] } };
+const NN_BOX = NN.boxes.filter((b) => (b[5] as number) >= 50);
+const PARTS: { t: string; c?: [number, number, number]; r?: [number, number, number, number] }[] = [
+  { t: "HEAD", c: [221, 232, 24] }, { t: "LEGS", r: [182, 400, 262, 536] }, { t: "WHEEL", c: [790, 500, 24] },
+  { t: "TAIL LIGHT", c: [852, 386, 18] }, { t: "TAIL LIGHT", c: [44, 372, 16] }, { t: "LAMP", c: [665, 82, 18] },
+];
+const nnCol = (lab: string) => (lab === "PERSON" ? "#ffc94d" : lab === "TRAFFIC LIGHT" ? "#7dff9a" : CY);
+// one frame, drawn in its own 960x540 space, in any of the four "what the network sees" modes
+const NNFrame: React.FC<{ w: number; px: number; ed: number; sh: number; ob: number; obT?: number; small?: boolean }> = ({ w, px, ed, sh, ob, obT = 99, small }) => {
+  const k = w / 960, h = 540 * k;
+  return (
+    <div style={{ position: "absolute", left: 0, top: 0, width: w, height: h }}>
+      <Img src={staticFile("nn_frame.jpg")} style={{ position: "absolute", width: w, height: h, filter: `brightness(${1 - 0.45 * sh})` }} />
+      {px > 0 && <Img src={staticFile("nn_pixels.png")} style={{ position: "absolute", width: w, height: h, imageRendering: "pixelated", opacity: px }} />}
+      {ed > 0 && <Img src={staticFile("nn_edges.jpg")} style={{ position: "absolute", width: w, height: h, opacity: ed }} />}
+      <svg width={w} height={h} viewBox="0 0 960 540" style={{ position: "absolute", left: 0, top: 0 }}>
+        {sh > 0 && <g opacity={sh}>
+          <image href={staticFile("nn_edges.jpg")} width={960} height={540} opacity={0.35} style={{ mixBlendMode: "screen" }} />
+          {PARTS.map((p, i) => {
+            const o = small ? 1 : ramp(sh * 3 - i * 0.3, 0, 0.6);
+            const lx = p.c ? p.c[0] + p.c[2] + 8 : p.r![2] + 8, ly = p.c ? p.c[1] - p.c[2] : p.r![1];
+            const right = lx > 860;
+            return (
+              <g key={i} opacity={o}>
+                {p.c ? <circle cx={p.c[0]} cy={p.c[1]} r={p.c[2]} fill="rgba(255,120,220,0.18)" stroke="#ff7ad9" strokeWidth={4} /> : <rect x={p.r![0]} y={p.r![1]} width={p.r![2] - p.r![0]} height={p.r![3] - p.r![1]} rx={14} fill="rgba(255,120,220,0.16)" stroke="#ff7ad9" strokeWidth={4} />}
+                {!small && <g transform={`translate(${right ? (p.c ? p.c[0] - p.c[2] - 8 : p.r![0] - 8) : lx} ${ly})`}>
+                  <rect x={right ? -p.t.length * 14 - 16 : 0} y={-26} width={p.t.length * 14 + 16} height={30} rx={6} fill="#ff7ad9" />
+                  <text x={right ? -8 : 8} y={-5} textAnchor={right ? "end" : "start"} fontFamily="Inter" fontWeight={700} fontSize={20} fill="#1a0614">{p.t}</text>
+                </g>}
+              </g>
+            );
+          })}
+        </g>}
+        {ob > 0 && <g opacity={ob}>
+          {NN_BOX.map((b, i) => {
+            const [x0, y0, x1, y1] = b as number[]; const lab = String(b[4]), conf = b[5] as number, col = nnCol(lab);
+            const at = lab === "CAR" ? 0 : lab === "PERSON" ? 0.45 : 0.95; const o = small ? 1 : ramp(obT, at, 0.2);
+            if (o <= 0) return null;
+            const L = Math.min(22, (x1 - x0) / 3, (y1 - y0) / 3), txt = `${lab} ${conf}%`;
+            return (
+              <g key={i} opacity={o}>
+                <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={col} fillOpacity={0.12} stroke={col} strokeOpacity={0.6} strokeWidth={2} />
+                <path d={`M ${x0} ${y0 + L} V ${y0} H ${x0 + L} M ${x1 - L} ${y0} H ${x1} V ${y0 + L} M ${x1} ${y1 - L} V ${y1} H ${x1 - L} M ${x0 + L} ${y1} H ${x0} V ${y1 - L}`} fill="none" stroke={col} strokeWidth={5} />
+                {!small && <g>
+                  <rect x={Math.min(x0, 960 - txt.length * 15 - 14)} y={Math.max(0, y0 - 34)} width={txt.length * 15 + 14} height={32} rx={6} fill={col} />
+                  <text x={Math.min(x0, 960 - txt.length * 15 - 14) + 8} y={Math.max(0, y0 - 34) + 23} fontFamily="Inter" fontWeight={700} fontSize={21} fill="#05080c">{txt}</text>
+                </g>}
+              </g>
+            );
+          })}
+        </g>}
+      </svg>
+    </div>
+  );
+};
+const NNExplainer: React.FC<{ u: number }> = ({ u }) => {
+  const T = { px: 1.45, ed: 3.8, sh: 5.5, ob: 8.2, fuse: 11.1, shrink: 11.8, end: 12.55 };
+  if (u >= T.end) return null;
+  const st = u < T.px ? 0 : u < T.ed ? 1 : u < T.sh ? 2 : u < T.ob ? 3 : u < T.fuse ? 4 : 5;
+  const TITLES: [string, string, string][] = [
+    ["?", "HOW? A NEURAL NETWORK", "layers of maths that learned from millions of driving clips"],
+    ["0", "INPUT · PIXELS", "to the AI a frame is just numbers: 0 = black, 255 = white"],
+    ["1", "LAYER 1 · EDGES", "finds outlines wherever brightness suddenly changes"],
+    ["2", "LAYER 2 · SHAPES", "joins edges into parts: heads, legs, wheels, lights"],
+    ["3", "LAYER 3 · OBJECTS", "decides what each thing is, and how sure it is"],
+    ["8", "8 VIEWS → ONE 3D MAP", "every camera, every object, one live picture"],
+  ];
+  const stT = [0.05, T.px, T.ed, T.sh, T.ob, T.fuse][st];
+  // frame mode mix
+  const px = ramp(u, T.px + 0.15, 0.4) * (1 - ramp(u, T.ed + 0.05, 0.35));
+  const ed = ramp(u, T.ed, 0.35) * (1 - ramp(u, T.sh, 0.35));
+  const sh = ramp(u, T.sh + 0.1, 0.35) * (1 - ramp(u, T.ob, 0.3));
+  const ob = ramp(u, T.ob + 0.1, 0.3);
+  const obT = u - 9.35;
+  // pixel zoom onto the person
+  const Z = 1 + 5.5 * ease((u - 1.9) / 0.8) * (1 - ease((u - 3.25) / 0.5)), mz = ease((u - 1.9) / 0.8) * (1 - ease((u - 3.25) / 0.5));
+  const FW = 900, FH = 506, FX = 90, FY = 445, k = FW / 960;
+  const P = [(NN.patch.cx + 0.5) * 10 * k, (NN.patch.cy + 0.5) * 10 * k], C = [FW / 2, FH / 2];
+  const tx = P[0] + (C[0] - P[0]) * mz - P[0] * Z, ty = P[1] + (C[1] - P[1]) * mz - P[1] * Z;
+  const numOp = ramp(Z, 3.8, 1.2);
+  // fuse + shrink
+  const fz = ease((u - T.fuse) / 0.55), kk = ease((u - T.shrink) / (T.end - T.shrink - 0.1));
+  const sz = clipZoom((T.end + S.s3b - S.car) * 30 + CAR_F0), sxx = (x: number) => 550.4 + (x - 550.4) * sz, syy = (y: number) => 930.4 + (y - 930.4) * sz;
+  const tgt = { x: sxx(331), y: syy(820), w: sxx(757) - sxx(331), h: syy(1081) - syy(820) };
+  const PW = 760, PH = 466, PX = (W - PW) / 2, PY = 520;
+  const fx = FX + (PX - FX) * fz, fy = FY + (PY - FY) * fz, fw = FW + (PW - FW) * fz;
+  const bx = fx + (tgt.x - fx) * kk, by = fy + (tgt.y - fy) * kk, bw = fw + (tgt.w - fw) * kk, bh = (fw * (fz > 0 ? PH / PW + (FH / FW - PH / PW) * (1 - fz) : FH / FW)) + (tgt.h - fw * (PH / PW + (FH / FW - PH / PW) * (1 - fz))) * kk;
+  const bgOp = 1 - ramp(u, T.shrink + 0.1, 0.55);
+  const uiOp = 1 - ramp(u, T.shrink - 0.15, 0.3);
+  const cards = [["PIXELS", "input"], ["EDGES", "layer 1"], ["SHAPES", "layer 2"], ["OBJECTS", "layer 3"]];
+  const CW = 196, CG = 36, CX0 = (W - 4 * CW - 3 * CG) / 2, CRY = 1000, CTH = CW * 9 / 16;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ opacity: bgOp, background: "radial-gradient(ellipse 70% 45% at 50% 42%, #0d2238 0%, #060b12 60%, #03060a 100%)" }}>
+        <AbsoluteFill style={{ backgroundImage: "linear-gradient(rgba(80,220,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(80,220,255,0.06) 1px, transparent 1px)", backgroundSize: "54px 54px", backgroundPosition: `0 ${u * 30}px` }} />
+      </AbsoluteFill>
+      {/* stage title */}
+      <div style={{ position: "absolute", top: 292, width: W, textAlign: "center", opacity: uiOp }}>
+        <div key={st} style={{ opacity: ramp(u, stT, 0.2), transform: `translateY(${10 * (1 - ramp(u, stT, 0.25))}px)` }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 14, fontFamily: "Inter", fontWeight: 700, fontSize: 42, letterSpacing: 1.2, color: "white" }}>
+            <span style={{ minWidth: 56, height: 56, borderRadius: 28, background: CY, color: "#04121a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 30, padding: "0 6px" }}>{TITLES[st][0]}</span>{TITLES[st][1]}
+          </div>
+          <div style={{ marginTop: 10, fontFamily: "Inter", fontWeight: 600, fontSize: 25, color: "rgba(195,218,232,0.9)" }}>{TITLES[st][2]}</div>
+        </div>
+      </div>
+      {/* main frame (becomes the 3D map panel, then the car screen) */}
+      {u < T.end && (
+        <div style={{ position: "absolute", left: bx, top: by, width: bw, height: bh, borderRadius: 16 - 8 * kk, overflow: "hidden", border: `2px solid rgba(80,220,255,${0.65 * (1 - kk) + 0.15})`, boxShadow: `0 0 ${50 * (1 - kk) + 8}px rgba(40,150,255,0.35)`, opacity: ramp(u, 0.1, 0.35) * (1 - ramp(u, T.end - 0.3, 0.25)), background: "#000" }}>
+          <div style={{ position: "absolute", width: FW, height: FH, transform: `scale(${bw / FW}, ${bh / FH})`, transformOrigin: "0 0", opacity: 1 - ramp(u, T.fuse + 0.15, 0.3) }}>
+            <div style={{ position: "absolute", width: FW, height: FH, overflow: "hidden" }}>
+              <div style={{ position: "absolute", width: FW, height: FH, transform: `translate(${tx}px, ${ty}px) scale(${Z})`, transformOrigin: "0 0" }}>
+                <NNFrame w={FW} px={px} ed={ed} sh={sh} ob={ob} obT={obT} />
+              </div>
+              {numOp > 0 && (
+                <svg width={FW} height={FH} style={{ position: "absolute", left: 0, top: 0, opacity: numOp }}>
+                  {NN.patch.v.map((row, j) => row.map((val, i) => {
+                    const qx = (NN.patch.cx - 3 + i) * 10 * k, qy = (NN.patch.cy - 2 + j) * 10 * k, cs = 10 * k * Z;
+                    const X = qx * Z + tx, Y = qy * Z + ty;
+                    return (
+                      <g key={`${i}_${j}`}>
+                        <rect x={X} y={Y} width={cs} height={cs} fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} />
+                        <text x={X + cs / 2} y={Y + cs / 2 + 9} textAnchor="middle" fontFamily="Inter" fontWeight={700} fontSize={26} fill={val > 120 ? "#06121a" : "#ffffff"}>{val}</text>
+                      </g>
+                    );
+                  }))}
+                </svg>
+              )}
+            </div>
+          </div>
+          {fz > 0 && <Sequence from={Math.round(S.car * 30) - CAR_F0} durationInFrames={160} layout="none"><OffthreadVideo src={staticFile("screen_content.mp4")} muted style={{ position: "absolute", width: bw, height: bh, opacity: ramp(u, T.fuse + 0.1, 0.35) }} /></Sequence>}
+        </div>
+      )}
+      {/* 8 camera views flying into the map */}
+      {u > T.fuse - 0.1 && u < T.shrink + 0.1 && FEEDS.map((f, i) => {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2, R0 = 620, q = ease((u - T.fuse + 0.05 * i * 0) / 0.6);
+        const cx = W / 2 + Math.cos(a) * R0 * (1 - q), cy = PY + PH / 2 + Math.sin(a) * R0 * 0.8 * (1 - q);
+        const ww = 220 * (1 - 0.8 * q), hh = ww * 9 / 16;
+        return <div key={i} style={{ position: "absolute", left: cx - ww / 2, top: cy - hh / 2, width: ww, height: hh, borderRadius: 8, overflow: "hidden", border: "1.5px solid rgba(80,220,255,0.6)", opacity: ramp(u, T.fuse - 0.1, 0.15) * (1 - ramp(q, 0.75, 0.25)) }}><Img src={staticFile(`feed_${i}.jpg`)} style={{ width: ww, height: hh }} /></div>;
+      })}
+      {/* network layer cards */}
+      <div style={{ position: "absolute", inset: 0, opacity: ramp(u, 0.35, 0.4) * (1 - ramp(u, T.fuse - 0.2, 0.3)) }}>
+        <svg width={W} height={H} style={{ position: "absolute" }}>
+          {[0, 1, 2].map((i) => {
+            const x1 = CX0 + (i + 1) * CW + i * CG, x2 = x1 + CG, y = CRY + CTH / 2; const on = st >= i + 2;
+            return (
+              <g key={i}>
+                <line x1={x1 + 4} y1={y} x2={x2 - 4} y2={y} stroke={CY} strokeOpacity={on ? 0.9 : 0.3} strokeWidth={3} />
+                <path d={`M ${x2 - 12} ${y - 7} L ${x2 - 3} ${y} L ${x2 - 12} ${y + 7}`} fill="none" stroke={CY} strokeOpacity={on ? 0.9 : 0.3} strokeWidth={3} />
+                {on && <circle cx={x1 + 4 + ((u * 1.6) % 1) * (CG - 8)} cy={y} r={4} fill="#bff4ff" />}
+              </g>
+            );
+          })}
+        </svg>
+        {cards.map(([t1, t2], i) => {
+          const act = st === i + 1 || (st === 4 && i === 3), done = st > i + 1;
+          return (
+            <div key={i} style={{ position: "absolute", left: CX0 + i * (CW + CG), top: CRY, width: CW, transform: `scale(${act ? 1.08 : 1})`, transformOrigin: "50% 0", opacity: act ? 1 : done ? 0.75 : 0.42 }}>
+              <div style={{ position: "relative", width: CW, height: CTH, borderRadius: 10, overflow: "hidden", border: `2px solid ${act ? CY : "rgba(80,220,255,0.35)"}`, boxShadow: act ? "0 0 22px rgba(80,220,255,0.5)" : "none", background: "#000" }}>
+                <NNFrame w={CW} px={i === 0 ? 1 : 0} ed={i === 1 ? 1 : 0} sh={i === 2 ? 1 : 0} ob={i === 3 ? 1 : 0} small />
+              </div>
+              <div style={{ marginTop: 8, textAlign: "center", fontFamily: "Inter", fontWeight: 700, fontSize: 22, letterSpacing: 1.5, color: act ? CY : "#e6edf3" }}>{t1}</div>
+              <div style={{ textAlign: "center", fontFamily: "Inter", fontWeight: 600, fontSize: 17, color: "rgba(190,210,225,0.8)" }}>{t2}</div>
+            </div>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ---------- the "virtual camera" marker in scene 2
+const VirtualCam: React.FC<{ t: number }> = ({ t }) => {
+  const op = ramp(t, 5.3, 0.4) * (1 - ramp(t, 8.6, 0.3));
+  if (op <= 0) return null;
+  const pulse = 0.6 + 0.4 * Math.sin(t * 6);
+  return (
+    <div style={{ position: "absolute", left: 0, top: 560, width: W, opacity: op, textAlign: "center" }}>
+      <svg width={180} height={120} style={{ display: "block", margin: "0 auto" }}>
+        <rect x={20} y={25} width={110} height={70} rx={14} fill="none" stroke={CY} strokeWidth={3} strokeDasharray="10 8" />
+        <polygon points="130,48 165,32 165,88 130,72" fill="none" stroke={CY} strokeWidth={3} strokeDasharray="8 6" />
+        <circle cx={75} cy={60} r={18} fill="none" stroke={CY} strokeWidth={3} opacity={pulse} />
+        <line x1={10} y1={110} x2={170} y2={10} stroke="#ff5a5a" strokeWidth={4} />
+      </svg>
+      <div style={{ marginTop: 10, display: "inline-block", fontFamily: "Inter", fontWeight: 600, fontSize: 22, letterSpacing: 2, color: "#eef3f8", padding: "6px 12px", background: "rgba(8,12,18,0.72)", border: "1px solid rgba(255,255,255,0.22)", borderRadius: 8 }}>NO REAL CAMERA UP HERE</div>
+    </div>
+  );
+};
+
+// ---------- live HUD strip (WHOOP BPM strip, Tesla version)
+const OBJ_T = [0.6, 1.2, 1.9, 4.0];
+const hudState = (t: number): [string, string, string] => {
+  if (t < S.s2) return ["38", "KM/H", "LIVE"];
+  if (t < S.s3a) return ["38", "KM/H", "VIRTUAL VIEW"];
+  if (t < S.s4) return [String([0,1,2,3,4,5,6,7].filter((i) => (t - S.s3a) * 3.5 / 3.0 >= 0.22 + i * 0.06).length), "CAMERAS", "360° COVERAGE"];
+  if (t < S.s3b) return [String([0.15, 0.4, 0.7, 2.2].filter((x) => t - S.s4 >= x).length), "OBJECTS", "TRACKED"];
+  if (t < S.car + 1.5) return ["8→1", "VIEWS", "NEURAL NET"];
+  if (t < S.s5) return ["8→1", "VIEWS", "3D MAP"];
+  if (t < S.s6) return [String(Math.round(60 - 20 * ramp(t - S.s5, 0.3, 3))), "M", "RIGHT TURN AHEAD"];
+  return ["38", "KM/H", "AI VIEW"];
+};
+const Hud: React.FC<{ t: number }> = ({ t }) => {
+  const [num, unit, tag] = hudState(t);
+  const op = ramp(t, TITLE_END - 0.1, 0.4) * (1 - ramp(t, S.end - 0.3, 0.4));
+  if (op <= 0) return null;
+  const y = 225, x0 = 70, x1 = 520, y2 = y + 70;
+  const scroll = (t * 60) % 18;
+  const ticks = []; for (let i = 0; i < 30; i++) { const x = x0 + i * 18 - scroll; if (x < x0 || x > x1) continue; const big = (i % 6) === 0; ticks.push(<line key={i} x1={x} x2={x} y1={y2 - (big ? 11 : 5)} y2={y2 + (big ? 11 : 5)} stroke={big ? CY : "rgba(90,200,140,0.8)"} strokeWidth={big ? 3 : 2} />); }
+  const head = x0 + ((t % 6) / 6) * (x1 - x0);
+  return (
+    <div style={{ position: "absolute", inset: 0, opacity: op }}>
+      <div style={{ position: "absolute", left: x0, top: y - 40, fontFamily: "Inter", display: "flex", alignItems: "baseline", gap: 10 }}>
+        <span style={{ fontWeight: 700, fontSize: 54, color: "white", textShadow: "0 2px 14px rgba(0,0,0,0.6)" }}>{num}</span>
+        <span style={{ fontWeight: 600, fontSize: 20, color: GREY, letterSpacing: 1.5 }}>{unit}</span>
+        <span style={{ fontWeight: 600, fontSize: 20, color: CY, letterSpacing: 1.5, marginLeft: 10 }}>{tag}</span>
+      </div>
+      <svg width={W} height={H} style={{ position: "absolute" }}>
+        <line x1={x0} x2={x1} y1={y2} y2={y2} stroke="rgba(255,255,255,0.25)" strokeWidth={1.5} />
+        {ticks}
+        <circle cx={head} cy={y2} r={5} fill="white" />
+      </svg>
+    </div>
+  );
+};
+
+const Watermark: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ position: "absolute", left: 60, top: 935, opacity: 0.34 * ramp(t, TITLE_END - 0.1, 0.4) * (1 - ramp(t, S.end - 0.3, 0.3)), mixBlendMode: "screen", display: "flex", alignItems: "center", gap: 10, fontFamily: "Inter", fontWeight: 600, fontSize: 26, color: "white", whiteSpace: "nowrap" }}>
+    @TheInvisiTech
+  </div>
+);
+
+const EndCard: React.FC<{ t: number }> = ({ t }) => {
+  const u = t - S.end; if (u < 0) return null;
+  const a = ramp(u, 0, 0.6), b = ramp(u, 0.35, 0.6), c = ramp(u, 0.9, 0.5);
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ background: "rgba(4,6,10,0.8)", opacity: a }} />
+      <div style={{ position: "absolute", left: 350, top: 330 + 30 * (1 - a), width: 380, height: 510, borderRadius: 36, overflow: "hidden", opacity: a, background: "#12161c", boxShadow: "0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08)" }}>
+        <img src={staticFile("car_card.png")} style={{ width: 380, height: 510, objectFit: "cover", transform: `scale(${1.12 - 0.12 * ease(u / 2.8)})` }} />
+      </div>
+      <div style={{ position: "absolute", top: 900 + 20 * (1 - b), width: W, textAlign: "center", fontFamily: "Inter", fontWeight: 700, fontSize: 78, lineHeight: 1.12, opacity: b, letterSpacing: -0.5 }}>
+        <div style={{ color: "white" }}>THE CAMERA THAT</div><div style={{ color: CY }}>DOESN'T EXIST.</div>
+      </div>
+      <div style={{ position: "absolute", top: 1120, width: W, textAlign: "center", opacity: c, fontFamily: "Inter" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 20, border: "3px solid white" }} />
+          <span style={{ fontWeight: 700, fontSize: 42, color: "white" }}>InvisiTech</span>
+        </div>
+        <div style={{ marginTop: 8, fontWeight: 500, fontSize: 27, color: GREY }}>Tech Behind Everyday Life</div>
+        <div style={{ margin: "34px auto 0", width: 280, height: 72, borderRadius: 36, background: "#e62828", color: "white", fontWeight: 700, fontSize: 31, lineHeight: "72px", transform: `scale(${1 + 0.04 * Math.sin(u * 5) * ramp(u, 1.4, 0.3)})` }}>Subscribe</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// per-scene extra camera push (WHOOP: every shot moves)
+const PUSH: [number, number, number, number, number][] = [ // start, end, from, to, originY
+  [S.s1, S.s2, 1.0, 1.06, 1150], [S.s2, S.s3a, 1.0, 1.04, 1000], [S.s3a, S.s4, 1.0, 1.03, 1190],
+  [S.s4, S.s3b, 1.0, 1.04, 1000], [S.s3b, S.car, 1.0, 1.0, 950], [S.car, S.s5, 1.0, 1.02, 950], [S.s5, S.s6, 1.0, 1.04, 700], [S.s6, S.out, 1.04, 1.0, 1000],
+];
+
+const AiChip: React.FC<{ t: number }> = ({ t }) => {
+  const on = (a: number, b: number) => Math.min(ramp(t, a, 0.4), 1 - ramp(t, b - 0.3, 0.3));
+  const op = Math.max(on(7.0, 10.4), on(13.6, S.s3b), on(S.s5 + 0.2, S.end));
+  if (op <= 0.001) return null;
+  const label = t < 10.4 ? "AI VISUALIZATION · NOT A REAL CAMERA" : "AI VISUALIZATION";
+  return (
+    <div style={{ position: "absolute", top: 512, width: W, textAlign: "center", opacity: op }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontFamily: "Inter", fontWeight: 600, fontSize: 20, letterSpacing: 2, color: CY,
+        padding: "7px 14px", borderRadius: 20, background: "rgba(6,12,18,0.7)", border: "1px solid rgba(80,220,255,0.45)" }}>
+        <span style={{ width: 8, height: 8, borderRadius: 4, background: CY, opacity: 0.6 + 0.4 * Math.sin(t * 5) }} />{label}
+      </span>
+    </div>
+  );
+};
+
+export const TeslaV3: React.FC<{ base?: string; aiChip?: boolean }> = ({ base = "base_v3.mp4", aiChip = true }) => {
+  const frame = useCurrentFrame(); const { fps } = useVideoConfig(); const t = frame / fps;
+  const seg = PUSH.find((p) => t >= p[0] && t < p[1]) || PUSH[PUSH.length - 1];
+  const sc = interpolate(t, [seg[0], seg[1]], [seg[2], seg[3]], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const ty = t >= S.s5 - 0.4 && t < S.s6 + 0.4 ? -250 * ramp(t, S.s5 - 0.4, 0.5) * (1 - ramp(t, S.s6, 0.4)) : 0;
+  const flash = Math.max(1 - Math.abs(t - S.s2) / 0.35, 0) ;
+  return (
+    <AbsoluteFill style={{ background: "#05070a" }}>
+      <AbsoluteFill style={{ transform: `translateY(${ty}px) scale(${sc})`, transformOrigin: `540px ${seg[4]}px` }}>
+        <AbsoluteFill style={{ filter: `brightness(${t < S.s3a ? 1.08 : (t >= S.s4 && t < S.s3b) || (t >= S.s5 && t < S.s6) ? 1.0 : 0.84}) contrast(1.12) saturate(1.05)` }}>
+          <OffthreadVideo src={staticFile(base)} muted />
+        </AbsoluteFill>
+        {t >= S.s3a && t < S.s4 && <CamScene u={(t - S.s3a) * 3.5 / 3.0} />}
+        {t >= S.car && t < S.s5 && <WindshieldMotion u={t - S.car + CAR_F0 / 30} />}
+        {t >= S.s6 && <AIScene u={t - S.s6} />}
+        <Callouts t={t} />
+      </AbsoluteFill>
+      {/* grade: vignette + top/bottom shades for type */}
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse 62% 55% at 50% 52%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(3,5,8,0.92) 0px, rgba(3,5,8,0.65) 330px, rgba(3,5,8,0) 620px, rgba(3,5,8,0) 1120px, rgba(3,5,8,0.62) 1300px, rgba(3,5,8,0.78) 1480px, rgba(3,5,8,0.92) 1920px)" }} />
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 55%, rgba(170,235,255,${0.75 * flash}) 0%, rgba(80,220,255,${0.35 * flash}) 45%, rgba(0,0,0,0) 80%)` }} />
+      {t >= S.s3b && t < S.s5 && <NNExplainer u={t - S.s3b} />}
+      <VirtualCam t={t} />
+      <HookTitle t={t} />
+      {aiChip && <AiChip t={t} />}
+      <Hud t={t} />
+      <Watermark t={t} />
+      <EndCard t={t} />
+      <Captions t={t} />
+    </AbsoluteFill>
+  );
+};

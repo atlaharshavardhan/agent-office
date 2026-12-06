@@ -1,0 +1,10 @@
+What if your Tesla could see everything around it... from a camera that doesn't even exist?
+There's no drone up here. This view is built by AI, from eight cameras on the car.
+Front, sides and rear, all filming at once.
+Every frame, it spots cars, people and lights, and tracks each one.
+Each frame breaks into tiny dots.
+They flash through its neural network,
+and out come the answers: car, person, traffic light.
+All eight views become one live 3D map.
+So it plans the path: wait for the pedestrian, then turn.
+That sky view? It's AI's picture of the world. The camera never existed.
