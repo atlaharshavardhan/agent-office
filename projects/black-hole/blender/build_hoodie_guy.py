@@ -1,8 +1,9 @@
-"""Procedural hoodie stick-guy (white ball head, curly black hair, navy hoodie).
+"""Procedural hoodie stick-guy v2 (white ball head, curly black hair, navy hoodie).
 
 Run:  <venv>/bin/python build_hoodie_guy.py [preview.png] [samples]
 Writes hoodie_guy.blend and hoodie_guy.glb next to this script.
 Built facing -Y in a local frame, parented to the empty 'HoodieGuy'.
+Limbs, torso and hood are smooth bezier tubes; the hair is a metaball clump.
 """
 import bpy, math, sys, os, random
 from mathutils import Vector, Matrix
@@ -10,7 +11,7 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_PNG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "hoodie_guy_preview.png")
 SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 96
-HOOD_PINCHED = False
+HOOD_PINCHED = True          # hood stretched up to a pinch point, as in the reference
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -29,11 +30,12 @@ def mat(name, color, rough=0.45, coat=0.2, sheen=0.0):
     return m
 
 M = {
-    "head":  mat("Head", (0.9, 0.9, 0.9), 0.4, 0.3),
-    "navy":  mat("Navy", (0.006, 0.01, 0.028), 0.55, 0.0, 0.1),
-    "black": mat("Black", (0.004, 0.004, 0.006), 0.5, 0.15),
-    "white": mat("White", (0.9, 0.9, 0.9), 0.45, 0.2),
-    "mouth": mat("Mouth", (0.12, 0.02, 0.02), 0.5, 0.0),
+    "head":  mat("Head", (0.86, 0.86, 0.86), 0.5, 0.1),
+    "navy":  mat("Navy", (0.004, 0.007, 0.022), 0.6, 0.0, 0.25),
+    "hair":  mat("Hair", (0.003, 0.003, 0.005), 0.42, 0.25),
+    "black": mat("Black", (0.003, 0.003, 0.005), 0.45, 0.2),
+    "white": mat("White", (0.88, 0.88, 0.88), 0.5, 0.1),
+    "mouth": mat("Mouth", (0.25, 0.03, 0.03), 0.5, 0.0),
 }
 
 # ---------------------------------------------------------------- helpers
@@ -58,16 +60,24 @@ def align(o, direction):
     o.rotation_mode = "QUATERNION"
     o.rotation_quaternion = Vector(direction).normalized().to_track_quat("Z", "Y")
 
-def limb(p1, p2, r1, r2, m, joint=True):
-    p1, p2 = Vector(p1), Vector(p2)
-    d = p2 - p1
-    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=r1, radius2=r2, depth=d.length, location=(p1 + p2) / 2)
-    o = bpy.context.object
-    align(o, d)
-    finish(o, m, 0)
-    if joint:
-        sphere(p1, r1, m)
-        sphere(p2, r2, m)
+def tube(pts, radii, m, name="Tube"):
+    """Smooth bendy tube through pts with a radius at each point."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = 1.0
+    cu.bevel_resolution = 8
+    cu.resolution_u = 16
+    cu.use_fill_caps = True
+    sp = cu.splines.new("BEZIER")
+    sp.bezier_points.add(len(pts) - 1)
+    for bp, p, r in zip(sp.bezier_points, pts, radii):
+        bp.co = Vector(p)
+        bp.radius = r
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    o = bpy.data.objects.new(name, cu)
+    scene.collection.objects.link(o)
+    cu.materials.append(M[m])
+    o.parent = ROOT
     return o
 
 def torus(loc, R, r, m, direction=(0, 0, 1), scale=(1, 1, 1)):
@@ -78,7 +88,7 @@ def torus(loc, R, r, m, direction=(0, 0, 1), scale=(1, 1, 1)):
     return finish(o, m, 1)
 
 def obox(center, half, fwd, up, m, bevel=0.6, sub=2):
-    """Rounded box with local -Y along fwd and +Z along up."""
+    """Rounded box with local +Y along fwd and +Z along up."""
     fwd, up = Vector(fwd).normalized(), Vector(up).normalized()
     side = fwd.cross(up).normalized()
     up = side.cross(fwd).normalized()
@@ -93,100 +103,125 @@ def obox(center, half, fwd, up, m, bevel=0.6, sub=2):
     bv.segments = 3
     return finish(o, m, sub)
 
-# ---------------------------------------------------------------- key points (leaning forward, mid-run)
-HIP = Vector((0, 0.06, 1.0))
-CHEST = Vector((0, -0.14, 1.62))
-HEAD = Vector((0, -0.26, 2.22))
+# ---------------------------------------------------------------- key points (leaning forward, dangling mid-run)
+HEM = Vector((0, 0.22, 1.42))
+MID = Vector((0, 0.02, 1.8))
+NECK = Vector((0, -0.2, 2.12))
+HEAD = Vector((0, -0.42, 2.58))
 HR = 0.5
+YAW = math.radians(-24)                      # head turned a little toward the camera
+RH = Matrix.Rotation(YAW, 3, "Z")
+def hp(x, y, z):
+    return HEAD + RH @ Vector((x, y, z))
 
 # ---------------------------------------------------------------- head + face
 sphere(HEAD, HR, "head", sub=2, seg=32)
 for sx in (-1, 1):
-    sphere(HEAD + Vector((sx * 0.15, -0.46, 0.04)), (0.05, 0.022, 0.082), "black", rot=(0.1, 0, 0))
-    # worried eyebrows: inner end raised
-    limb(HEAD + Vector((sx * 0.07, -0.46, 0.23)), HEAD + Vector((sx * 0.22, -0.43, 0.16)), 0.016, 0.013, "black")
-sphere(HEAD + Vector((0.01, -0.475, -0.14)), (0.065, 0.03, 0.08), "black")       # open "o" mouth
-sphere(HEAD + Vector((0.01, -0.495, -0.155)), (0.034, 0.012, 0.036), "mouth")
+    sphere(hp(sx * 0.115 + 0.03, -0.475, 0.02), (0.036, 0.02, 0.062), "black", rot=(0.1, 0, YAW))
+    tube([hp(sx * 0.05 + 0.03, -0.485, 0.17 + 0.01 * sx), hp(sx * 0.12 + 0.03, -0.475, 0.19), hp(sx * 0.19 + 0.03, -0.45, 0.165)],
+         [0.011, 0.012, 0.008], "black")                                          # short raised eyebrows
+sphere(hp(0.05, -0.465, -0.19), (0.058, 0.03, 0.075), "black", rot=(0, 0, YAW))    # open "o" mouth
+sphere(hp(0.05, -0.483, -0.215), (0.036, 0.014, 0.034), "mouth", rot=(0, 0, YAW))  # tongue
 
-# curly hair: ball curls over the top and back of the head
-random.seed(7)
-top = Vector((0, 0.22, 1)).normalized()
-n = 0
-while n < 130:
+# curly hair: metaballs merge into one soft lumpy mass
+mb = bpy.data.metaballs.new("HairMB")
+mb.resolution = 0.025
+mb.render_resolution = 0.025
+mb.threshold = 0.6
+hair = bpy.data.objects.new("Hair", mb)
+scene.collection.objects.link(hair)
+random.seed(11)
+top = (RH @ Vector((0, 0.3, 1))).normalized()
+placed = []
+tries = 0
+while len(placed) < 95 and tries < 20000:
+    tries += 1
     v = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized()
-    if v.dot(top) < 0.42 or (v.y < -0.72 and v.z < 0.62):
+    front = (RH.inverted() @ v)
+    if v.dot(top) < 0.36 or (front.y < -0.55 and front.z < 0.72):
         continue
-    r = random.uniform(0.065, 0.095)
-    sphere(HEAD + v * (HR + r * 0.35), r, "black", sub=0, seg=16)
-    n += 1
-for x, z in ((-0.2, 0.37), (0.0, 0.41), (0.2, 0.37), (-0.33, 0.27), (0.33, 0.27)):   # fringe curls
-    sphere(HEAD + Vector((x, -0.33, z + 0.02)), 0.085, "black", sub=0, seg=16)
+    if any((v - q).length < 0.2 for q in placed):
+        continue
+    placed.append(v)
+for v in placed:
+    e = mb.elements.new()
+    e.co = HEAD + v * (HR + random.uniform(0.03, 0.09))
+    e.radius = random.uniform(0.19, 0.235)
+for x, z in ((-0.27, 0.42), (-0.1, 0.47), (0.09, 0.47), (0.27, 0.42), (-0.4, 0.3), (0.4, 0.3), (-0.18, 0.5), (0.18, 0.5)):   # fringe curls
+    e = mb.elements.new()
+    e.co = hp(x, -0.3, z)
+    e.radius = 0.22
+bpy.context.view_layer.objects.active = hair
+hair.select_set(True)
+bpy.ops.object.convert(target="MESH")
+hair = bpy.context.object
+finish(hair, "hair", sub=1)
 
-# ---------------------------------------------------------------- hoodie body
-limb(HIP, CHEST, 0.27, 0.25, "navy")
-up_t = (CHEST - HIP).normalized()
-torus(HIP - up_t * 0.02, 0.255, 0.03, "navy", up_t, scale=(1, 0.95, 1))               # hem band
-sphere(HIP - up_t * 0.1, (0.19, 0.17, 0.12), "navy")                                    # hips under the hem
-obox(HIP + up_t * 0.2 + Vector((0, -0.25, 0)), (0.17, 0.03, 0.1), (0, -1, 0.3), up_t, "navy", 0.5)   # pocket
-NECK = CHEST + up_t * 0.22
-torus(NECK, 0.2, 0.075, "navy", up_t, scale=(1.1, 1, 1))                               # hood collar
-# hood: resting on the back by default; set HOOD_PINCHED = True to stretch it up to a pinch point
+# ---------------------------------------------------------------- hoodie body (baggy, leaning forward)
+up_t = (NECK - HEM).normalized()
+tube([HEM - up_t * 0.16, HEM, MID, NECK - up_t * 0.08, NECK + up_t * 0.1],
+     [0.1, 0.27, 0.31, 0.25, 0.13], "navy", "Torso")
+torus(HEM + up_t * 0.02, 0.262, 0.04, "navy", up_t)                                # hem band
+torus(NECK + up_t * 0.02, 0.17, 0.07, "navy", (0, -0.25, 1), scale=(1.1, 1.05, 1)) # hood collar
 if HOOD_PINCHED:
-    PINCH = HEAD + Vector((-0.1, 1.0, 0.55))
-    limb(NECK + Vector((0, 0.1, 0.0)), PINCH, 0.3, 0.035, "navy", joint=False)
-    sphere(PINCH, 0.04, "navy")
+    PINCH = Vector((-0.04, 0.72, 2.92))
+    tube([NECK + Vector((0, 0.02, -0.12)), NECK + Vector((0, 0.24, 0.12)), Vector((-0.02, 0.5, 2.55)), PINCH],
+         [0.25, 0.24, 0.15, 0.05], "navy", "Hood")
 else:
     sphere(NECK + Vector((0, 0.27, -0.08)), (0.27, 0.17, 0.26), "navy", rot=(0.35, 0, 0), sub=2)
-# drawstrings
-for sx in (-1, 1):
-    a = NECK + Vector((sx * 0.1, -0.2, -0.02))
-    b = a + Vector((sx * 0.03, -0.06, -0.3 - 0.06 * (sx > 0)))
-    limb(a, b, 0.014, 0.014, "white", joint=False)
-    sphere(b, (0.02, 0.02, 0.035), "white")
+for sx in (-1, 1):                                                                 # drawstrings hang straight down
+    a = NECK + Vector((sx * 0.085, -0.19, -0.03))
+    b = a + Vector((sx * 0.02, -0.04, -0.36 - 0.05 * (sx < 0)))
+    tube([a, (a + b) / 2 + Vector((0, -0.02, 0)), b], [0.013] * 3, "white", "String")
+    sphere(b, (0.019, 0.019, 0.034), "white")
 
-# ---------------------------------------------------------------- arms + mitten hands
-SH = 0.22
+# ---------------------------------------------------------------- arms + mitten fists
+SHZ = NECK + Vector((0, 0.03, -0.12))
 arms = [
-    dict(sh=CHEST + Vector((SH, 0, 0.06)), el=(0.5, -0.56, 1.6), wr=(0.6, -0.98, 1.72)),      # reaching forward
-    dict(sh=CHEST + Vector((-SH, 0, 0.06)), el=(-0.5, 0.08, 1.3), wr=(-0.3, -0.3, 1.14)),      # bent, hand at belly
+    # far arm reaching forward
+    dict(pts=[SHZ + Vector((0.2, 0, 0)), (0.36, -0.42, 1.9), (0.4, -0.84, 1.88), (0.36, -1.22, 1.98)]),
+    # near arm bent, fist in front of the waist
+    dict(pts=[SHZ + Vector((-0.2, 0, 0)), (-0.4, 0.14, 1.72), (-0.42, 0.02, 1.48), (-0.3, -0.26, 1.42)]),
 ]
 for A in arms:
-    el, wr = Vector(A["el"]), Vector(A["wr"])
-    limb(A["sh"], el, 0.085, 0.07, "navy")
-    limb(el, wr, 0.07, 0.065, "navy")
-    d = (wr - el).normalized()
-    torus(wr, 0.07, 0.022, "navy", d)                                                  # cuff
-    hand = sphere(wr + d * 0.13, (0.105, 0.125, 0.14), "white", sub=2)
-    align(hand, d)
+    pts = [Vector(p) for p in A["pts"]]
+    tube(pts, [0.085, 0.07, 0.06, 0.058], "navy", "Arm")
+    d = (pts[-1] - pts[-2]).normalized()
+    torus(pts[-1], 0.06, 0.02, "navy", d)
+    fist = sphere(pts[-1] + d * 0.14, (0.125, 0.14, 0.15), "white", sub=2)
+    align(fist, d)
     side = d.cross(Vector((0, 0, 1))).normalized()
-    sphere(wr + d * 0.1 + Vector((0, 0, 0.1)) + side * 0.02, (0.05, 0.05, 0.07), "white")   # thumb
+    sphere(pts[-1] + d * 0.12 + Vector((0, 0, 0.11)) - side * 0.03, (0.055, 0.06, 0.075), "white")   # thumb
 
-# ---------------------------------------------------------------- legs + shoes
+# ---------------------------------------------------------------- long thin legs + sneakers
+HIPC = HEM - up_t * 0.1
 legs = [
-    dict(hip=HIP + Vector((0.12, 0, -0.18)), knee=(0.14, -0.5, 0.52), ankle=(0.14, -0.86, 0.02),
-         fwd=(0, -1, 0.35), up=(0, 0.35, 1)),                                           # front leg, toe up
-    dict(hip=HIP + Vector((-0.12, 0, -0.18)), knee=(-0.14, 0.2, 0.36), ankle=(-0.16, 0.5, -0.2),
-         fwd=(0, 0.25, -1), up=(0, -1, -0.25)),                                         # back leg, toe down
+    # far leg kicked forward, toe up
+    dict(pts=[HIPC + Vector((0.11, 0, 0)), (0.13, -0.3, 1.12), (0.13, -0.66, 0.86), (0.13, -1.0, 0.5)],
+         fwd=(0, -1, 0.45), up=(0, 0.45, 1)),
+    # near leg trailing down and back, toe pointing down
+    dict(pts=[HIPC + Vector((-0.11, 0, 0)), (-0.13, 0.26, 0.98), (-0.13, 0.42, 0.52), (-0.13, 0.66, 0.06)],
+         fwd=(0, 0.3, -1), up=(0, -1, -0.3)),
 ]
 for L in legs:
-    k, a = Vector(L["knee"]), Vector(L["ankle"])
-    limb(L["hip"], k, 0.085, 0.075, "navy")
-    limb(k, a, 0.075, 0.065, "navy")
+    pts = [Vector(p) for p in L["pts"]]
+    tube(pts, [0.09, 0.072, 0.064, 0.058], "navy", "Leg")
     fwd, up = Vector(L["fwd"]).normalized(), Vector(L["up"]).normalized()
-    c = a + fwd * 0.13 - up * 0.07
-    obox(c, (0.14, 0.27, 0.11), fwd, up, "black", 0.75, 2)                             # shoe upper
-    obox(c - up * 0.1, (0.15, 0.285, 0.05), fwd, up, "white", 0.9, 2)                # white sole
+    c = pts[-1] + fwd * 0.16 - up * 0.1
+    obox(c, (0.15, 0.31, 0.125), fwd, up, "black", 0.85, 2)                         # upper
+    obox(c - up * 0.12 + fwd * 0.01, (0.165, 0.335, 0.06), fwd, up, "white", 0.95, 2)   # chunky white sole
+    torus(pts[-1] - up * 0.0, 0.07, 0.03, "black", up)                              # ankle collar
 
 # ---------------------------------------------------------------- place the figure
-ROOT.rotation_euler = (math.radians(6), math.radians(-10), math.radians(27))
-ROOT.location = (-0.1, 0, -1.25)
+ROOT.rotation_euler = (math.radians(4), math.radians(-6), math.radians(52))
+ROOT.location = (-0.1, 0, -1.6)
 
 # ---------------------------------------------------------------- world, lights, camera
 world = bpy.data.worlds.new("World"); scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
 
-def light(name, loc, energy, color, size=1.5, target=(0, 0, 0.2)):
+def light(name, loc, energy, color, size=1.5, target=(0, 0, 0.1)):
     ld = bpy.data.lights.new(name, "AREA")
     ld.energy, ld.color, ld.size = energy, color, size
     o = bpy.data.objects.new(name, ld); scene.collection.objects.link(o)
@@ -194,17 +229,18 @@ def light(name, loc, energy, color, size=1.5, target=(0, 0, 0.2)):
     o.rotation_mode = "QUATERNION"
     o.rotation_quaternion = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y")
 
-light("Key", (-2.0, -4.5, 3.0), 700, (1.0, 0.95, 0.9), 3)
-light("Fill", (3.5, -3.0, 0.0), 120, (0.8, 0.88, 1.0), 3)
-light("RimL", (-3.2, 3.0, 1.5), 2600, (0.2, 0.5, 1.0))
-light("RimR", (3.2, 3.0, 0.5), 2600, (0.2, 0.5, 1.0))
-light("RimTop", (0.0, 3.0, 4.0), 1200, (0.25, 0.55, 1.0))
+light("Key", (-1.5, -5.0, 3.5), 520, (1.0, 0.96, 0.92), 3.5)
+light("Fill", (3.5, -3.5, -0.5), 60, (0.7, 0.82, 1.0), 3)
+light("RimL", (-3.4, 2.6, 1.0), 1700, (0.12, 0.42, 1.0), 1.2)
+light("RimR", (3.4, 2.6, 0.2), 1700, (0.12, 0.42, 1.0), 1.2)
+light("RimLow", (0.0, 2.5, -3.2), 1100, (0.12, 0.42, 1.0), 1.5)
+light("RimTop", (0.0, 2.8, 4.2), 700, (0.15, 0.45, 1.0), 1.5)
 
-cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = 60
+cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = 52
 cam = bpy.data.objects.new("Cam", cam_d); scene.collection.objects.link(cam)
-cam.location = (0.2, -8.6, 1.0)
+cam.location = (0.2, -9.0, 0.8)
 cam.rotation_mode = "QUATERNION"
-cam.rotation_quaternion = (Vector((0.1, 0, 0.1)) - cam.location).to_track_quat("-Z", "Y")
+cam.rotation_quaternion = (Vector((0.0, 0, 0.0)) - cam.location).to_track_quat("-Z", "Y")
 scene.camera = cam
 
 r = scene.render
@@ -216,6 +252,15 @@ r.resolution_x, r.resolution_y = 1080, 1350
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Punchy"
 r.filepath = OUT_PNG
+
+# soft bloom so the blue rim light glows like the reference
+scene.use_nodes = True
+nt = scene.node_tree
+rl = nt.nodes["Render Layers"]; comp = nt.nodes["Composite"]
+gl = nt.nodes.new("CompositorNodeGlare")
+gl.glare_type = "FOG_GLOW"; gl.threshold = 0.9; gl.size = 6; gl.mix = -0.75
+nt.links.new(rl.outputs["Image"], gl.inputs["Image"])
+nt.links.new(gl.outputs["Image"], comp.inputs["Image"])
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "hoodie_guy.blend"))
 bpy.ops.render.render(write_still=True)
