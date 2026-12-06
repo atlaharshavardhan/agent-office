@@ -22,6 +22,7 @@ s = 2.0 / size
 root.scale = (s, s, s); root.location = -c * s
 piv = bpy.data.objects.new("Pivot", None); sc.collection.objects.link(piv)
 root.parent = piv
+piv.rotation_mode = "ZXY"                       # yaw first, then tilt toward the camera
 piv.rotation_euler = (math.radians(pitch), 0, math.radians(yaw))
 def light(loc, energy, color, size_):
     ld = bpy.data.lights.new("L", "AREA"); ld.energy = energy; ld.color = color; ld.size = size_
