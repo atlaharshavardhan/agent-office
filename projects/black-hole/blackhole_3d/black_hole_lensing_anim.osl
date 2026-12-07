@@ -54,7 +54,7 @@ shader black_hole_lensing_anim(
     vector DiskNormal = vector(0, 0, 1), float Brightness = 2.7, float Turbulence = 1.0, float Stars = 1.0,
     float Time = 0.0,                                                /* seconds: drives rotation, flow, flicker */
     float OrbitSpeed = 1.0,                                          /* angular speed of the gas at the inner edge, rad/s */
-    float RigidSpin = 0.42, float RingBoost = 7.0, float Doppler = 0.22, float Volume = 70.0,
+    float RigidSpin = 0.42, float StarCut = 0.86, float StarRmin = 11.0, float RingBoost = 7.0, float Doppler = 0.22, float Volume = 70.0,
     output color Color = 0)
 {
     point cam = transform("camera", "world", point(0, 0, 0));
@@ -104,7 +104,7 @@ shader black_hole_lensing_anim(
         }
         pos = pos2; vel = vel2;
     }
-    if (fell == 0 && Stars > 0 && rmin > 11.0) {                     /* only where lensing is weak, so stars stay round points */
+    if (fell == 0 && Stars > 0 && rmin > StarRmin) {                     /* only where lensing is weak, so stars stay round points */
         /* stars sit on three shells at different distances, so they slide past each other as the camera travels */
         vector d = normalize(vel);
         float bq = dot(pos, d), cq = dot(pos, pos);
@@ -118,10 +118,10 @@ shader black_hole_lensing_anim(
             float gx = ph * gsc, gy = th * gsc;
             point cell = point(floor(gx), floor(gy), 5.0 * k);
             float pick = cellnoise(cell);
-            if (pick > 0.86) {
+            if (pick > StarCut) {
                 float cx = cell[0] + 0.25 + 0.5 * cellnoise(cell + 7.1), cy = cell[1] + 0.25 + 0.5 * cellnoise(cell + 13.7);
                 float dd = hypot((gx - cx) * sin(th), gy - cy);
-                float mag = (pick - 0.86) / 0.14; mag = mag * mag * mag;
+                float mag = (pick - StarCut) / (1.0 - StarCut); mag = mag * mag * mag;
                 float rad = (0.016 + 0.016 * mag) * (1.0 + 0.2 * k);
                 acc += trans * Stars * mix(color(0.8, 0.88, 1.0), color(1.0, 0.86, 0.7), cellnoise(cell + 3.3)) * (1 - smoothstep(0.0, rad, dd)) * (0.35 + 3.0 * mag) * (0.75 + 0.5 * noise("uperlin", Time * 2.5 + pick * 400.0));
             }

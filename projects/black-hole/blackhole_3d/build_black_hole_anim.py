@@ -25,7 +25,7 @@ lens = bpy.context.object; lens.name = "Lens Volume"
 m = bpy.data.materials.new("Black Hole Lensing"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
 out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); scr = nt.nodes.new("ShaderNodeScript")
 scr.mode = "EXTERNAL"; scr.filepath = os.path.join(HERE, "black_hole_lensing_anim.osl")
-scr.inputs["Volume"].default_value = VOL; scr.inputs["OrbitSpeed"].default_value = E_("BHA_ORBIT", 1.15)
+scr.inputs["Volume"].default_value = VOL; scr.inputs["StarRmin"].default_value = E_("BHA_STARRMIN", 11.0); scr.inputs["StarCut"].default_value = E_("BHA_STARCUT", 0.86); scr.inputs["Stars"].default_value = E_("BHA_STARS", 1.0); scr.inputs["OrbitSpeed"].default_value = E_("BHA_ORBIT", 1.15)
 nt.links.new(scr.outputs["Color"], em.inputs["Color"]); nt.links.new(em.outputs[0], out.inputs["Surface"]); lens.data.materials.append(m)
 TIME = scr.inputs["Time"]
 
