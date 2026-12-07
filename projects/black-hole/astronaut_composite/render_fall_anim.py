@@ -74,13 +74,14 @@ if mode == "still":
     pose(float(sys.argv[3]) if len(sys.argv) > 3 else 0.0)
     r.filepath = out; bpy.ops.render.render(write_still=True)
 else:
-    dec = mesh.modifiers.new("Decimate", "DECIMATE"); dec.ratio = 0.4          # lighter mesh for the sequence
+    dec = mesh.modifiers.new("Decimate", "DECIMATE"); dec.ratio = E_("FALL_DEC", 0.4)          # lighter mesh for the sequence
     bpy.context.view_layer.objects.active = mesh
     bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
     bpy.ops.object.modifier_apply(modifier="Decimate")
     n = int(sys.argv[3]) if len(sys.argv) > 3 else 240
     os.makedirs(out, exist_ok=True)
-    for f in range(1, n + 1):
+    only = [int(v) for v in os.environ["FALL_FRAMES"].split(",")] if os.environ.get("FALL_FRAMES") else range(1, n + 1)
+    for f in only:
         png = os.path.join(out, f"f_{f:04d}.png")
         if os.path.exists(png):
             continue
