@@ -1,6 +1,6 @@
 """Render the rigged astronaut as a transparent layer to composite over the black hole video.
 Usage: python render_astronaut_layer.py still OUT.png [t_seconds]
-       python render_astronaut_layer.py anim OUT_DIR [n_frames]   (24 fps, RGBA PNG sequence)"""
+       python render_astronaut_layer.py anim OUT_DIR [n_frames]   (RGBA PNG sequence; env AST_RES=640 AST_FPS=24 AST_DEC=0.2)"""
 import bpy, math, os, sys
 from mathutils import Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +13,7 @@ for o in list(bpy.data.objects):
 rig = bpy.data.objects["AstroRig"]
 mesh = [o for o in bpy.data.objects if o.type == "MESH"][0]
 mesh.hide_render = False
-dec = mesh.modifiers.new("Decimate", "DECIMATE"); dec.ratio = 0.2          # lighter mesh, same look at this size
+dec = mesh.modifiers.new("Decimate", "DECIMATE"); dec.ratio = float(os.environ.get("AST_DEC", "0.2"))          # lighter mesh, same look at this size
 bpy.context.view_layer.objects.active = mesh
 bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
 bpy.ops.object.modifier_apply(modifier="Decimate")                    # decimate once, not every frame
@@ -43,8 +43,9 @@ def light(name, loc, energy, color, size, tgt=(0, 0, 0.75)):
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 light("Disk Key", (-4.0, 1.6, 1.0), 1500, (1.0, 0.74, 0.45), 3.0)      # the accretion disk, screen-left and behind
 light("Disk Low", (-3.0, 1.0, -1.2), 400, (1.0, 0.62, 0.3), 3.0)
-light("Rim Back", (0.5, 3.0, 1.8), 120, (1.0, 0.8, 0.6), 2.0)
-light("Space Fill", (2.5, -4.0, 1.5), 30, (0.55, 0.65, 1.0), 4.0)
+FILL = float(os.environ.get("AST_FILL", "1"))                       # lifts the shadow side for larger framing
+light("Rim Back", (0.5, 3.0, 1.8), 120 * FILL, (1.0, 0.8, 0.6), 2.0)
+light("Space Fill", (2.5, -4.0, 1.5), 30 * FILL, (0.55, 0.65, 1.0), 4.0)
 
 cd = bpy.data.cameras.new("Cam"); cd.lens = 110
 cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam)
@@ -56,8 +57,12 @@ r = sc.render
 r.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 20; sc.cycles.use_denoising = True
 r.film_transparent = True
 r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGBA"
-r.resolution_x, r.resolution_y = 640, 640
-r.fps = 24
+RES = int(os.environ.get("AST_RES", "640")); FPS = float(os.environ.get("AST_FPS", "24"))
+r.resolution_x, r.resolution_y = RES, RES
+r.fps = int(FPS)
+if os.environ.get("AST_BORDER"):                                  # "x0,x1,y0,y1" fractions: render only the astronaut's region
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["AST_BORDER"].split(","))
 sc.view_settings.view_transform = "Filmic" if "Filmic" in [v.name for v in type(sc.view_settings).bl_rna.properties["view_transform"].enum_items] else "AgX"
 
 if mode == "still":
@@ -71,7 +76,7 @@ else:
         png = os.path.join(out, f"a_{f:04d}.png")
         if os.path.exists(png):
             continue
-        pose((f - 1) / 24.0)
+        pose((f - 1) / FPS)
         r.filepath = png
         bpy.ops.render.render(write_still=True)
         print("FRAME", f, flush=True)
