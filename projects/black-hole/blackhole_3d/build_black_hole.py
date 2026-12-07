@@ -4,7 +4,7 @@ The scene holds one "lens volume" sphere around the hole. Its material runs blac
 camera ray around the hole and collects the glow of a procedural accretion disk wherever the ray crosses it.
 Usage: python build_black_hole.py still OUT.png [samples]     python build_black_hole.py blend
 Env:   BH_INCL=10 (camera height above the disk plane, degrees), BH_DIST=34, BH_LENS=52 (mm, vertical sensor 36),
-       BH_SHIFT=0.13 (moves the hole up in frame), BH_PCT=100, BH_GLOW=1"""
+       BH_SHIFT=0.06 (moves the hole up in frame), BH_PCT=100, BH_GLOW=1"""
 import bpy, math, os, sys
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,7 +19,7 @@ lens = bpy.context.object; lens.name = "Lens Volume"; bpy.ops.object.shade_smoot
 m = bpy.data.materials.new("Black Hole Lensing"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
 out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); scr = nt.nodes.new("ShaderNodeScript")
 scr.mode = "EXTERNAL"; scr.filepath = os.path.join(HERE, "black_hole_lensing.osl")
-for k, v in (("Rin", E_("BH_RIN", 2.7)), ("Rout", E_("BH_ROUT", 19.0)), ("Brightness", E_("BH_BRIGHT", 2.7)), ("Turbulence", 1.0), ("Stars", E_("BH_STARS", 1.0)), ("Spin", E_("BH_SPIN", 0.0))):
+for k, v in (("Rin", E_("BH_RIN", 2.7)), ("Rout", E_("BH_ROUT", 19.0)), ("Brightness", E_("BH_BRIGHT", 2.7)), ("Turbulence", 1.0), ("Stars", E_("BH_STARS", 1.0)), ("Spin", E_("BH_SPIN", 0.0)), ("RingBoost", E_("BH_RING", 7.0)), ("Doppler", E_("BH_DOPPLER", 0.22))):
     scr.inputs[k].default_value = v
 nt.links.new(scr.outputs["Color"], em.inputs["Color"]); em.inputs["Strength"].default_value = 1.0
 nt.links.new(em.outputs[0], out.inputs["Surface"]); lens.data.materials.append(m)
@@ -32,7 +32,7 @@ cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camer
 inc = math.radians(E_("BH_INCL", 10.0)); dist = E_("BH_DIST", 34.0)
 cam.location = (0, -dist * math.cos(inc), dist * math.sin(inc))                            # front-facing, just above the disk plane
 cam.rotation_euler = (Vector((0, 0, 0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
-cd.shift_y = -E_("BH_SHIFT", 0.13)                                                         # hole sits in the upper-middle of the frame
+cd.shift_y = -E_("BH_SHIFT", 0.06)                                                         # hole sits in the upper-middle of the frame
 
 r = sc.render
 r.resolution_x, r.resolution_y = 1080, 1920; r.resolution_percentage = int(E_("BH_PCT", 100))

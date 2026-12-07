@@ -1,76 +1,92 @@
 OpenShadingLanguage 1.00
 # Compiled by oslc 1.13.7.0
-# options: -o /tmp/tmpg0bgmxxq.oso -I/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader
+# options: -o /tmp/tmpauno3ype.oso -I/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader
 shader black_hole_lensing
 param	point	Center	0 0 0		%read{3,3} %write{2147483647,-1}
-param	float	Rs	1		%read{4,69} %write{2147483647,-1}
-param	float	Rin	2.70000005		%read{59,196} %write{2147483647,-1}
-param	float	Rout	13		%read{63,76} %write{2147483647,-1}
+param	float	Rs	1		%read{4,80} %write{2147483647,-1}
+param	float	Rin	2.70000005		%read{63,337} %write{2147483647,-1}
+param	float	Rout	13		%read{67,87} %write{2147483647,-1}
 param	vector	DiskNormal	0 0 1		%read{5,5} %write{2147483647,-1}
-param	float	Brightness	9		%read{238,238} %write{2147483647,-1}
-param	float	Turbulence	1		%read{195,195} %write{2147483647,-1}
-param	float	Stars	1		%read{252,306} %write{2147483647,-1}
-param	float	Spin	0		%read{73,73} %write{2147483647,-1}
-oparam	color	Color	0 0 0		%read{2147483647,-1} %write{321,321}
+param	float	Brightness	9		%read{397,397} %write{2147483647,-1}
+param	float	Turbulence	1		%read{77,78} %write{2147483647,-1}
+param	float	Stars	1		%read{413,472} %write{2147483647,-1}
+param	float	Spin	0		%read{84,84} %write{2147483647,-1}
+param	float	RingBoost	7		%read{394,394} %write{2147483647,-1}
+param	float	Doppler	0.219999999		%read{384,384} %write{2147483647,-1}
+oparam	color	Color	0 0 0		%read{2147483647,-1} %write{487,487}
 global	point	P	%read{1,3} %write{2147483647,-1}
-local	float	___362_s	%read{19,248} %write{19,248}
-local	float	___362_a	%read{19,248} %write{19,248}
-local	point	___362_q	%read{19,248} %write{19,248}
-local	int	___363_i	%read{19,248} %write{19,248}
-local	float	___365_uu	%read{19,248} %write{19,248}
-local	float	___365_lr	%read{19,248} %write{19,248}
-local	float	___365_sw	%read{19,248} %write{19,248}
-local	float	___365_lanes	%read{19,248} %write{19,248}
-local	float	___365_fil	%read{19,248} %write{19,248}
-local	float	___365_hair	%read{19,248} %write{19,248}
-local	float	___365_swirl	%read{19,248} %write{19,248}
-local	float	___365_t1	%read{19,248} %write{19,248}
-local	float	___365_t2	%read{19,248} %write{19,248}
-local	float	___365_t3	%read{19,248} %write{19,248}
-local	float	___365_t4	%read{19,248} %write{19,248}
-local	float	___365_tex	%read{19,248} %write{19,248}
-local	float	___365_heat	%read{19,248} %write{19,248}
-local	color	___365_hot	%read{19,248} %write{19,248}
-local	color	___365_gold	%read{19,248} %write{19,248}
-local	color	___365_amber	%read{19,248} %write{19,248}
-local	color	___365_rust	%read{19,248} %write{19,248}
-local	color	___365_brown	%read{19,248} %write{19,248}
-local	color	___365_c	%read{19,248} %write{19,248}
-local	float	___365_edge	%read{19,248} %write{19,248}
+local	float	___362_s	%read{21,409} %write{21,409}
+local	float	___362_a	%read{21,409} %write{21,409}
+local	point	___362_q	%read{21,409} %write{21,409}
+local	int	___363_i	%read{21,409} %write{21,409}
+local	float	___365_s	%read{21,409} %write{21,409}
+local	float	___365_a	%read{21,409} %write{21,409}
+local	point	___365_q	%read{21,409} %write{21,409}
+local	int	___366_i	%read{21,409} %write{21,409}
+local	float	___367_n	%read{21,409} %write{21,409}
+local	float	___368_uu	%read{21,409} %write{21,409}
+local	float	___368_lr	%read{21,409} %write{21,409}
+local	float	___368_sw	%read{21,409} %write{21,409}
+local	point	___368_base	%read{21,409} %write{21,409}
+local	vector	___368_w1	%read{21,409} %write{21,409}
+local	point	___368_p1	%read{21,409} %write{21,409}
+local	vector	___368_w2	%read{21,409} %write{21,409}
+local	point	___368_p2	%read{21,409} %write{21,409}
+local	float	___368_body	%read{21,409} %write{21,409}
+local	float	___368_wisps	%read{21,409} %write{21,409}
+local	float	___368_fila	%read{21,409} %write{21,409}
+local	float	___368_grain	%read{21,409} %write{21,409}
+local	float	___368_inner	%read{21,409} %write{21,409}
+local	float	___368_cloud	%read{21,409} %write{21,409}
+local	float	___368_tex	%read{21,409} %write{21,409}
+local	float	___368_heat	%read{21,409} %write{21,409}
+local	color	___368_hot	%read{21,409} %write{21,409}
+local	color	___368_gold	%read{21,409} %write{21,409}
+local	color	___368_amber	%read{21,409} %write{21,409}
+local	color	___368_rust	%read{21,409} %write{21,409}
+local	color	___368_brown	%read{21,409} %write{21,409}
+local	color	___368_c	%read{21,409} %write{21,409}
+local	float	___368_edge	%read{21,409} %write{21,409}
 local	point	cam	%read{1,1} %write{0,0}
-local	vector	vel	%read{9,256} %write{2,248}
-local	vector	pos	%read{9,248} %write{4,248}
-local	vector	n	%read{6,248} %write{5,5}
-local	vector	e1	%read{8,248} %write{7,7}
-local	vector	e2	%read{19,248} %write{8,8}
-local	float	h2	%read{19,248} %write{11,11}
-local	float	R0	%read{19,248} %write{13,13}
-local	color	acc	%read{19,321} %write{14,320}
-local	float	trans	%read{19,306} %write{15,248}
-local	int	fell	%read{249,249} %write{16,248}
-local	int	___366_i	%read{19,248} %write{18,248}
-local	float	___367_r	%read{19,248} %write{19,248}
-local	float	___367_dt	%read{19,248} %write{19,248}
-local	vector	___367_a	%read{19,248} %write{19,248}
-local	vector	___367_vel2	%read{19,248} %write{19,248}
-local	vector	___367_pos2	%read{19,248} %write{19,248}
-local	float	___367_s0	%read{19,248} %write{19,248}
-local	float	___367_s1	%read{19,248} %write{19,248}
-local	vector	___369_hit	%read{19,248} %write{19,248}
-local	float	___369_rr	%read{19,248} %write{19,248}
-local	float	___370_al	%read{19,248} %write{19,248}
-local	color	___370_g	%read{19,248} %write{19,248}
-local	vector	___371_d	%read{257,263} %write{256,256}
-local	float	___371_th	%read{266,296} %write{261,261}
-local	float	___371_ph	%read{265,265} %write{264,264}
-local	float	___371_gx	%read{267,295} %write{265,265}
-local	float	___371_gy	%read{268,298} %write{266,266}
-local	point	___371_cell	%read{270,307} %write{269,269}
-local	float	___371_pick	%read{271,304} %write{270,270}
-local	float	___372_cx	%read{295,295} %write{288,288}
-local	float	___372_cy	%read{298,298} %write{294,294}
-local	float	___372_dd	%read{313,313} %write{303,303}
-local	float	___372_mag	%read{311,317} %write{305,305}
+local	vector	vel	%read{9,417} %write{2,409}
+local	vector	pos	%read{9,409} %write{4,409}
+local	vector	n	%read{6,409} %write{5,5}
+local	vector	e1	%read{8,409} %write{7,7}
+local	vector	e2	%read{21,409} %write{8,8}
+local	float	h2	%read{21,409} %write{11,11}
+local	float	R0	%read{21,409} %write{13,13}
+local	color	acc	%read{21,487} %write{14,486}
+local	float	trans	%read{21,472} %write{15,409}
+local	int	fell	%read{410,410} %write{16,409}
+local	int	crossings	%read{21,409} %write{17,409}
+local	float	rmin	%read{21,445} %write{18,409}
+local	int	___369_i	%read{21,409} %write{20,409}
+local	float	___370_r	%read{21,409} %write{21,409}
+local	float	___370_dt	%read{21,409} %write{21,409}
+local	vector	___370_a	%read{21,409} %write{21,409}
+local	vector	___370_vel2	%read{21,409} %write{21,409}
+local	vector	___370_pos2	%read{21,409} %write{21,409}
+local	float	___370_s0	%read{21,409} %write{21,409}
+local	float	___370_s1	%read{21,409} %write{21,409}
+local	vector	___372_hit	%read{21,409} %write{21,409}
+local	float	___372_rr	%read{21,409} %write{21,409}
+local	float	___373_tb	%read{21,409} %write{21,409}
+local	float	___373_al	%read{21,409} %write{21,409}
+local	color	___373_g	%read{21,409} %write{21,409}
+local	vector	___373_tang	%read{21,409} %write{21,409}
+local	float	___373_dop	%read{21,409} %write{21,409}
+local	float	___373_order	%read{21,409} %write{21,409}
+local	vector	___374_d	%read{418,424} %write{417,417}
+local	float	___374_th	%read{427,462} %write{422,422}
+local	float	___374_ph	%read{426,426} %write{425,425}
+local	float	___374_gx	%read{428,461} %write{426,426}
+local	float	___374_gy	%read{429,464} %write{427,427}
+local	point	___374_cell	%read{431,473} %write{430,430}
+local	float	___374_pick	%read{432,470} %write{431,431}
+local	float	___375_cx	%read{461,461} %write{454,454}
+local	float	___375_cy	%read{464,464} %write{460,460}
+local	float	___375_dd	%read{479,479} %write{469,469}
+local	float	___375_mag	%read{477,483} %write{471,471}
 const	string	$const1	"camera"		%read{0,0} %write{2147483647,-1}
 const	string	$const2	"world"		%read{0,0} %write{2147483647,-1}
 const	point	$const3	0 0 0		%read{0,0} %write{2147483647,-1}
@@ -81,724 +97,1032 @@ const	vector	$const4	0.123000003 0.456 0.882000029		%read{6,6} %write{2147483647
 temp	vector	$tmp6	%read{11,11} %write{9,9}
 temp	vector	$tmp7	%read{11,11} %write{10,10}
 temp	float	$tmp8	%read{13,13} %write{12,12}
-const	float	$const5	0.00999999978		%read{13,242} %write{2147483647,-1}
-const	int	$const6	0		%read{14,283} %write{2147483647,-1}
-const	float	$const7	1		%read{15,314} %write{2147483647,-1}
-const	int	$const8	4000		%read{19,19} %write{2147483647,-1}
-temp	int	$tmp9	%read{19,248} %write{19,248}
-temp	int	$tmp10	%read{17,248} %write{18,248}
-temp	int	$tmp11	%read{19,248} %write{19,248}
-const	int	$const9	1		%read{24,289} %write{2147483647,-1}
-temp	int	$tmp12	%read{19,248} %write{19,248}
-temp	int	$tmp13	%read{19,248} %write{19,248}
-temp	float	$tmp14	%read{19,248} %write{19,248}
-temp	int	$tmp15	%read{19,248} %write{19,248}
-temp	int	$tmp16	%read{19,248} %write{19,248}
-const	float	$const10	0.0450000018		%read{36,36} %write{2147483647,-1}
-const	float	$const11	0.850000024		%read{35,35} %write{2147483647,-1}
-temp	float	$tmp17	%read{19,248} %write{19,248}
-temp	float	$tmp18	%read{19,248} %write{19,248}
-const	float	$const12	0.00400000019		%read{39,39} %write{2147483647,-1}
-const	float	$const13	0.5		%read{38,318} %write{2147483647,-1}
-const	string	$const14	"clamp"		%read{37,258} %write{2147483647,-1}
-temp	float	$tmp19	%read{19,248} %write{19,248}
-const	float	$const15	-1.5		%read{40,40} %write{2147483647,-1}
-temp	float	$tmp20	%read{19,248} %write{19,248}
-temp	vector	$tmp21	%read{19,248} %write{19,248}
-temp	float	$tmp22	%read{19,248} %write{19,248}
-const	float	$const16	5		%read{42,154} %write{2147483647,-1}
-temp	vector	$tmp23	%read{19,248} %write{19,248}
-temp	vector	$tmp24	%read{19,248} %write{19,248}
-temp	float	$tmp25	%read{19,248} %write{19,248}
-temp	int	$tmp26	%read{19,248} %write{19,248}
-temp	vector	$tmp27	%read{19,248} %write{19,248}
-temp	float	$tmp28	%read{19,248} %write{19,248}
-temp	float	$tmp29	%read{19,248} %write{19,248}
-temp	vector	$tmp30	%read{19,248} %write{19,248}
-temp	float	$tmp31	%read{19,248} %write{19,248}
-temp	int	$tmp32	%read{19,248} %write{19,248}
-temp	int	$tmp33	%read{19,248} %write{19,248}
-temp	float	$tmp34	%read{19,248} %write{19,248}
-temp	int	$tmp35	%read{19,248} %write{19,248}
-temp	int	$tmp36	%read{19,248} %write{19,248}
-temp	float	$tmp37	%read{19,248} %write{19,248}
-temp	float	$tmp38	%read{19,248} %write{19,248}
-temp	float	$tmp39	%read{19,248} %write{19,248}
-temp	float	$tmp40	%read{19,248} %write{19,248}
-temp	float	$tmp41	%read{19,248} %write{19,248}
-const	string	$const17	"disk_glow"		%read{74,74} %write{2147483647,-1}
-temp	float	$tmp42	%read{19,248} %write{19,248}
-temp	float	$tmp43	%read{19,248} %write{19,248}
-temp	float	$tmp44	%read{19,248} %write{19,248}
-const	float	$const18	0		%read{80,313} %write{2147483647,-1}
-temp	float	$tmp45	%read{19,248} %write{19,248}
-const	float	$const19	3.4000001		%read{82,82} %write{2147483647,-1}
-temp	float	$tmp46	%read{19,248} %write{19,248}
-temp	point	$tmp47	%read{19,248} %write{19,248}
-temp	float	$tmp48	%read{19,248} %write{19,248}
-const	float	$const20	0.899999976		%read{85,87} %write{2147483647,-1}
-temp	float	$tmp49	%read{19,248} %write{19,248}
-temp	float	$tmp50	%read{19,248} %write{19,248}
-temp	float	$tmp51	%read{19,248} %write{19,248}
-const	float	$const21	9		%read{88,131} %write{2147483647,-1}
-temp	float	$tmp52	%read{19,248} %write{19,248}
-const	int	$const22	5		%read{96,167} %write{2147483647,-1}
-const	string	$const23	"fbm"		%read{90,161} %write{2147483647,-1}
-temp	int	$tmp53	%read{19,248} %write{19,248}
-temp	int	$tmp54	%read{19,248} %write{19,248}
-temp	float	$tmp55	%read{19,248} %write{19,248}
-const	string	$const24	"uperlin"		%read{98,169} %write{2147483647,-1}
-temp	float	$tmp56	%read{19,248} %write{19,248}
-const	float	$const25	2.06999993		%read{101,172} %write{2147483647,-1}
-temp	int	$tmp57	%read{2147483647,-1} %write{19,248}
-temp	point	$tmp58	%read{19,248} %write{19,248}
-temp	float	$tmp59	%read{19,248} %write{19,248}
-const	float	$const26	3		%read{107,109} %write{2147483647,-1}
-temp	float	$tmp60	%read{19,248} %write{19,248}
-temp	float	$tmp61	%read{19,248} %write{19,248}
-temp	float	$tmp62	%read{19,248} %write{19,248}
-const	float	$const27	34		%read{110,110} %write{2147483647,-1}
-temp	float	$tmp63	%read{19,248} %write{19,248}
-temp	int	$tmp64	%read{19,248} %write{19,248}
-temp	int	$tmp65	%read{19,248} %write{19,248}
-temp	float	$tmp66	%read{19,248} %write{19,248}
-temp	float	$tmp67	%read{19,248} %write{19,248}
-temp	int	$tmp68	%read{2147483647,-1} %write{19,248}
-temp	point	$tmp69	%read{19,248} %write{19,248}
-temp	float	$tmp70	%read{19,248} %write{19,248}
-temp	float	$tmp71	%read{19,248} %write{19,248}
-temp	float	$tmp72	%read{19,248} %write{19,248}
-temp	float	$tmp73	%read{19,248} %write{19,248}
-const	float	$const28	110		%read{132,132} %write{2147483647,-1}
-temp	float	$tmp74	%read{19,248} %write{19,248}
-const	int	$const29	3		%read{140,140} %write{2147483647,-1}
-temp	int	$tmp75	%read{19,248} %write{19,248}
-temp	int	$tmp76	%read{19,248} %write{19,248}
-temp	float	$tmp77	%read{19,248} %write{19,248}
-temp	float	$tmp78	%read{19,248} %write{19,248}
-temp	int	$tmp79	%read{2147483647,-1} %write{19,248}
-temp	point	$tmp80	%read{19,248} %write{19,248}
-temp	float	$tmp81	%read{19,248} %write{19,248}
-const	float	$const30	1.20000005		%read{150,155} %write{2147483647,-1}
-temp	float	$tmp82	%read{19,248} %write{19,248}
-temp	float	$tmp83	%read{19,248} %write{19,248}
-const	float	$const31	2.4000001		%read{153,158} %write{2147483647,-1}
-temp	float	$tmp84	%read{19,248} %write{19,248}
-temp	float	$tmp85	%read{19,248} %write{19,248}
-temp	float	$tmp86	%read{19,248} %write{19,248}
-temp	float	$tmp87	%read{19,248} %write{19,248}
-temp	float	$tmp88	%read{19,248} %write{19,248}
-temp	float	$tmp89	%read{19,248} %write{19,248}
-const	float	$const32	2.20000005		%read{159,316} %write{2147483647,-1}
-temp	float	$tmp90	%read{19,248} %write{19,248}
-temp	int	$tmp91	%read{19,248} %write{19,248}
-temp	int	$tmp92	%read{19,248} %write{19,248}
-temp	float	$tmp93	%read{19,248} %write{19,248}
-temp	float	$tmp94	%read{19,248} %write{19,248}
-temp	int	$tmp95	%read{2147483647,-1} %write{19,248}
-const	float	$const33	0.280000001		%read{177,177} %write{2147483647,-1}
-const	float	$const34	0.720000029		%read{177,228} %write{2147483647,-1}
-const	float	$const35	0.349999994		%read{184,184} %write{2147483647,-1}
-const	float	$const36	1.29999995		%read{183,183} %write{2147483647,-1}
-temp	float	$tmp96	%read{19,248} %write{19,248}
-temp	float	$tmp97	%read{19,248} %write{19,248}
-const	float	$const37	1.89999998		%read{178,178} %write{2147483647,-1}
-temp	float	$tmp98	%read{19,248} %write{19,248}
-const	float	$const38	1.39999998		%read{180,180} %write{2147483647,-1}
-temp	float	$tmp99	%read{19,248} %write{19,248}
-const	float	$const39	1.60000002		%read{182,218} %write{2147483647,-1}
-temp	float	$tmp100	%read{19,248} %write{19,248}
-const	float	$const40	0.699999988		%read{186,186} %write{2147483647,-1}
-const	float	$const41	0.600000024		%read{185,209} %write{2147483647,-1}
-temp	float	$tmp101	%read{19,248} %write{19,248}
-const	float	$const42	0.449999988		%read{189,189} %write{2147483647,-1}
-const	float	$const43	1.10000002		%read{188,188} %write{2147483647,-1}
-temp	float	$tmp102	%read{19,248} %write{19,248}
-const	float	$const44	0.25		%read{187,290} %write{2147483647,-1}
-const	float	$const45	0.75		%read{187,187} %write{2147483647,-1}
-temp	float	$tmp103	%read{19,248} %write{19,248}
-const	float	$const46	0.219999999		%read{191,191} %write{2147483647,-1}
-const	float	$const47	1.25		%read{190,190} %write{2147483647,-1}
-temp	float	$tmp104	%read{19,248} %write{19,248}
-temp	float	$tmp105	%read{19,248} %write{19,248}
-temp	float	$tmp106	%read{19,248} %write{19,248}
-temp	float	$tmp107	%read{19,248} %write{19,248}
-temp	float	$tmp108	%read{19,248} %write{19,248}
-temp	float	$tmp109	%read{19,248} %write{19,248}
-const	float	$const48	2.29999995		%read{197,197} %write{2147483647,-1}
-const	color	$const49	1 0.949999988 0.839999974		%read{198,198} %write{2147483647,-1}
-const	color	$const50	1 0.660000026 0.219999999		%read{199,199} %write{2147483647,-1}
-const	color	$const51	0.899999976 0.330000013 0.0700000003		%read{200,200} %write{2147483647,-1}
-const	color	$const52	0.5 0.109999999 0.0299999993		%read{201,201} %write{2147483647,-1}
-const	color	$const53	0.200000003 0.0450000018 0.0179999992		%read{202,202} %write{2147483647,-1}
-temp	float	$tmp110	%read{19,248} %write{19,248}
-const	float	$const54	0.100000001		%read{203,203} %write{2147483647,-1}
-temp	float	$tmp111	%read{19,248} %write{19,248}
-const	float	$const55	0.0799999982		%read{205,205} %write{2147483647,-1}
-const	float	$const56	0.360000014		%read{205,205} %write{2147483647,-1}
-temp	float	$tmp112	%read{19,248} %write{19,248}
-const	float	$const57	0.300000012		%read{207,227} %write{2147483647,-1}
-const	float	$const58	0.660000026		%read{207,207} %write{2147483647,-1}
-temp	float	$tmp113	%read{19,248} %write{19,248}
-const	color	$const59	1.25 0.949999988 0.699999988		%read{211,211} %write{2147483647,-1}
-temp	color	$tmp115	%read{19,248} %write{19,248}
-temp	float	$tmp116	%read{19,248} %write{19,248}
-temp	float	$tmp117	%read{19,248} %write{19,248}
-temp	float	$tmp118	%read{19,248} %write{19,248}
-const	float	$const60	0.0299999993		%read{215,312} %write{2147483647,-1}
-temp	float	$tmp119	%read{19,248} %write{19,248}
-temp	float	$tmp120	%read{19,248} %write{19,248}
-temp	float	$tmp121	%read{19,248} %write{19,248}
-temp	float	$tmp122	%read{19,248} %write{19,248}
-temp	float	$tmp123	%read{19,248} %write{19,248}
-const	float	$const61	0.800000012		%read{221,221} %write{2147483647,-1}
-temp	float	$tmp124	%read{19,248} %write{19,248}
-temp	float	$tmp125	%read{19,248} %write{19,248}
-temp	float	$tmp126	%read{19,248} %write{19,248}
-temp	float	$tmp127	%read{19,248} %write{19,248}
-temp	float	$tmp128	%read{19,248} %write{19,248}
-temp	float	$tmp129	%read{19,248} %write{19,248}
-temp	float	$tmp130	%read{19,248} %write{19,248}
-temp	float	$tmp131	%read{19,248} %write{19,248}
-const	float	$const62	0.0500000007		%read{233,233} %write{2147483647,-1}
-temp	float	$tmp132	%read{19,248} %write{19,248}
-temp	color	$tmp133	%read{19,248} %write{19,248}
-temp	color	$tmp134	%read{19,248} %write{19,248}
-temp	color	$tmp135	%read{19,248} %write{19,248}
-temp	color	$tmp136	%read{19,248} %write{19,248}
-temp	float	$tmp137	%read{19,248} %write{19,248}
-temp	int	$tmp138	%read{19,248} %write{19,248}
-temp	int	$tmp139	%read{2147483647,-1} %write{19,248}
-temp	int	$tmp140	%read{250,250} %write{249,249}
-temp	int	$tmp141	%read{251,255} %write{250,254}
-temp	int	$tmp142	%read{253,253} %write{252,252}
-temp	int	$tmp143	%read{254,254} %write{253,253}
-temp	float	$tmp144	%read{261,261} %write{260,260}
-const	int	$const63	2		%read{257,257} %write{2147483647,-1}
-temp	float	$tmp145	%read{259,259} %write{257,257}
-const	float	$const65	-1		%read{260,260} %write{2147483647,-1}
-temp	float	$tmp146	%read{260,260} %write{259,259}
-temp	float	$tmp147	%read{264,264} %write{262,262}
-temp	float	$tmp148	%read{264,264} %write{263,263}
-const	float	$const66	46		%read{265,266} %write{2147483647,-1}
-temp	float	$tmp149	%read{269,269} %write{267,267}
-temp	float	$tmp150	%read{269,269} %write{268,268}
-const	float	$const67	0.964999974		%read{271,304} %write{2147483647,-1}
-temp	int	$tmp151	%read{272,272} %write{271,271}
-temp	int	$tmp152	%read{273,277} %write{272,276}
-temp	int	$tmp153	%read{275,275} %write{274,274}
-temp	int	$tmp154	%read{276,276} %write{275,275}
-temp	int	$tmp155	%read{278,282} %write{277,281}
-const	float	$const68	2.8900001		%read{279,279} %write{2147483647,-1}
-temp	int	$tmp156	%read{280,280} %write{279,279}
-temp	int	$tmp157	%read{281,281} %write{280,280}
-temp	float	$tmp158	%read{284,284} %write{283,283}
-temp	float	$tmp159	%read{288,288} %write{284,284}
-temp	float	$tmp160	%read{287,287} %write{286,286}
-const	float	$const69	7.0999999		%read{285,285} %write{2147483647,-1}
-temp	point	$tmp161	%read{286,286} %write{285,285}
-temp	float	$tmp162	%read{288,288} %write{287,287}
-temp	float	$tmp163	%read{290,290} %write{289,289}
-temp	float	$tmp164	%read{294,294} %write{290,290}
-temp	float	$tmp165	%read{293,293} %write{292,292}
-const	float	$const70	13.6999998		%read{291,291} %write{2147483647,-1}
-temp	point	$tmp166	%read{292,292} %write{291,291}
-temp	float	$tmp167	%read{294,294} %write{293,293}
-temp	float	$tmp168	%read{297,297} %write{295,295}
-temp	float	$tmp169	%read{297,297} %write{296,296}
-temp	float	$tmp170	%read{300,300} %write{297,297}
-temp	float	$tmp171	%read{301,301} %write{298,298}
-const	string	$const71	"hypot"		%read{299,299} %write{2147483647,-1}
-temp	float	$tmp172	%read{302,302} %write{300,300}
-temp	float	$tmp173	%read{302,302} %write{301,301}
-temp	float	$tmp174	%read{303,303} %write{302,302}
-temp	float	$tmp175	%read{305,305} %write{304,304}
-const	float	$const72	0.0350000001		%read{305,305} %write{2147483647,-1}
-temp	float	$tmp176	%read{310,310} %write{306,306}
-temp	color	$tmp177	%read{310,310} %write{309,309}
-const	color	$const73	0.800000012 0.879999995 1		%read{309,309} %write{2147483647,-1}
-const	color	$const74	1 0.860000014 0.699999988		%read{309,309} %write{2147483647,-1}
-temp	color	$tmp180	%read{309,309} %write{308,308}
-const	float	$const75	3.29999995		%read{307,307} %write{2147483647,-1}
-temp	point	$tmp181	%read{308,308} %write{307,307}
-temp	color	$tmp182	%read{315,315} %write{310,310}
-temp	float	$tmp183	%read{314,314} %write{313,313}
-const	float	$const76	0.0199999996		%read{311,311} %write{2147483647,-1}
-temp	float	$tmp184	%read{312,312} %write{311,311}
-temp	float	$tmp185	%read{313,313} %write{312,312}
-temp	float	$tmp186	%read{315,315} %write{314,314}
-temp	color	$tmp187	%read{319,319} %write{315,315}
-temp	float	$tmp188	%read{317,317} %write{316,316}
-temp	float	$tmp189	%read{318,318} %write{317,317}
-temp	float	$tmp190	%read{319,319} %write{318,318}
-temp	color	$tmp191	%read{320,320} %write{319,319}
+const	float	$const5	0.00999999978		%read{13,403} %write{2147483647,-1}
+const	int	$const6	0		%read{14,449} %write{2147483647,-1}
+const	float	$const7	1		%read{15,480} %write{2147483647,-1}
+const	float	$const8	1e+09		%read{18,18} %write{2147483647,-1}
+const	int	$const9	9000		%read{21,21} %write{2147483647,-1}
+temp	int	$tmp9	%read{21,409} %write{21,409}
+temp	int	$tmp10	%read{19,409} %write{20,409}
+temp	int	$tmp11	%read{21,409} %write{21,409}
+const	int	$const10	1		%read{26,455} %write{2147483647,-1}
+temp	int	$tmp12	%read{21,409} %write{21,409}
+temp	int	$tmp13	%read{21,409} %write{21,409}
+temp	float	$tmp14	%read{21,409} %write{21,409}
+temp	int	$tmp15	%read{21,409} %write{21,409}
+temp	int	$tmp16	%read{21,409} %write{21,409}
+const	float	$const11	0.0219999999		%read{39,39} %write{2147483647,-1}
+const	float	$const12	0.899999976		%read{38,38} %write{2147483647,-1}
+temp	float	$tmp17	%read{21,409} %write{21,409}
+temp	float	$tmp18	%read{21,409} %write{21,409}
+const	float	$const13	0.00150000001		%read{42,42} %write{2147483647,-1}
+const	float	$const14	0.400000006		%read{41,41} %write{2147483647,-1}
+const	string	$const15	"clamp"		%read{40,419} %write{2147483647,-1}
+temp	float	$tmp19	%read{21,409} %write{21,409}
+const	float	$const16	-1.5		%read{43,43} %write{2147483647,-1}
+temp	float	$tmp20	%read{21,409} %write{21,409}
+temp	vector	$tmp21	%read{21,409} %write{21,409}
+temp	float	$tmp22	%read{21,409} %write{21,409}
+const	float	$const17	5		%read{45,158} %write{2147483647,-1}
+temp	vector	$tmp23	%read{21,409} %write{21,409}
+temp	vector	$tmp24	%read{21,409} %write{21,409}
+temp	float	$tmp25	%read{21,409} %write{21,409}
+temp	int	$tmp26	%read{21,409} %write{21,409}
+temp	vector	$tmp27	%read{21,409} %write{21,409}
+temp	float	$tmp28	%read{21,409} %write{21,409}
+temp	float	$tmp29	%read{21,409} %write{21,409}
+temp	vector	$tmp30	%read{21,409} %write{21,409}
+temp	float	$tmp31	%read{21,409} %write{21,409}
+temp	int	$tmp32	%read{21,409} %write{21,409}
+temp	int	$tmp33	%read{21,409} %write{21,409}
+temp	float	$tmp34	%read{21,409} %write{21,409}
+temp	int	$tmp35	%read{21,409} %write{21,409}
+temp	int	$tmp36	%read{21,409} %write{21,409}
+const	int	$const18	3		%read{72,392} %write{2147483647,-1}
+temp	int	$tmp37	%read{21,409} %write{21,409}
+const	float	$const19	0		%read{74,479} %write{2147483647,-1}
+const	int	$const20	2		%read{75,418} %write{2147483647,-1}
+temp	int	$tmp38	%read{21,409} %write{21,409}
+const	float	$const21	0.449999988		%read{77,77} %write{2147483647,-1}
+temp	float	$tmp39	%read{21,409} %write{21,409}
+temp	float	$tmp40	%read{21,409} %write{21,409}
+temp	float	$tmp41	%read{21,409} %write{21,409}
+temp	float	$tmp42	%read{21,409} %write{21,409}
+temp	float	$tmp43	%read{21,409} %write{21,409}
+const	string	$const22	"disk_glow"		%read{85,85} %write{2147483647,-1}
+temp	float	$tmp44	%read{21,409} %write{21,409}
+temp	float	$tmp45	%read{21,409} %write{21,409}
+temp	float	$tmp46	%read{21,409} %write{21,409}
+temp	float	$tmp47	%read{21,409} %write{21,409}
+const	float	$const23	2.5999999		%read{93,220} %write{2147483647,-1}
+temp	float	$tmp48	%read{21,409} %write{21,409}
+temp	float	$tmp49	%read{21,409} %write{21,409}
+temp	float	$tmp50	%read{21,409} %write{21,409}
+const	float	$const24	2.4000001		%read{97,97} %write{2147483647,-1}
+temp	float	$tmp51	%read{21,409} %write{21,409}
+temp	vector	$tmp52	%read{21,409} %write{21,409}
+temp	float	$tmp53	%read{21,409} %write{21,409}
+const	float	$const25	1.10000002		%read{99,330} %write{2147483647,-1}
+temp	point	$tmp54	%read{21,409} %write{21,409}
+const	float	$const26	11		%read{100,100} %write{2147483647,-1}
+temp	point	$tmp55	%read{21,409} %write{21,409}
+const	int	$const27	4		%read{107,281} %write{2147483647,-1}
+const	string	$const28	"fbm"		%read{101,303} %write{2147483647,-1}
+const	float	$const29	0.5		%read{103,484} %write{2147483647,-1}
+temp	int	$tmp56	%read{21,409} %write{21,409}
+temp	int	$tmp57	%read{21,409} %write{21,409}
+temp	float	$tmp58	%read{21,409} %write{21,409}
+const	string	$const30	"uperlin"		%read{109,311} %write{2147483647,-1}
+temp	float	$tmp59	%read{21,409} %write{21,409}
+const	float	$const31	2.06999993		%read{112,314} %write{2147483647,-1}
+temp	int	$tmp60	%read{2147483647,-1} %write{21,409}
+temp	float	$tmp61	%read{21,409} %write{21,409}
+temp	point	$tmp62	%read{21,409} %write{21,409}
+const	float	$const32	37		%read{118,118} %write{2147483647,-1}
+temp	point	$tmp63	%read{21,409} %write{21,409}
+temp	int	$tmp64	%read{21,409} %write{21,409}
+temp	int	$tmp65	%read{21,409} %write{21,409}
+temp	float	$tmp66	%read{21,409} %write{21,409}
+temp	float	$tmp67	%read{21,409} %write{21,409}
+temp	int	$tmp68	%read{2147483647,-1} %write{21,409}
+temp	float	$tmp69	%read{21,409} %write{21,409}
+temp	point	$tmp70	%read{21,409} %write{21,409}
+const	float	$const33	71		%read{136,136} %write{2147483647,-1}
+temp	point	$tmp71	%read{21,409} %write{21,409}
+temp	int	$tmp72	%read{21,409} %write{21,409}
+temp	int	$tmp73	%read{21,409} %write{21,409}
+temp	float	$tmp74	%read{21,409} %write{21,409}
+temp	float	$tmp75	%read{21,409} %write{21,409}
+temp	int	$tmp76	%read{2147483647,-1} %write{21,409}
+const	float	$const34	1.5		%read{155,381} %write{2147483647,-1}
+temp	vector	$tmp77	%read{21,409} %write{21,409}
+temp	vector	$tmp78	%read{21,409} %write{21,409}
+temp	float	$tmp79	%read{21,409} %write{21,409}
+const	float	$const35	3.0999999		%read{157,193} %write{2147483647,-1}
+temp	point	$tmp80	%read{21,409} %write{21,409}
+temp	point	$tmp81	%read{21,409} %write{21,409}
+temp	int	$tmp82	%read{21,409} %write{21,409}
+temp	int	$tmp83	%read{21,409} %write{21,409}
+temp	float	$tmp84	%read{21,409} %write{21,409}
+temp	float	$tmp85	%read{21,409} %write{21,409}
+temp	int	$tmp86	%read{2147483647,-1} %write{21,409}
+temp	float	$tmp87	%read{21,409} %write{21,409}
+temp	point	$tmp88	%read{21,409} %write{21,409}
+const	float	$const36	19		%read{176,176} %write{2147483647,-1}
+temp	point	$tmp89	%read{21,409} %write{21,409}
+temp	int	$tmp90	%read{21,409} %write{21,409}
+temp	int	$tmp91	%read{21,409} %write{21,409}
+temp	float	$tmp92	%read{21,409} %write{21,409}
+temp	float	$tmp93	%read{21,409} %write{21,409}
+temp	int	$tmp94	%read{2147483647,-1} %write{21,409}
+temp	float	$tmp95	%read{21,409} %write{21,409}
+temp	point	$tmp96	%read{21,409} %write{21,409}
+const	float	$const37	43		%read{194,194} %write{2147483647,-1}
+temp	point	$tmp97	%read{21,409} %write{21,409}
+temp	int	$tmp98	%read{21,409} %write{21,409}
+temp	int	$tmp99	%read{21,409} %write{21,409}
+temp	float	$tmp100	%read{21,409} %write{21,409}
+temp	float	$tmp101	%read{21,409} %write{21,409}
+temp	int	$tmp102	%read{2147483647,-1} %write{21,409}
+const	float	$const38	0.419999987		%read{213,213} %write{2147483647,-1}
+temp	vector	$tmp103	%read{21,409} %write{21,409}
+temp	point	$tmp104	%read{21,409} %write{21,409}
+temp	float	$tmp105	%read{21,409} %write{21,409}
+const	float	$const39	1.60000002		%read{216,388} %write{2147483647,-1}
+temp	float	$tmp106	%read{21,409} %write{21,409}
+temp	float	$tmp107	%read{21,409} %write{21,409}
+temp	float	$tmp108	%read{21,409} %write{21,409}
+temp	float	$tmp109	%read{21,409} %write{21,409}
+temp	float	$tmp110	%read{21,409} %write{21,409}
+const	int	$const40	6		%read{228,228} %write{2147483647,-1}
+temp	int	$tmp111	%read{21,409} %write{21,409}
+temp	int	$tmp112	%read{21,409} %write{21,409}
+temp	float	$tmp113	%read{21,409} %write{21,409}
+temp	float	$tmp114	%read{21,409} %write{21,409}
+temp	int	$tmp115	%read{2147483647,-1} %write{21,409}
+temp	point	$tmp116	%read{21,409} %write{21,409}
+temp	float	$tmp117	%read{21,409} %write{21,409}
+const	float	$const41	3.4000001		%read{239,241} %write{2147483647,-1}
+temp	float	$tmp118	%read{21,409} %write{21,409}
+temp	float	$tmp119	%read{21,409} %write{21,409}
+temp	float	$tmp120	%read{21,409} %write{21,409}
+temp	float	$tmp121	%read{21,409} %write{21,409}
+const	float	$const42	9		%read{243,445} %write{2147483647,-1}
+temp	float	$tmp122	%read{21,409} %write{21,409}
+const	float	$const43	3		%read{245,391} %write{2147483647,-1}
+temp	point	$tmp123	%read{21,409} %write{21,409}
+const	int	$const44	5		%read{252,252} %write{2147483647,-1}
+const	string	$const45	"ridged"		%read{246,275} %write{2147483647,-1}
+temp	int	$tmp124	%read{21,409} %write{21,409}
+temp	int	$tmp125	%read{21,409} %write{21,409}
+temp	float	$tmp126	%read{21,409} %write{21,409}
+temp	float	$tmp127	%read{21,409} %write{21,409}
+temp	float	$tmp128	%read{21,409} %write{21,409}
+const	float	$const46	2		%read{255,284} %write{2147483647,-1}
+temp	float	$tmp129	%read{21,409} %write{21,409}
+temp	float	$tmp130	%read{21,409} %write{21,409}
+temp	float	$tmp131	%read{21,409} %write{21,409}
+const	float	$const47	2.13000011		%read{262,291} %write{2147483647,-1}
+temp	int	$tmp132	%read{2147483647,-1} %write{21,409}
+temp	point	$tmp133	%read{21,409} %write{21,409}
+temp	float	$tmp134	%read{21,409} %write{21,409}
+const	float	$const48	8		%read{268,270} %write{2147483647,-1}
+temp	float	$tmp135	%read{21,409} %write{21,409}
+temp	float	$tmp136	%read{21,409} %write{21,409}
+temp	float	$tmp137	%read{21,409} %write{21,409}
+temp	float	$tmp138	%read{21,409} %write{21,409}
+const	float	$const49	30		%read{272,272} %write{2147483647,-1}
+temp	float	$tmp139	%read{21,409} %write{21,409}
+temp	point	$tmp140	%read{21,409} %write{21,409}
+temp	int	$tmp141	%read{21,409} %write{21,409}
+temp	int	$tmp142	%read{21,409} %write{21,409}
+temp	float	$tmp143	%read{21,409} %write{21,409}
+temp	float	$tmp144	%read{21,409} %write{21,409}
+temp	float	$tmp145	%read{21,409} %write{21,409}
+temp	float	$tmp146	%read{21,409} %write{21,409}
+temp	float	$tmp147	%read{21,409} %write{21,409}
+temp	float	$tmp148	%read{21,409} %write{21,409}
+temp	int	$tmp149	%read{2147483647,-1} %write{21,409}
+temp	point	$tmp150	%read{21,409} %write{21,409}
+temp	float	$tmp151	%read{21,409} %write{21,409}
+const	float	$const50	22		%read{297,299} %write{2147483647,-1}
+temp	float	$tmp152	%read{21,409} %write{21,409}
+temp	float	$tmp153	%read{21,409} %write{21,409}
+temp	float	$tmp154	%read{21,409} %write{21,409}
+temp	float	$tmp155	%read{21,409} %write{21,409}
+const	float	$const51	70		%read{301,301} %write{2147483647,-1}
+temp	float	$tmp156	%read{21,409} %write{21,409}
+temp	int	$tmp157	%read{21,409} %write{21,409}
+temp	int	$tmp158	%read{21,409} %write{21,409}
+temp	float	$tmp159	%read{21,409} %write{21,409}
+temp	float	$tmp160	%read{21,409} %write{21,409}
+temp	int	$tmp161	%read{2147483647,-1} %write{21,409}
+temp	float	$tmp162	%read{21,409} %write{21,409}
+const	float	$const52	0.349999994		%read{319,325} %write{2147483647,-1}
+const	float	$const53	0.300000012		%read{321,358} %write{2147483647,-1}
+const	float	$const54	0.680000007		%read{321,321} %write{2147483647,-1}
+const	float	$const55	0.100000001		%read{323,344} %write{2147483647,-1}
+const	float	$const56	1.14999998		%read{322,322} %write{2147483647,-1}
+temp	float	$tmp163	%read{21,409} %write{21,409}
+temp	float	$tmp164	%read{21,409} %write{21,409}
+temp	float	$tmp165	%read{21,409} %write{21,409}
+temp	float	$tmp166	%read{21,409} %write{21,409}
+temp	float	$tmp167	%read{21,409} %write{21,409}
+const	float	$const57	0.550000012		%read{328,328} %write{2147483647,-1}
+const	float	$const58	0.949999988		%read{327,327} %write{2147483647,-1}
+temp	float	$tmp168	%read{21,409} %write{21,409}
+temp	float	$tmp169	%read{21,409} %write{21,409}
+temp	float	$tmp170	%read{21,409} %write{21,409}
+temp	float	$tmp171	%read{21,409} %write{21,409}
+temp	float	$tmp172	%read{21,409} %write{21,409}
+temp	float	$tmp173	%read{21,409} %write{21,409}
+temp	float	$tmp174	%read{21,409} %write{21,409}
+const	float	$const59	1.35000002		%read{335,335} %write{2147483647,-1}
+temp	float	$tmp175	%read{21,409} %write{21,409}
+temp	float	$tmp176	%read{21,409} %write{21,409}
+const	float	$const60	2.29999995		%read{338,338} %write{2147483647,-1}
+const	color	$const61	1 0.949999988 0.839999974		%read{339,339} %write{2147483647,-1}
+const	color	$const62	1 0.660000026 0.219999999		%read{340,340} %write{2147483647,-1}
+const	color	$const63	0.899999976 0.330000013 0.0700000003		%read{341,341} %write{2147483647,-1}
+const	color	$const64	0.5 0.109999999 0.0299999993		%read{342,342} %write{2147483647,-1}
+const	color	$const65	0.200000003 0.0450000018 0.0179999992		%read{343,343} %write{2147483647,-1}
+temp	float	$tmp177	%read{21,409} %write{21,409}
+temp	float	$tmp178	%read{21,409} %write{21,409}
+const	float	$const66	0.0799999982		%read{346,346} %write{2147483647,-1}
+const	float	$const67	0.360000014		%read{346,346} %write{2147483647,-1}
+temp	float	$tmp179	%read{21,409} %write{21,409}
+const	float	$const68	0.660000026		%read{348,348} %write{2147483647,-1}
+temp	float	$tmp180	%read{21,409} %write{21,409}
+const	float	$const69	0.600000024		%read{350,435} %write{2147483647,-1}
+const	color	$const70	1.20000005 0.860000014 0.620000005		%read{352,352} %write{2147483647,-1}
+temp	color	$tmp182	%read{21,409} %write{21,409}
+temp	float	$tmp183	%read{21,409} %write{21,409}
+temp	float	$tmp184	%read{21,409} %write{21,409}
+temp	float	$tmp185	%read{21,409} %write{21,409}
+const	float	$const71	0.0299999993		%read{357,478} %write{2147483647,-1}
+temp	float	$tmp186	%read{21,409} %write{21,409}
+temp	float	$tmp187	%read{21,409} %write{21,409}
+temp	float	$tmp188	%read{21,409} %write{21,409}
+temp	float	$tmp189	%read{21,409} %write{21,409}
+temp	float	$tmp190	%read{21,409} %write{21,409}
+const	float	$const72	0.800000012		%read{363,363} %write{2147483647,-1}
+temp	float	$tmp191	%read{21,409} %write{21,409}
+temp	float	$tmp192	%read{21,409} %write{21,409}
+const	float	$const73	0.560000002		%read{370,370} %write{2147483647,-1}
+const	float	$const74	0.159999996		%read{369,369} %write{2147483647,-1}
+temp	float	$tmp193	%read{21,409} %write{21,409}
+temp	float	$tmp194	%read{21,409} %write{21,409}
+temp	float	$tmp195	%read{21,409} %write{21,409}
+temp	float	$tmp196	%read{21,409} %write{21,409}
+temp	float	$tmp197	%read{21,409} %write{21,409}
+temp	float	$tmp198	%read{21,409} %write{21,409}
+const	float	$const75	0.0500000007		%read{375,375} %write{2147483647,-1}
+temp	float	$tmp199	%read{21,409} %write{21,409}
+temp	color	$tmp200	%read{21,409} %write{21,409}
+temp	color	$tmp201	%read{21,409} %write{21,409}
+temp	vector	$tmp202	%read{21,409} %write{21,409}
+temp	float	$tmp203	%read{21,409} %write{21,409}
+temp	float	$tmp204	%read{21,409} %write{21,409}
+temp	float	$tmp205	%read{21,409} %write{21,409}
+temp	float	$tmp206	%read{21,409} %write{21,409}
+temp	float	$tmp207	%read{21,409} %write{21,409}
+temp	vector	$tmp208	%read{21,409} %write{21,409}
+temp	float	$tmp209	%read{21,409} %write{21,409}
+temp	float	$tmp210	%read{21,409} %write{21,409}
+temp	float	$tmp211	%read{21,409} %write{21,409}
+temp	float	$tmp212	%read{21,409} %write{21,409}
+temp	int	$tmp213	%read{21,409} %write{21,409}
+temp	color	$tmp214	%read{21,409} %write{21,409}
+temp	color	$tmp215	%read{21,409} %write{21,409}
+temp	color	$tmp216	%read{21,409} %write{21,409}
+temp	color	$tmp217	%read{21,409} %write{21,409}
+temp	float	$tmp218	%read{21,409} %write{21,409}
+temp	int	$tmp219	%read{21,409} %write{21,409}
+temp	int	$tmp220	%read{2147483647,-1} %write{21,409}
+temp	int	$tmp221	%read{411,411} %write{410,410}
+temp	int	$tmp222	%read{412,416} %write{411,415}
+temp	int	$tmp223	%read{414,414} %write{413,413}
+temp	int	$tmp224	%read{415,415} %write{414,414}
+temp	float	$tmp225	%read{422,422} %write{421,421}
+temp	float	$tmp226	%read{420,420} %write{418,418}
+const	float	$const77	-1		%read{421,421} %write{2147483647,-1}
+temp	float	$tmp227	%read{421,421} %write{420,420}
+temp	float	$tmp228	%read{425,425} %write{423,423}
+temp	float	$tmp229	%read{425,425} %write{424,424}
+const	float	$const78	46		%read{426,427} %write{2147483647,-1}
+temp	float	$tmp230	%read{430,430} %write{428,428}
+temp	float	$tmp231	%read{430,430} %write{429,429}
+const	float	$const79	0.964999974		%read{432,470} %write{2147483647,-1}
+temp	int	$tmp232	%read{433,433} %write{432,432}
+temp	int	$tmp233	%read{434,438} %write{433,437}
+temp	int	$tmp234	%read{436,436} %write{435,435}
+temp	int	$tmp235	%read{437,437} %write{436,436}
+temp	int	$tmp236	%read{439,443} %write{438,442}
+const	float	$const80	2.53999996		%read{440,440} %write{2147483647,-1}
+temp	int	$tmp237	%read{441,441} %write{440,440}
+temp	int	$tmp238	%read{442,442} %write{441,441}
+temp	int	$tmp239	%read{444,448} %write{443,447}
+temp	int	$tmp240	%read{446,446} %write{445,445}
+temp	int	$tmp241	%read{447,447} %write{446,446}
+temp	float	$tmp242	%read{450,450} %write{449,449}
+const	float	$const81	0.25		%read{450,456} %write{2147483647,-1}
+temp	float	$tmp243	%read{454,454} %write{450,450}
+temp	float	$tmp244	%read{453,453} %write{452,452}
+const	float	$const82	7.0999999		%read{451,451} %write{2147483647,-1}
+temp	point	$tmp245	%read{452,452} %write{451,451}
+temp	float	$tmp246	%read{454,454} %write{453,453}
+temp	float	$tmp247	%read{456,456} %write{455,455}
+temp	float	$tmp248	%read{460,460} %write{456,456}
+temp	float	$tmp249	%read{459,459} %write{458,458}
+const	float	$const83	13.6999998		%read{457,457} %write{2147483647,-1}
+temp	point	$tmp250	%read{458,458} %write{457,457}
+temp	float	$tmp251	%read{460,460} %write{459,459}
+temp	float	$tmp252	%read{463,463} %write{461,461}
+temp	float	$tmp253	%read{463,463} %write{462,462}
+temp	float	$tmp254	%read{466,466} %write{463,463}
+temp	float	$tmp255	%read{467,467} %write{464,464}
+const	string	$const84	"hypot"		%read{465,465} %write{2147483647,-1}
+temp	float	$tmp256	%read{468,468} %write{466,466}
+temp	float	$tmp257	%read{468,468} %write{467,467}
+temp	float	$tmp258	%read{469,469} %write{468,468}
+temp	float	$tmp259	%read{471,471} %write{470,470}
+const	float	$const85	0.0350000001		%read{471,471} %write{2147483647,-1}
+temp	float	$tmp260	%read{476,476} %write{472,472}
+temp	color	$tmp261	%read{476,476} %write{475,475}
+const	color	$const86	0.800000012 0.879999995 1		%read{475,475} %write{2147483647,-1}
+const	color	$const87	1 0.860000014 0.699999988		%read{475,475} %write{2147483647,-1}
+temp	color	$tmp264	%read{475,475} %write{474,474}
+const	float	$const88	3.29999995		%read{473,473} %write{2147483647,-1}
+temp	point	$tmp265	%read{474,474} %write{473,473}
+temp	color	$tmp266	%read{481,481} %write{476,476}
+temp	float	$tmp267	%read{480,480} %write{479,479}
+const	float	$const89	0.0199999996		%read{477,477} %write{2147483647,-1}
+temp	float	$tmp268	%read{478,478} %write{477,477}
+temp	float	$tmp269	%read{479,479} %write{478,478}
+temp	float	$tmp270	%read{481,481} %write{480,480}
+temp	color	$tmp271	%read{485,485} %write{481,481}
+const	float	$const90	2.20000005		%read{482,482} %write{2147483647,-1}
+temp	float	$tmp272	%read{483,483} %write{482,482}
+temp	float	$tmp273	%read{484,484} %write{483,483}
+temp	float	$tmp274	%read{485,485} %write{484,484}
+temp	color	$tmp275	%read{486,486} %write{485,485}
 code ___main___
-# black_hole_lensing.osl:42
+# black_hole_lensing.osl:51
 #     vector vel = normalize(P - cam);
-	transform	cam $const1 $const2 $const3 	%filename{"black_hole_lensing.osl"} %line{42} %argrw{"wrrr"}
-# black_hole_lensing.osl:43
+	transform	cam $const1 $const2 $const3 	%filename{"black_hole_lensing.osl"} %line{51} %argrw{"wrrr"}
+# black_hole_lensing.osl:52
 #     vector pos = (P - Center) / Rs;
-	sub		$tmp2 P cam 	%line{43} %argrw{"wrr"}
+	sub		$tmp2 P cam 	%line{52} %argrw{"wrr"}
 	normalize	vel $tmp2 	%argrw{"wr"}
-# black_hole_lensing.osl:44
+# black_hole_lensing.osl:53
 #     vector n = normalize(DiskNormal);
-	sub		$tmp3 P Center 	%line{44} %argrw{"wrr"}
+	sub		$tmp3 P Center 	%line{53} %argrw{"wrr"}
 	div		pos $tmp3 Rs 	%argrw{"wrr"}
-# black_hole_lensing.osl:45
+# black_hole_lensing.osl:54
 #     vector e1 = normalize(cross(n, vector(0.123, 0.456, 0.882))), e2 = cross(n, e1);
-	normalize	n DiskNormal 	%line{45} %argrw{"wr"}
-# black_hole_lensing.osl:46
+	normalize	n DiskNormal 	%line{54} %argrw{"wr"}
+# black_hole_lensing.osl:55
 #     float h2 = dot(cross(pos, vel), cross(pos, vel));                        /* conserved along the path */
-	cross		$tmp4 n $const4 	%line{46} %argrw{"wrr"}
+	cross		$tmp4 n $const4 	%line{55} %argrw{"wrr"}
 	normalize	e1 $tmp4 	%argrw{"wr"}
 	cross		e2 n e1 	%argrw{"wrr"}
-# black_hole_lensing.osl:47
+# black_hole_lensing.osl:56
 #     float R0 = length(pos) + 0.01;
-	cross		$tmp6 pos vel 	%line{47} %argrw{"wrr"}
+	cross		$tmp6 pos vel 	%line{56} %argrw{"wrr"}
 	cross		$tmp7 pos vel 	%argrw{"wrr"}
 	dot		h2 $tmp6 $tmp7 	%argrw{"wrr"}
-# black_hole_lensing.osl:48
-#     color acc = 0; float trans = 1.0; int fell = 0;
-	length		$tmp8 pos 	%line{48} %argrw{"wr"}
+# black_hole_lensing.osl:57
+#     color acc = 0; float trans = 1.0; int fell = 0; int crossings = 0; float rmin = 1e9;
+	length		$tmp8 pos 	%line{57} %argrw{"wr"}
 	add		R0 $tmp8 $const5 	%argrw{"wrr"}
-# black_hole_lensing.osl:49
-#     for (int i = 0; i < 4000; i++) {
-	assign		acc $const6 	%line{49} %argrw{"wr"}
+# black_hole_lensing.osl:58
+#     for (int i = 0; i < 9000; i++) {
+	assign		acc $const6 	%line{58} %argrw{"wr"}
 	assign		trans $const7 	%argrw{"wr"}
 	assign		fell $const6 	%argrw{"wr"}
-# black_hole_lensing.osl:50
+	assign		crossings $const6 	%argrw{"wr"}
+	assign		rmin $const8 	%argrw{"wr"}
+# black_hole_lensing.osl:59
 #         float r = length(pos);
-	for		$tmp10 19 21 247 249 	%line{50} %argrw{"r"}
-	assign		___366_i $const6 	%argrw{"wr"}
-	lt		$tmp9 ___366_i $const8 	%argrw{"wrr"}
+	for		$tmp10 21 23 408 410 	%line{59} %argrw{"r"}
+	assign		___369_i $const6 	%argrw{"wr"}
+	lt		$tmp9 ___369_i $const9 	%argrw{"wrr"}
 	neq		$tmp10 $tmp9 $const6 	%argrw{"wrr"}
-# black_hole_lensing.osl:51
+# black_hole_lensing.osl:60
 #         if (r < 1.0) { fell = 1; break; }
-	length		___367_r pos 	%line{51} %argrw{"wr"}
-# black_hole_lensing.osl:52
+	length		___370_r pos 	%line{60} %argrw{"wr"}
+# black_hole_lensing.osl:61
 #         if (r > R0 && dot(pos, vel) > 0) break;
-	lt		$tmp11 ___367_r $const7 	%line{52} %argrw{"wrr"}
-	if		$tmp11 26 26 	%argrw{"r"}
-	assign		fell $const9 	%argrw{"wr"}
+	lt		$tmp11 ___370_r $const7 	%line{61} %argrw{"wrr"}
+	if		$tmp11 28 28 	%argrw{"r"}
+	assign		fell $const10 	%argrw{"wr"}
 	break
-# black_hole_lensing.osl:53
-#         float dt = clamp(0.045 * (r - 0.85), 0.004, 0.5);
-	gt		$tmp12 ___367_r R0 	%line{53} %argrw{"wrr"}
+# black_hole_lensing.osl:62
+#         rmin = min(rmin, r);
+	gt		$tmp12 ___370_r R0 	%line{62} %argrw{"wrr"}
 	neq		$tmp13 $tmp12 $const6 	%argrw{"wrr"}
-	if		$tmp13 33 33 	%argrw{"r"}
+	if		$tmp13 35 35 	%argrw{"r"}
 	dot		$tmp14 pos vel 	%argrw{"wrr"}
 	gt		$tmp15 $tmp14 $const6 	%argrw{"wrr"}
 	neq		$tmp16 $tmp15 $const6 	%argrw{"wrr"}
 	assign		$tmp13 $tmp16 	%argrw{"wr"}
-	if		$tmp13 35 35 	%argrw{"r"}
+	if		$tmp13 37 37 	%argrw{"r"}
 	break
-# black_hole_lensing.osl:54
+# black_hole_lensing.osl:63
+#         float dt = clamp(0.022 * (r - 0.9), 0.0015, 0.4);            /* small steps near the photon sphere keep the ring thin and sharp */
+	min		rmin rmin ___370_r 	%line{63} %argrw{"wrr"}
+# black_hole_lensing.osl:64
 #         vector a = -1.5 * h2 * pos / pow(r, 5.0);                      /* the bending term of the Schwarzschild metric */
-	sub		$tmp17 ___367_r $const11 	%line{54} %argrw{"wrr"}
-	mul		$tmp18 $const10 $tmp17 	%argrw{"wrr"}
-	functioncall	$const14 40 	%argrw{"r"}
+	sub		$tmp17 ___370_r $const12 	%line{64} %argrw{"wrr"}
+	mul		$tmp18 $const11 $tmp17 	%argrw{"wrr"}
+	functioncall	$const15 43 	%argrw{"r"}
 # /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
 # float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp19 $tmp18 $const13 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		___367_dt $tmp19 $const12 	%argrw{"wrr"}
-# black_hole_lensing.osl:55
+	min		$tmp19 $tmp18 $const14 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		___370_dt $tmp19 $const13 	%argrw{"wrr"}
+# black_hole_lensing.osl:65
 #         vector vel2 = vel + a * dt; vector pos2 = pos + vel2 * dt;
-	mul		$tmp20 $const15 h2 	%filename{"black_hole_lensing.osl"} %line{55} %argrw{"wrr"}
+	mul		$tmp20 $const16 h2 	%filename{"black_hole_lensing.osl"} %line{65} %argrw{"wrr"}
 	mul		$tmp21 $tmp20 pos 	%argrw{"wrr"}
-	pow		$tmp22 ___367_r $const16 	%argrw{"wrr"}
-	div		___367_a $tmp21 $tmp22 	%argrw{"wrr"}
-# black_hole_lensing.osl:56
+	pow		$tmp22 ___370_r $const17 	%argrw{"wrr"}
+	div		___370_a $tmp21 $tmp22 	%argrw{"wrr"}
+# black_hole_lensing.osl:66
 #         float s0 = dot(pos, n), s1 = dot(pos2, n);
-	mul		$tmp23 ___367_a ___367_dt 	%line{56} %argrw{"wrr"}
-	add		___367_vel2 vel $tmp23 	%argrw{"wrr"}
-	mul		$tmp24 ___367_vel2 ___367_dt 	%argrw{"wrr"}
-	add		___367_pos2 pos $tmp24 	%argrw{"wrr"}
-# black_hole_lensing.osl:57
+	mul		$tmp23 ___370_a ___370_dt 	%line{66} %argrw{"wrr"}
+	add		___370_vel2 vel $tmp23 	%argrw{"wrr"}
+	mul		$tmp24 ___370_vel2 ___370_dt 	%argrw{"wrr"}
+	add		___370_pos2 pos $tmp24 	%argrw{"wrr"}
+# black_hole_lensing.osl:67
 #         if (s0 * s1 < 0) {                                           /* crossed the disk plane during this step */
-	dot		___367_s0 pos n 	%line{57} %argrw{"wrr"}
-	dot		___367_s1 ___367_pos2 n 	%argrw{"wrr"}
-# black_hole_lensing.osl:58
-#             vector hit = pos + (pos2 - pos) * (s0 / (s0 - s1));
-	mul		$tmp25 ___367_s0 ___367_s1 	%line{58} %argrw{"wrr"}
+	dot		___370_s0 pos n 	%line{67} %argrw{"wrr"}
+	dot		___370_s1 ___370_pos2 n 	%argrw{"wrr"}
+# black_hole_lensing.osl:68
+#             crossings += 1;
+	mul		$tmp25 ___370_s0 ___370_s1 	%line{68} %argrw{"wrr"}
 	lt		$tmp26 $tmp25 $const6 	%argrw{"wrr"}
-	if		$tmp26 245 245 	%argrw{"r"}
-# black_hole_lensing.osl:59
+	if		$tmp26 406 406 	%argrw{"r"}
+# black_hole_lensing.osl:69
+#             vector hit = pos + (pos2 - pos) * (s0 / (s0 - s1));
+	add		crossings crossings $const10 	%line{69} %argrw{"wrr"}
+# black_hole_lensing.osl:70
 #             float rr = length(hit);
-	sub		$tmp27 ___367_pos2 pos 	%line{59} %argrw{"wrr"}
-	sub		$tmp28 ___367_s0 ___367_s1 	%argrw{"wrr"}
-	div		$tmp29 ___367_s0 $tmp28 	%argrw{"wrr"}
+	sub		$tmp27 ___370_pos2 pos 	%line{70} %argrw{"wrr"}
+	sub		$tmp28 ___370_s0 ___370_s1 	%argrw{"wrr"}
+	div		$tmp29 ___370_s0 $tmp28 	%argrw{"wrr"}
 	mul		$tmp30 $tmp27 $tmp29 	%argrw{"wrr"}
-	add		___369_hit pos $tmp30 	%argrw{"wrr"}
-# black_hole_lensing.osl:60
+	add		___372_hit pos $tmp30 	%argrw{"wrr"}
+# black_hole_lensing.osl:71
 #             if (rr > Rin / Rs && rr < Rout / Rs) {
-	length		___369_rr ___369_hit 	%line{60} %argrw{"wr"}
-# black_hole_lensing.osl:61
-#                 float al = 0; color g = disk_glow(rr * Rs, atan2(dot(hit, e2), dot(hit, e1)) + Spin, Rin, Rout, Turbulence, al);
-	div		$tmp31 Rin Rs 	%line{61} %argrw{"wrr"}
-	gt		$tmp32 ___369_rr $tmp31 	%argrw{"wrr"}
+	length		___372_rr ___372_hit 	%line{71} %argrw{"wr"}
+# black_hole_lensing.osl:72
+#                 /* the direct view shows every wisp; light bent right around the hole is squeezed so thin that detail averages out,
+	div		$tmp31 Rin Rs 	%line{72} %argrw{"wrr"}
+	gt		$tmp32 ___372_rr $tmp31 	%argrw{"wrr"}
 	neq		$tmp33 $tmp32 $const6 	%argrw{"wrr"}
-	if		$tmp33 67 67 	%argrw{"r"}
+	if		$tmp33 71 71 	%argrw{"r"}
 	div		$tmp34 Rout Rs 	%argrw{"wrr"}
-	lt		$tmp35 ___369_rr $tmp34 	%argrw{"wrr"}
+	lt		$tmp35 ___372_rr $tmp34 	%argrw{"wrr"}
 	neq		$tmp36 $tmp35 $const6 	%argrw{"wrr"}
 	assign		$tmp33 $tmp36 	%argrw{"wr"}
-	if		$tmp33 245 245 	%argrw{"r"}
-# black_hole_lensing.osl:62
-#                 acc += trans * g * Brightness; trans *= (1 - al);
-	assign		___370_al $const6 	%line{62} %argrw{"wr"}
-	mul		$tmp37 ___369_rr Rs 	%argrw{"wrr"}
-	dot		$tmp39 ___369_hit e2 	%argrw{"wrr"}
-	dot		$tmp40 ___369_hit e1 	%argrw{"wrr"}
-	atan2		$tmp38 $tmp39 $tmp40 	%argrw{"wrr"}
-	add		$tmp41 $tmp38 Spin 	%argrw{"wrr"}
-	functioncall	$const17 237 	%argrw{"r"}
-# black_hole_lensing.osl:11
+	if		$tmp33 406 406 	%argrw{"r"}
+# black_hole_lensing.osl:75
+#                 float al = 0; color g = disk_glow(rr * Rs, atan2(dot(hit, e2), dot(hit, e1)) + Spin, Rin, Rout, tb, al);
+	ge		$tmp37 crossings $const18 	%line{75} %argrw{"wrr"}
+	if		$tmp37 75 79 	%argrw{"r"}
+	assign		___373_tb $const19 	%argrw{"wr"}
+	eq		$tmp38 crossings $const20 	%argrw{"wrr"}
+	if		$tmp38 78 79 	%argrw{"r"}
+	mul		___373_tb $const21 Turbulence 	%argrw{"wrr"}
+	assign		___373_tb Turbulence 	%argrw{"wr"}
+# black_hole_lensing.osl:76
+#                 vector tang = normalize(cross(n, hit));              /* orbital direction of the gas there */
+	assign		___373_al $const6 	%line{76} %argrw{"wr"}
+	mul		$tmp39 ___372_rr Rs 	%argrw{"wrr"}
+	dot		$tmp41 ___372_hit e2 	%argrw{"wrr"}
+	dot		$tmp42 ___372_hit e1 	%argrw{"wrr"}
+	atan2		$tmp40 $tmp41 $tmp42 	%argrw{"wrr"}
+	add		$tmp43 $tmp40 Spin 	%argrw{"wrr"}
+	functioncall	$const22 379 	%argrw{"r"}
+# black_hole_lensing.osl:15
 #     float lr = log(r);
-	sub		$tmp42 $tmp37 Rin 	%line{11} %argrw{"wrr"}
-	sub		$tmp43 Rout Rin 	%argrw{"wrr"}
-	div		$tmp44 $tmp42 $tmp43 	%argrw{"wrr"}
-	functioncall	$const14 81 	%argrw{"r"}
+	sub		$tmp44 $tmp39 Rin 	%line{15} %argrw{"wrr"}
+	sub		$tmp45 Rout Rin 	%argrw{"wrr"}
+	div		$tmp46 $tmp44 $tmp45 	%argrw{"wrr"}
+	functioncall	$const15 92 	%argrw{"r"}
 # /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
 # float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp45 $tmp44 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		___365_uu $tmp45 $const18 	%argrw{"wrr"}
-# black_hole_lensing.osl:12
-#     float sw = phi + 3.4 * lr;                                       /* gas winds inward: features are sheared into spirals */
-	log		___365_lr $tmp37 	%filename{"black_hole_lensing.osl"} %line{12} %argrw{"wr"}
-# black_hole_lensing.osl:13
-#     /* three scales of structure, all following the spiral flow */
-	mul		$tmp46 $const19 ___365_lr 	%line{13} %argrw{"wrr"}
-	add		___365_sw $tmp41 $tmp46 	%argrw{"wrr"}
-# black_hole_lensing.osl:15
-#     float fil = fbm(point(cos(sw) * 3.0, sin(sw) * 3.0, lr * 34.0), 5);                     /* fine filaments along the orbit */
-	cos		$tmp48 ___365_sw 	%line{15} %argrw{"wr"}
-	mul		$tmp49 $tmp48 $const20 	%argrw{"wrr"}
-	sin		$tmp50 ___365_sw 	%argrw{"wr"}
-	mul		$tmp51 $tmp50 $const20 	%argrw{"wrr"}
-	mul		$tmp52 ___365_lr $const21 	%argrw{"wrr"}
-	point		$tmp47 $tmp49 $tmp51 $tmp52 	%argrw{"wrrr"}
-	functioncall	$const23 106 	%argrw{"r"}
-# black_hole_lensing.osl:7
-# 
-	assign		___362_s $const6 	%line{7} %argrw{"wr"}
-	assign		___362_a $const13 	%argrw{"wr"}
-	assign		___362_q $tmp47 	%argrw{"wr"}
-	for		$tmp54 96 98 103 105 	%argrw{"r"}
-	assign		___363_i $const6 	%argrw{"wr"}
-	lt		$tmp53 ___363_i $const22 	%argrw{"wrr"}
-	neq		$tmp54 $tmp53 $const6 	%argrw{"wrr"}
-	noise		$tmp55 $const24 ___362_q 	%argrw{"wrr"}
-	mul		$tmp56 ___362_a $tmp55 	%argrw{"wrr"}
-	add		___362_s ___362_s $tmp56 	%argrw{"wrr"}
-	mul		___362_q ___362_q $const25 	%argrw{"wrr"}
-	mul		___362_a ___362_a $const13 	%argrw{"wrr"}
-	assign		$tmp57 ___363_i 	%argrw{"wr"}
-	add		___363_i ___363_i $const9 	%argrw{"wrr"}
-	assign		___365_lanes ___362_s 	%argrw{"wr"}
+	min		$tmp47 $tmp46 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		___368_uu $tmp47 $const19 	%argrw{"wrr"}
 # black_hole_lensing.osl:16
-#     float hair = fbm(point(cos(sw) * 9.0, sin(sw) * 9.0, lr * 110.0), 3);                   /* hair-thin streaks */
-	cos		$tmp59 ___365_sw 	%line{16} %argrw{"wr"}
-	mul		$tmp60 $tmp59 $const26 	%argrw{"wrr"}
-	sin		$tmp61 ___365_sw 	%argrw{"wr"}
-	mul		$tmp62 $tmp61 $const26 	%argrw{"wrr"}
-	mul		$tmp63 ___365_lr $const27 	%argrw{"wrr"}
-	point		$tmp58 $tmp60 $tmp62 $tmp63 	%argrw{"wrrr"}
-	functioncall	$const23 128 	%argrw{"r"}
+#     float sw = phi + 2.6 * lr;                                       /* winding of the flow */
+	log		___368_lr $tmp39 	%filename{"black_hole_lensing.osl"} %line{16} %argrw{"wr"}
+# black_hole_lensing.osl:17
+#     point base = point(cos(sw), sin(sw), lr * 2.4);
+	mul		$tmp48 $const23 ___368_lr 	%line{17} %argrw{"wrr"}
+	add		___368_sw $tmp43 $tmp48 	%argrw{"wrr"}
+# black_hole_lensing.osl:18
+#     vector w1 = vector(fbm(base * 1.1 + 11.0, 4), fbm(base * 1.1 + 37.0, 4), fbm(base * 1.1 + 71.0, 4)) - 0.5;      /* large stirring */
+	cos		$tmp49 ___368_sw 	%line{18} %argrw{"wr"}
+	sin		$tmp50 ___368_sw 	%argrw{"wr"}
+	mul		$tmp51 ___368_lr $const24 	%argrw{"wrr"}
+	point		___368_base $tmp49 $tmp50 $tmp51 	%argrw{"wrrr"}
+# black_hole_lensing.osl:19
+#     point p1 = base + 1.5 * w1;
+	mul		$tmp54 ___368_base $const25 	%line{19} %argrw{"wrr"}
+	add		$tmp55 $tmp54 $const26 	%argrw{"wrr"}
+	functioncall	$const28 117 	%argrw{"r"}
 # black_hole_lensing.osl:7
 # 
 	assign		___362_s $const6 	%line{7} %argrw{"wr"}
-	assign		___362_a $const13 	%argrw{"wr"}
-	assign		___362_q $tmp58 	%argrw{"wr"}
-	for		$tmp65 118 120 125 127 	%argrw{"r"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp55 	%argrw{"wr"}
+	for		$tmp57 107 109 114 116 	%argrw{"r"}
 	assign		___363_i $const6 	%argrw{"wr"}
-	lt		$tmp64 ___363_i $const22 	%argrw{"wrr"}
+	lt		$tmp56 ___363_i $const27 	%argrw{"wrr"}
+	neq		$tmp57 $tmp56 $const6 	%argrw{"wrr"}
+	noise		$tmp58 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp59 ___362_a $tmp58 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp59 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp60 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp53 ___362_s 	%argrw{"wr"}
+# black_hole_lensing.osl:19
+#     point p1 = base + 1.5 * w1;
+	mul		$tmp62 ___368_base $const25 	%line{19} %argrw{"wrr"}
+	add		$tmp63 $tmp62 $const32 	%argrw{"wrr"}
+	functioncall	$const28 135 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp63 	%argrw{"wr"}
+	for		$tmp65 125 127 132 134 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp64 ___363_i $const27 	%argrw{"wrr"}
 	neq		$tmp65 $tmp64 $const6 	%argrw{"wrr"}
-	noise		$tmp66 $const24 ___362_q 	%argrw{"wrr"}
+	noise		$tmp66 $const30 ___362_q 	%argrw{"wrr"}
 	mul		$tmp67 ___362_a $tmp66 	%argrw{"wrr"}
 	add		___362_s ___362_s $tmp67 	%argrw{"wrr"}
-	mul		___362_q ___362_q $const25 	%argrw{"wrr"}
-	mul		___362_a ___362_a $const13 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
 	assign		$tmp68 ___363_i 	%argrw{"wr"}
-	add		___363_i ___363_i $const9 	%argrw{"wrr"}
-	assign		___365_fil ___362_s 	%argrw{"wr"}
-# black_hole_lensing.osl:17
-#     float swirl = fbm(point(cos(phi + 1.2 * lr) * 2.4 + 5.0, sin(phi + 1.2 * lr) * 2.4, lr * 2.2), 5);   /* turbulent clumps and eddies */
-	cos		$tmp70 ___365_sw 	%line{17} %argrw{"wr"}
-	mul		$tmp71 $tmp70 $const21 	%argrw{"wrr"}
-	sin		$tmp72 ___365_sw 	%argrw{"wr"}
-	mul		$tmp73 $tmp72 $const21 	%argrw{"wrr"}
-	mul		$tmp74 ___365_lr $const28 	%argrw{"wrr"}
-	point		$tmp69 $tmp71 $tmp73 $tmp74 	%argrw{"wrrr"}
-	functioncall	$const23 150 	%argrw{"r"}
-# black_hole_lensing.osl:7
-# 
-	assign		___362_s $const6 	%line{7} %argrw{"wr"}
-	assign		___362_a $const13 	%argrw{"wr"}
-	assign		___362_q $tmp69 	%argrw{"wr"}
-	for		$tmp76 140 142 147 149 	%argrw{"r"}
-	assign		___363_i $const6 	%argrw{"wr"}
-	lt		$tmp75 ___363_i $const29 	%argrw{"wrr"}
-	neq		$tmp76 $tmp75 $const6 	%argrw{"wrr"}
-	noise		$tmp77 $const24 ___362_q 	%argrw{"wrr"}
-	mul		$tmp78 ___362_a $tmp77 	%argrw{"wrr"}
-	add		___362_s ___362_s $tmp78 	%argrw{"wrr"}
-	mul		___362_q ___362_q $const25 	%argrw{"wrr"}
-	mul		___362_a ___362_a $const13 	%argrw{"wrr"}
-	assign		$tmp79 ___363_i 	%argrw{"wr"}
-	add		___363_i ___363_i $const9 	%argrw{"wrr"}
-	assign		___365_hair ___362_s 	%argrw{"wr"}
-# black_hole_lensing.osl:18
-#     float t1 = smoothstep(0.28, 0.72, lanes);
-	mul		$tmp82 $const30 ___365_lr 	%line{18} %argrw{"wrr"}
-	add		$tmp83 $tmp41 $tmp82 	%argrw{"wrr"}
-	cos		$tmp81 $tmp83 	%argrw{"wr"}
-	mul		$tmp84 $tmp81 $const31 	%argrw{"wrr"}
-	add		$tmp85 $tmp84 $const16 	%argrw{"wrr"}
-	mul		$tmp87 $const30 ___365_lr 	%argrw{"wrr"}
-	add		$tmp88 $tmp41 $tmp87 	%argrw{"wrr"}
-	sin		$tmp86 $tmp88 	%argrw{"wr"}
-	mul		$tmp89 $tmp86 $const31 	%argrw{"wrr"}
-	mul		$tmp90 ___365_lr $const32 	%argrw{"wrr"}
-	point		$tmp80 $tmp85 $tmp89 $tmp90 	%argrw{"wrrr"}
-	functioncall	$const23 177 	%argrw{"r"}
-# black_hole_lensing.osl:7
-# 
-	assign		___362_s $const6 	%line{7} %argrw{"wr"}
-	assign		___362_a $const13 	%argrw{"wr"}
-	assign		___362_q $tmp80 	%argrw{"wr"}
-	for		$tmp92 167 169 174 176 	%argrw{"r"}
-	assign		___363_i $const6 	%argrw{"wr"}
-	lt		$tmp91 ___363_i $const22 	%argrw{"wrr"}
-	neq		$tmp92 $tmp91 $const6 	%argrw{"wrr"}
-	noise		$tmp93 $const24 ___362_q 	%argrw{"wrr"}
-	mul		$tmp94 ___362_a $tmp93 	%argrw{"wrr"}
-	add		___362_s ___362_s $tmp94 	%argrw{"wrr"}
-	mul		___362_q ___362_q $const25 	%argrw{"wrr"}
-	mul		___362_a ___362_a $const13 	%argrw{"wrr"}
-	assign		$tmp95 ___363_i 	%argrw{"wr"}
-	add		___363_i ___363_i $const9 	%argrw{"wrr"}
-	assign		___365_swirl ___362_s 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp61 ___362_s 	%argrw{"wr"}
 # black_hole_lensing.osl:19
-#     float t2 = 0.35 + 1.3 * pow(clamp(fil * 1.9, 0, 1.4), 1.6);
-	smoothstep	___365_t1 $const33 $const34 ___365_lanes 	%line{19} %argrw{"wrrr"}
+#     point p1 = base + 1.5 * w1;
+	mul		$tmp70 ___368_base $const25 	%line{19} %argrw{"wrr"}
+	add		$tmp71 $tmp70 $const33 	%argrw{"wrr"}
+	functioncall	$const28 153 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp71 	%argrw{"wr"}
+	for		$tmp73 143 145 150 152 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp72 ___363_i $const27 	%argrw{"wrr"}
+	neq		$tmp73 $tmp72 $const6 	%argrw{"wrr"}
+	noise		$tmp74 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp75 ___362_a $tmp74 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp75 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp76 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp69 ___362_s 	%argrw{"wr"}
+# black_hole_lensing.osl:19
+#     point p1 = base + 1.5 * w1;
+	vector		$tmp52 $tmp53 $tmp61 $tmp69 	%line{19} %argrw{"wrrr"}
+	sub		___368_w1 $tmp52 $const29 	%argrw{"wrr"}
 # black_hole_lensing.osl:20
-#     float t3 = 0.7 + 0.6 * hair;
-	mul		$tmp98 ___365_fil $const37 	%line{20} %argrw{"wrr"}
-	functioncall	$const14 182 	%argrw{"r"}
-# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
-# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp99 $tmp98 $const38 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		$tmp97 $tmp99 $const18 	%argrw{"wrr"}
-# black_hole_lensing.osl:20
-#     float t3 = 0.7 + 0.6 * hair;
-	pow		$tmp96 $tmp97 $const39 	%filename{"black_hole_lensing.osl"} %line{20} %argrw{"wrr"}
-	mul		$tmp100 $const36 $tmp96 	%argrw{"wrr"}
-	add		___365_t2 $const35 $tmp100 	%argrw{"wrr"}
+#     vector w2 = vector(fbm(p1 * 3.1 + 5.0, 4), fbm(p1 * 3.1 + 19.0, 4), fbm(p1 * 3.1 + 43.0, 4)) - 0.5;            /* small eddies */
+	mul		$tmp77 $const34 ___368_w1 	%line{20} %argrw{"wrr"}
+	add		___368_p1 ___368_base $tmp77 	%argrw{"wrr"}
 # black_hole_lensing.osl:21
-#     float t4 = 0.45 + 1.1 * smoothstep(0.25, 0.75, swirl);
-	mul		$tmp101 $const41 ___365_hair 	%line{21} %argrw{"wrr"}
-	add		___365_t3 $const40 $tmp101 	%argrw{"wrr"}
+#     point p2 = p1 + 0.42 * w2;
+	mul		$tmp80 ___368_p1 $const35 	%line{21} %argrw{"wrr"}
+	add		$tmp81 $tmp80 $const17 	%argrw{"wrr"}
+	functioncall	$const28 175 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp81 	%argrw{"wr"}
+	for		$tmp83 165 167 172 174 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp82 ___363_i $const27 	%argrw{"wrr"}
+	neq		$tmp83 $tmp82 $const6 	%argrw{"wrr"}
+	noise		$tmp84 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp85 ___362_a $tmp84 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp85 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp86 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp79 ___362_s 	%argrw{"wr"}
+# black_hole_lensing.osl:21
+#     point p2 = p1 + 0.42 * w2;
+	mul		$tmp88 ___368_p1 $const35 	%line{21} %argrw{"wrr"}
+	add		$tmp89 $tmp88 $const36 	%argrw{"wrr"}
+	functioncall	$const28 193 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp89 	%argrw{"wr"}
+	for		$tmp91 183 185 190 192 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp90 ___363_i $const27 	%argrw{"wrr"}
+	neq		$tmp91 $tmp90 $const6 	%argrw{"wrr"}
+	noise		$tmp92 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp93 ___362_a $tmp92 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp93 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp94 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp87 ___362_s 	%argrw{"wr"}
+# black_hole_lensing.osl:21
+#     point p2 = p1 + 0.42 * w2;
+	mul		$tmp96 ___368_p1 $const35 	%line{21} %argrw{"wrr"}
+	add		$tmp97 $tmp96 $const37 	%argrw{"wrr"}
+	functioncall	$const28 211 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp97 	%argrw{"wr"}
+	for		$tmp99 201 203 208 210 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp98 ___363_i $const27 	%argrw{"wrr"}
+	neq		$tmp99 $tmp98 $const6 	%argrw{"wrr"}
+	noise		$tmp100 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp101 ___362_a $tmp100 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp101 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp102 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		$tmp95 ___362_s 	%argrw{"wr"}
+# black_hole_lensing.osl:21
+#     point p2 = p1 + 0.42 * w2;
+	vector		$tmp78 $tmp79 $tmp87 $tmp95 	%line{21} %argrw{"wrrr"}
+	sub		___368_w2 $tmp78 $const29 	%argrw{"wrr"}
 # black_hole_lensing.osl:22
-#     float tex = mix(1.0, (0.22 + 1.25 * t1) * t2 * t3 * t4, Turb);
-	smoothstep	$tmp102 $const44 $const45 ___365_swirl 	%line{22} %argrw{"wrrr"}
-	mul		$tmp103 $const43 $tmp102 	%argrw{"wrr"}
-	add		___365_t4 $const42 $tmp103 	%argrw{"wrr"}
+#     float body = fbm(point(p2[0] * 1.6, p2[1] * 1.6, p2[2] * 2.6), 6);                     /* clouds and gaps */
+	mul		$tmp103 $const38 ___368_w2 	%line{22} %argrw{"wrr"}
+	add		___368_p2 ___368_p1 $tmp103 	%argrw{"wrr"}
 # black_hole_lensing.osl:23
-#     float heat = pow(Rin / r, 2.3);                                  /* hotter and brighter toward the inner edge */
-	mul		$tmp104 $const47 ___365_t1 	%line{23} %argrw{"wrr"}
-	add		$tmp105 $const46 $tmp104 	%argrw{"wrr"}
-	mul		$tmp106 $tmp105 ___365_t2 	%argrw{"wrr"}
-	mul		$tmp107 $tmp106 ___365_t3 	%argrw{"wrr"}
-	mul		$tmp108 $tmp107 ___365_t4 	%argrw{"wrr"}
-	mix		___365_tex $const7 $tmp108 Turbulence 	%argrw{"wrrr"}
+#     float wisps = ridged(point(p2[0] * 3.4, p2[1] * 3.4, p2[2] * 9.0) + 3.0, 5);           /* bright stretched wisps */
+	compref		$tmp105 ___368_p2 $const6 	%line{23} %argrw{"wrr"}
+	mul		$tmp106 $tmp105 $const39 	%argrw{"wrr"}
+	compref		$tmp107 ___368_p2 $const10 	%argrw{"wrr"}
+	mul		$tmp108 $tmp107 $const39 	%argrw{"wrr"}
+	compref		$tmp109 ___368_p2 $const20 	%argrw{"wrr"}
+	mul		$tmp110 $tmp109 $const23 	%argrw{"wrr"}
+	point		$tmp104 $tmp106 $tmp108 $tmp110 	%argrw{"wrrr"}
+	functioncall	$const28 238 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp104 	%argrw{"wr"}
+	for		$tmp112 228 230 235 237 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp111 ___363_i $const40 	%argrw{"wrr"}
+	neq		$tmp112 $tmp111 $const6 	%argrw{"wrr"}
+	noise		$tmp113 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp114 ___362_a $tmp113 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp114 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp115 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		___368_body ___362_s 	%argrw{"wr"}
 # black_hole_lensing.osl:24
-#     color hot = color(1.0, 0.95, 0.84), gold = color(1.0, 0.66, 0.22), amber = color(0.90, 0.33, 0.07), rust = color(0.50, 0.11, 0.03), brown = color(0.20, 0.045, 0.018);
-	div		$tmp109 Rin $tmp37 	%line{24} %argrw{"wrr"}
-	pow		___365_heat $tmp109 $const48 	%argrw{"wrr"}
+#     float fila = ridged(point(p2[0] * 8.0, p2[1] * 8.0, p2[2] * 30.0) + 9.0, 4);           /* fine filaments */
+	compref		$tmp117 ___368_p2 $const6 	%line{24} %argrw{"wrr"}
+	mul		$tmp118 $tmp117 $const41 	%argrw{"wrr"}
+	compref		$tmp119 ___368_p2 $const10 	%argrw{"wrr"}
+	mul		$tmp120 $tmp119 $const41 	%argrw{"wrr"}
+	compref		$tmp121 ___368_p2 $const20 	%argrw{"wrr"}
+	mul		$tmp122 $tmp121 $const42 	%argrw{"wrr"}
+	point		$tmp116 $tmp118 $tmp120 $tmp122 	%argrw{"wrrr"}
+	add		$tmp123 $tmp116 $const43 	%argrw{"wrr"}
+	functioncall	$const45 267 	%argrw{"r"}
+# black_hole_lensing.osl:9
+# 
+	assign		___365_s $const6 	%line{9} %argrw{"wr"}
+	assign		___365_a $const29 	%argrw{"wr"}
+	assign		___365_q $tmp123 	%argrw{"wr"}
+	for		$tmp125 252 254 264 266 	%argrw{"r"}
+	assign		___366_i $const6 	%argrw{"wr"}
+	lt		$tmp124 ___366_i $const44 	%argrw{"wrr"}
+	neq		$tmp125 $tmp124 $const6 	%argrw{"wrr"}
+	noise		$tmp127 $const30 ___365_q 	%argrw{"wrr"}
+	mul		$tmp128 $const46 $tmp127 	%argrw{"wrr"}
+	sub		$tmp129 $tmp128 $const7 	%argrw{"wrr"}
+	abs		$tmp126 $tmp129 	%argrw{"wr"}
+	sub		___367_n $const7 $tmp126 	%argrw{"wrr"}
+	mul		$tmp130 ___365_a ___367_n 	%argrw{"wrr"}
+	mul		$tmp131 $tmp130 ___367_n 	%argrw{"wrr"}
+	add		___365_s ___365_s $tmp131 	%argrw{"wrr"}
+	mul		___365_q ___365_q $const47 	%argrw{"wrr"}
+	mul		___365_a ___365_a $const29 	%argrw{"wrr"}
+	assign		$tmp132 ___366_i 	%argrw{"wr"}
+	add		___366_i ___366_i $const10 	%argrw{"wrr"}
+	assign		___368_wisps ___365_s 	%argrw{"wr"}
 # black_hole_lensing.osl:25
-#     color c = mix(hot, gold, smoothstep(0.0, 0.10, uu));
-	assign		___365_hot $const49 	%line{25} %argrw{"wr"}
-	assign		___365_gold $const50 	%argrw{"wr"}
-	assign		___365_amber $const51 	%argrw{"wr"}
-	assign		___365_rust $const52 	%argrw{"wr"}
-	assign		___365_brown $const53 	%argrw{"wr"}
+#     float grain = fbm(point(p2[0] * 22.0, p2[1] * 22.0, p2[2] * 70.0), 3);                 /* finest texture, strongest in the hot inner disk */
+	compref		$tmp134 ___368_p2 $const6 	%line{25} %argrw{"wrr"}
+	mul		$tmp135 $tmp134 $const48 	%argrw{"wrr"}
+	compref		$tmp136 ___368_p2 $const10 	%argrw{"wrr"}
+	mul		$tmp137 $tmp136 $const48 	%argrw{"wrr"}
+	compref		$tmp138 ___368_p2 $const20 	%argrw{"wrr"}
+	mul		$tmp139 $tmp138 $const49 	%argrw{"wrr"}
+	point		$tmp133 $tmp135 $tmp137 $tmp139 	%argrw{"wrrr"}
+	add		$tmp140 $tmp133 $const42 	%argrw{"wrr"}
+	functioncall	$const45 296 	%argrw{"r"}
+# black_hole_lensing.osl:9
+# 
+	assign		___365_s $const6 	%line{9} %argrw{"wr"}
+	assign		___365_a $const29 	%argrw{"wr"}
+	assign		___365_q $tmp140 	%argrw{"wr"}
+	for		$tmp142 281 283 293 295 	%argrw{"r"}
+	assign		___366_i $const6 	%argrw{"wr"}
+	lt		$tmp141 ___366_i $const27 	%argrw{"wrr"}
+	neq		$tmp142 $tmp141 $const6 	%argrw{"wrr"}
+	noise		$tmp144 $const30 ___365_q 	%argrw{"wrr"}
+	mul		$tmp145 $const46 $tmp144 	%argrw{"wrr"}
+	sub		$tmp146 $tmp145 $const7 	%argrw{"wrr"}
+	abs		$tmp143 $tmp146 	%argrw{"wr"}
+	sub		___367_n $const7 $tmp143 	%argrw{"wrr"}
+	mul		$tmp147 ___365_a ___367_n 	%argrw{"wrr"}
+	mul		$tmp148 $tmp147 ___367_n 	%argrw{"wrr"}
+	add		___365_s ___365_s $tmp148 	%argrw{"wrr"}
+	mul		___365_q ___365_q $const47 	%argrw{"wrr"}
+	mul		___365_a ___365_a $const29 	%argrw{"wrr"}
+	assign		$tmp149 ___366_i 	%argrw{"wr"}
+	add		___366_i ___366_i $const10 	%argrw{"wrr"}
+	assign		___368_fila ___365_s 	%argrw{"wr"}
 # black_hole_lensing.osl:26
-#     c = mix(c, amber, smoothstep(0.08, 0.36, uu));
-	smoothstep	$tmp110 $const18 $const54 ___365_uu 	%line{26} %argrw{"wrrr"}
-	mix		___365_c ___365_hot ___365_gold $tmp110 	%argrw{"wrrr"}
+#     float inner = 1 - smoothstep(0.0, 0.35, uu);
+	compref		$tmp151 ___368_p2 $const6 	%line{26} %argrw{"wrr"}
+	mul		$tmp152 $tmp151 $const50 	%argrw{"wrr"}
+	compref		$tmp153 ___368_p2 $const10 	%argrw{"wrr"}
+	mul		$tmp154 $tmp153 $const50 	%argrw{"wrr"}
+	compref		$tmp155 ___368_p2 $const20 	%argrw{"wrr"}
+	mul		$tmp156 $tmp155 $const51 	%argrw{"wrr"}
+	point		$tmp150 $tmp152 $tmp154 $tmp156 	%argrw{"wrrr"}
+	functioncall	$const28 319 	%argrw{"r"}
+# black_hole_lensing.osl:7
+# 
+	assign		___362_s $const6 	%line{7} %argrw{"wr"}
+	assign		___362_a $const29 	%argrw{"wr"}
+	assign		___362_q $tmp150 	%argrw{"wr"}
+	for		$tmp158 309 311 316 318 	%argrw{"r"}
+	assign		___363_i $const6 	%argrw{"wr"}
+	lt		$tmp157 ___363_i $const18 	%argrw{"wrr"}
+	neq		$tmp158 $tmp157 $const6 	%argrw{"wrr"}
+	noise		$tmp159 $const30 ___362_q 	%argrw{"wrr"}
+	mul		$tmp160 ___362_a $tmp159 	%argrw{"wrr"}
+	add		___362_s ___362_s $tmp160 	%argrw{"wrr"}
+	mul		___362_q ___362_q $const31 	%argrw{"wrr"}
+	mul		___362_a ___362_a $const29 	%argrw{"wrr"}
+	assign		$tmp161 ___363_i 	%argrw{"wr"}
+	add		___363_i ___363_i $const10 	%argrw{"wrr"}
+	assign		___368_grain ___362_s 	%argrw{"wr"}
 # black_hole_lensing.osl:27
-#     c = mix(c, rust, smoothstep(0.30, 0.66, uu));
-	smoothstep	$tmp111 $const55 $const56 ___365_uu 	%line{27} %argrw{"wrrr"}
-	mix		___365_c ___365_c ___365_amber $tmp111 	%argrw{"wrrr"}
+#     float cloud = smoothstep(0.30, 0.68, body);
+	smoothstep	$tmp162 $const19 $const52 ___368_uu 	%line{27} %argrw{"wrrr"}
+	sub		___368_inner $const7 $tmp162 	%argrw{"wrr"}
 # black_hole_lensing.osl:28
-#     c = mix(c, brown, smoothstep(0.60, 1.0, uu));
-	smoothstep	$tmp112 $const57 $const58 ___365_uu 	%line{28} %argrw{"wrrr"}
-	mix		___365_c ___365_c ___365_rust $tmp112 	%argrw{"wrrr"}
+#     float tex = (0.10 + 1.15 * cloud) * (0.35 + 1.5 * wisps) * (0.55 + 0.95 * fila) * (1.0 + inner * (1.1 * grain - 0.5));
+	smoothstep	___368_cloud $const53 $const54 ___368_body 	%line{28} %argrw{"wrrr"}
 # black_hole_lensing.osl:29
-#     c = mix(c, c * color(1.25, 0.95, 0.7), 0.5 * (1 - t1));           /* darker lanes run redder */
-	smoothstep	$tmp113 $const41 $const7 ___365_uu 	%line{29} %argrw{"wrrr"}
-	mix		___365_c ___365_c ___365_brown $tmp113 	%argrw{"wrrr"}
+#     tex = mix(1.0, tex * 1.35, Turb);
+	mul		$tmp163 $const56 ___368_cloud 	%line{29} %argrw{"wrr"}
+	add		$tmp164 $const55 $tmp163 	%argrw{"wrr"}
+	mul		$tmp165 $const34 ___368_wisps 	%argrw{"wrr"}
+	add		$tmp166 $const52 $tmp165 	%argrw{"wrr"}
+	mul		$tmp167 $tmp164 $tmp166 	%argrw{"wrr"}
+	mul		$tmp168 $const58 ___368_fila 	%argrw{"wrr"}
+	add		$tmp169 $const57 $tmp168 	%argrw{"wrr"}
+	mul		$tmp170 $tmp167 $tmp169 	%argrw{"wrr"}
+	mul		$tmp171 $const25 ___368_grain 	%argrw{"wrr"}
+	sub		$tmp172 $tmp171 $const29 	%argrw{"wrr"}
+	mul		$tmp173 ___368_inner $tmp172 	%argrw{"wrr"}
+	add		$tmp174 $const7 $tmp173 	%argrw{"wrr"}
+	mul		___368_tex $tmp170 $tmp174 	%argrw{"wrr"}
 # black_hole_lensing.osl:30
-#     float edge = smoothstep(0.0, 0.03, uu) * pow(1 - smoothstep(0.30, 1.0, uu), 1.6);   /* long, gradual fade into the dark outer disk */
-	mul		$tmp115 ___365_c $const59 	%line{30} %argrw{"wrr"}
-	sub		$tmp116 $const7 ___365_t1 	%argrw{"wrr"}
-	mul		$tmp117 $const13 $tmp116 	%argrw{"wrr"}
-	mix		___365_c ___365_c $tmp115 $tmp117 	%argrw{"wrrr"}
+#     float heat = pow(Rin / r, 2.3);
+	mul		$tmp175 ___368_tex $const59 	%line{30} %argrw{"wrr"}
+	mix		___368_tex $const7 $tmp175 ___373_tb 	%argrw{"wrrr"}
 # black_hole_lensing.osl:31
-#     alpha = clamp(smoothstep(0.0, 0.03, uu) * (1 - smoothstep(0.80, 1.0, uu)) * (0.72 + 0.3 * clamp(tex, 0, 1.0)), 0, 1);   /* dense gas: the near side hides what is behind it */
-	smoothstep	$tmp118 $const18 $const60 ___365_uu 	%line{31} %argrw{"wrrr"}
-	smoothstep	$tmp120 $const57 $const7 ___365_uu 	%argrw{"wrrr"}
-	sub		$tmp121 $const7 $tmp120 	%argrw{"wrr"}
-	pow		$tmp119 $tmp121 $const39 	%argrw{"wrr"}
-	mul		___365_edge $tmp118 $tmp119 	%argrw{"wrr"}
+#     color hot = color(1.0, 0.95, 0.84), gold = color(1.0, 0.66, 0.22), amber = color(0.90, 0.33, 0.07), rust = color(0.50, 0.11, 0.03), brown = color(0.20, 0.045, 0.018);
+	div		$tmp176 Rin $tmp39 	%line{31} %argrw{"wrr"}
+	pow		___368_heat $tmp176 $const60 	%argrw{"wrr"}
 # black_hole_lensing.osl:32
-#     return c * (heat + 0.05) * tex * edge;
-	smoothstep	$tmp122 $const18 $const60 ___365_uu 	%line{32} %argrw{"wrrr"}
-	smoothstep	$tmp123 $const61 $const7 ___365_uu 	%argrw{"wrrr"}
-	sub		$tmp124 $const7 $tmp123 	%argrw{"wrr"}
-	mul		$tmp125 $tmp122 $tmp124 	%argrw{"wrr"}
-	functioncall	$const14 227 	%argrw{"r"}
-# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
-# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp127 ___365_tex $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		$tmp126 $tmp127 $const18 	%argrw{"wrr"}
-# black_hole_lensing.osl:32
-#     return c * (heat + 0.05) * tex * edge;
-	mul		$tmp128 $const57 $tmp126 	%filename{"black_hole_lensing.osl"} %line{32} %argrw{"wrr"}
-	add		$tmp129 $const34 $tmp128 	%argrw{"wrr"}
-	mul		$tmp130 $tmp125 $tmp129 	%argrw{"wrr"}
-	functioncall	$const14 233 	%argrw{"r"}
-# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
-# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp131 $tmp130 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		___370_al $tmp131 $const18 	%argrw{"wrr"}
+#     color c = mix(hot, gold, smoothstep(0.0, 0.10, uu));
+	assign		___368_hot $const61 	%line{32} %argrw{"wr"}
+	assign		___368_gold $const62 	%argrw{"wr"}
+	assign		___368_amber $const63 	%argrw{"wr"}
+	assign		___368_rust $const64 	%argrw{"wr"}
+	assign		___368_brown $const65 	%argrw{"wr"}
 # black_hole_lensing.osl:33
-# }
-	add		$tmp132 ___365_heat $const62 	%filename{"black_hole_lensing.osl"} %line{33} %argrw{"wrr"}
-	mul		$tmp133 ___365_c $tmp132 	%argrw{"wrr"}
-	mul		$tmp134 $tmp133 ___365_tex 	%argrw{"wrr"}
-	mul		___370_g $tmp134 ___365_edge 	%argrw{"wrr"}
-# black_hole_lensing.osl:63
-#                 if (trans < 0.01) break;
-	mul		$tmp135 trans ___370_g 	%line{63} %argrw{"wrr"}
-	mul		$tmp136 $tmp135 Brightness 	%argrw{"wrr"}
-	add		acc acc $tmp136 	%argrw{"wrr"}
-	sub		$tmp137 $const7 ___370_al 	%argrw{"wrr"}
-	mul		trans trans $tmp137 	%argrw{"wrr"}
-# black_hole_lensing.osl:64
-#             }
-	lt		$tmp138 trans $const5 	%line{64} %argrw{"wrr"}
-	if		$tmp138 245 245 	%argrw{"r"}
-	break
-# black_hole_lensing.osl:67
-#     }
-	assign		pos ___367_pos2 	%line{67} %argrw{"wr"}
-	assign		vel ___367_vel2 	%argrw{"wr"}
-# black_hole_lensing.osl:50
-#         float r = length(pos);
-	assign		$tmp139 ___366_i 	%line{50} %argrw{"wr"}
-	add		___366_i ___366_i $const9 	%argrw{"wrr"}
-# black_hole_lensing.osl:69
-#         vector d = normalize(vel);
-	eq		$tmp140 fell $const6 	%line{69} %argrw{"wrr"}
-	neq		$tmp141 $tmp140 $const6 	%argrw{"wrr"}
-	if		$tmp141 255 255 	%argrw{"r"}
-	gt		$tmp142 Stars $const6 	%argrw{"wrr"}
-	neq		$tmp143 $tmp142 $const6 	%argrw{"wrr"}
-	assign		$tmp141 $tmp143 	%argrw{"wr"}
-	if		$tmp141 321 321 	%argrw{"r"}
-# black_hole_lensing.osl:70
-#         float th = acos(clamp(d[2], -1, 1)), ph = atan2(d[1], d[0]);  /* sky coordinates of where the ray ends up */
-	normalize	___371_d vel 	%line{70} %argrw{"wr"}
-# black_hole_lensing.osl:71
-#         float gx = ph * 46.0, gy = th * 46.0;
-	compref		$tmp145 ___371_d $const63 	%line{71} %argrw{"wrr"}
-	functioncall	$const14 261 	%argrw{"r"}
+#     c = mix(c, amber, smoothstep(0.08, 0.36, uu));
+	smoothstep	$tmp177 $const19 $const55 ___368_uu 	%line{33} %argrw{"wrrr"}
+	mix		___368_c ___368_hot ___368_gold $tmp177 	%argrw{"wrrr"}
+# black_hole_lensing.osl:34
+#     c = mix(c, rust, smoothstep(0.30, 0.66, uu));
+	smoothstep	$tmp178 $const66 $const67 ___368_uu 	%line{34} %argrw{"wrrr"}
+	mix		___368_c ___368_c ___368_amber $tmp178 	%argrw{"wrrr"}
+# black_hole_lensing.osl:35
+#     c = mix(c, brown, smoothstep(0.60, 1.0, uu));
+	smoothstep	$tmp179 $const53 $const68 ___368_uu 	%line{35} %argrw{"wrrr"}
+	mix		___368_c ___368_c ___368_rust $tmp179 	%argrw{"wrrr"}
+# black_hole_lensing.osl:36
+#     c = mix(c * color(1.2, 0.86, 0.62), c, clamp(tex, 0, 1));          /* thinner gas glows redder, dense knots whiter */
+	smoothstep	$tmp180 $const69 $const7 ___368_uu 	%line{36} %argrw{"wrrr"}
+	mix		___368_c ___368_c ___368_brown $tmp180 	%argrw{"wrrr"}
+# black_hole_lensing.osl:37
+#     float edge = smoothstep(0.0, 0.03, uu) * pow(1 - smoothstep(0.30, 1.0, uu), 1.6);
+	mul		$tmp182 ___368_c $const70 	%line{37} %argrw{"wrr"}
+	functioncall	$const15 356 	%argrw{"r"}
 # /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
 # float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
-	min		$tmp146 $tmp145 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
-	max		$tmp144 $tmp146 $const65 	%argrw{"wrr"}
-# black_hole_lensing.osl:71
-#         float gx = ph * 46.0, gy = th * 46.0;
-	acos		___371_th $tmp144 	%filename{"black_hole_lensing.osl"} %line{71} %argrw{"wr"}
-	compref		$tmp147 ___371_d $const9 	%argrw{"wrr"}
-	compref		$tmp148 ___371_d $const6 	%argrw{"wrr"}
-	atan2		___371_ph $tmp147 $tmp148 	%argrw{"wrr"}
-# black_hole_lensing.osl:72
-#         point cell = point(floor(gx), floor(gy), 0);
-	mul		___371_gx ___371_ph $const66 	%line{72} %argrw{"wrr"}
-	mul		___371_gy ___371_th $const66 	%argrw{"wrr"}
-# black_hole_lensing.osl:73
-#         float pick = cellnoise(cell);
-	floor		$tmp149 ___371_gx 	%line{73} %argrw{"wr"}
-	floor		$tmp150 ___371_gy 	%argrw{"wr"}
-	point		___371_cell $tmp149 $tmp150 $const18 	%argrw{"wrrr"}
-# black_hole_lensing.osl:74
-#         if (pick > 0.965 && th > 0.25 && th < 2.89) {
-	cellnoise	___371_pick ___371_cell 	%line{74} %argrw{"wr"}
-# black_hole_lensing.osl:75
-#             float cx = cell[0] + 0.25 + 0.5 * cellnoise(cell + 7.1), cy = cell[1] + 0.25 + 0.5 * cellnoise(cell + 13.7);
-	gt		$tmp151 ___371_pick $const67 	%line{75} %argrw{"wrr"}
-	neq		$tmp152 $tmp151 $const6 	%argrw{"wrr"}
-	if		$tmp152 277 277 	%argrw{"r"}
-	gt		$tmp153 ___371_th $const44 	%argrw{"wrr"}
-	neq		$tmp154 $tmp153 $const6 	%argrw{"wrr"}
-	assign		$tmp152 $tmp154 	%argrw{"wr"}
-	neq		$tmp155 $tmp152 $const6 	%argrw{"wrr"}
-	if		$tmp155 282 282 	%argrw{"r"}
-	lt		$tmp156 ___371_th $const68 	%argrw{"wrr"}
-	neq		$tmp157 $tmp156 $const6 	%argrw{"wrr"}
-	assign		$tmp155 $tmp157 	%argrw{"wr"}
-	if		$tmp155 321 321 	%argrw{"r"}
-# black_hole_lensing.osl:76
-#             float dd = hypot((gx - cx) * sin(th), gy - cy);           /* round on the sky, not stretched */
-	compref		$tmp158 ___371_cell $const6 	%line{76} %argrw{"wrr"}
-	add		$tmp159 $tmp158 $const44 	%argrw{"wrr"}
-	add		$tmp161 ___371_cell $const69 	%argrw{"wrr"}
-	cellnoise	$tmp160 $tmp161 	%argrw{"wr"}
-	mul		$tmp162 $const13 $tmp160 	%argrw{"wrr"}
-	add		___372_cx $tmp159 $tmp162 	%argrw{"wrr"}
-	compref		$tmp163 ___371_cell $const9 	%argrw{"wrr"}
-	add		$tmp164 $tmp163 $const44 	%argrw{"wrr"}
-	add		$tmp166 ___371_cell $const70 	%argrw{"wrr"}
-	cellnoise	$tmp165 $tmp166 	%argrw{"wr"}
-	mul		$tmp167 $const13 $tmp165 	%argrw{"wrr"}
-	add		___372_cy $tmp164 $tmp167 	%argrw{"wrr"}
+	min		$tmp184 ___368_tex $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		$tmp183 $tmp184 $const19 	%argrw{"wrr"}
+# black_hole_lensing.osl:37
+#     float edge = smoothstep(0.0, 0.03, uu) * pow(1 - smoothstep(0.30, 1.0, uu), 1.6);
+	mix		___368_c $tmp182 ___368_c $tmp183 	%filename{"black_hole_lensing.osl"} %line{37} %argrw{"wrrr"}
+# black_hole_lensing.osl:38
+#     alpha = clamp(smoothstep(0.0, 0.03, uu) * (1 - smoothstep(0.80, 1.0, uu)) * (0.56 + 0.16 * clamp(tex, 0, 1.0)), 0, 1);   /* glowing gas you can partly see through, evenly */
+	smoothstep	$tmp185 $const19 $const71 ___368_uu 	%line{38} %argrw{"wrrr"}
+	smoothstep	$tmp187 $const53 $const7 ___368_uu 	%argrw{"wrrr"}
+	sub		$tmp188 $const7 $tmp187 	%argrw{"wrr"}
+	pow		$tmp186 $tmp188 $const39 	%argrw{"wrr"}
+	mul		___368_edge $tmp185 $tmp186 	%argrw{"wrr"}
+# black_hole_lensing.osl:39
+#     return c * (heat + 0.05) * tex * edge;
+	smoothstep	$tmp189 $const19 $const71 ___368_uu 	%line{39} %argrw{"wrrr"}
+	smoothstep	$tmp190 $const72 $const7 ___368_uu 	%argrw{"wrrr"}
+	sub		$tmp191 $const7 $tmp190 	%argrw{"wrr"}
+	mul		$tmp192 $tmp189 $tmp191 	%argrw{"wrr"}
+	functioncall	$const15 369 	%argrw{"r"}
+# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
+# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
+	min		$tmp194 ___368_tex $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		$tmp193 $tmp194 $const19 	%argrw{"wrr"}
+# black_hole_lensing.osl:39
+#     return c * (heat + 0.05) * tex * edge;
+	mul		$tmp195 $const74 $tmp193 	%filename{"black_hole_lensing.osl"} %line{39} %argrw{"wrr"}
+	add		$tmp196 $const73 $tmp195 	%argrw{"wrr"}
+	mul		$tmp197 $tmp192 $tmp196 	%argrw{"wrr"}
+	functioncall	$const15 375 	%argrw{"r"}
+# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
+# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
+	min		$tmp198 $tmp197 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		___373_al $tmp198 $const19 	%argrw{"wrr"}
+# black_hole_lensing.osl:40
+# }
+	add		$tmp199 ___368_heat $const75 	%filename{"black_hole_lensing.osl"} %line{40} %argrw{"wrr"}
+	mul		$tmp200 ___368_c $tmp199 	%argrw{"wrr"}
+	mul		$tmp201 $tmp200 ___368_tex 	%argrw{"wrr"}
+	mul		___373_g $tmp201 ___368_edge 	%argrw{"wrr"}
 # black_hole_lensing.osl:77
+#                 float dop = pow(1.0 / (1.0 + Doppler * sqrt(1.0 / max(rr, 1.5)) * dot(tang, normalize(vel)) * 1.6), 3.0);
+	cross		$tmp202 n ___372_hit 	%line{77} %argrw{"wrr"}
+	normalize	___373_tang $tmp202 	%argrw{"wr"}
+# black_hole_lensing.osl:78
+#                 float order = (crossings >= 3) ? RingBoost : 1.0;      /* light that circled the hole before escaping */
+	max		$tmp204 ___372_rr $const34 	%line{78} %argrw{"wrr"}
+	div		$tmp205 $const7 $tmp204 	%argrw{"wrr"}
+	sqrt		$tmp203 $tmp205 	%argrw{"wr"}
+	mul		$tmp206 Doppler $tmp203 	%argrw{"wrr"}
+	normalize	$tmp208 vel 	%argrw{"wr"}
+	dot		$tmp207 ___373_tang $tmp208 	%argrw{"wrr"}
+	mul		$tmp209 $tmp206 $tmp207 	%argrw{"wrr"}
+	mul		$tmp210 $tmp209 $const39 	%argrw{"wrr"}
+	add		$tmp211 $const7 $tmp210 	%argrw{"wrr"}
+	div		$tmp212 $const7 $tmp211 	%argrw{"wrr"}
+	pow		___373_dop $tmp212 $const43 	%argrw{"wrr"}
+# black_hole_lensing.osl:79
+#                 acc += trans * g * Brightness * dop * order; trans *= (1 - al);
+	ge		$tmp213 crossings $const18 	%line{79} %argrw{"wrr"}
+	if		$tmp213 395 396 	%argrw{"r"}
+	assign		___373_order RingBoost 	%argrw{"wr"}
+	assign		___373_order $const7 	%argrw{"wr"}
+# black_hole_lensing.osl:80
+#                 if (trans < 0.01) break;
+	mul		$tmp214 trans ___373_g 	%line{80} %argrw{"wrr"}
+	mul		$tmp215 $tmp214 Brightness 	%argrw{"wrr"}
+	mul		$tmp216 $tmp215 ___373_dop 	%argrw{"wrr"}
+	mul		$tmp217 $tmp216 ___373_order 	%argrw{"wrr"}
+	add		acc acc $tmp217 	%argrw{"wrr"}
+	sub		$tmp218 $const7 ___373_al 	%argrw{"wrr"}
+	mul		trans trans $tmp218 	%argrw{"wrr"}
+# black_hole_lensing.osl:81
+#             }
+	lt		$tmp219 trans $const5 	%line{81} %argrw{"wrr"}
+	if		$tmp219 406 406 	%argrw{"r"}
+	break
+# black_hole_lensing.osl:84
+#     }
+	assign		pos ___370_pos2 	%line{84} %argrw{"wr"}
+	assign		vel ___370_vel2 	%argrw{"wr"}
+# black_hole_lensing.osl:59
+#         float r = length(pos);
+	assign		$tmp220 ___369_i 	%line{59} %argrw{"wr"}
+	add		___369_i ___369_i $const10 	%argrw{"wrr"}
+# black_hole_lensing.osl:86
+#         vector d = normalize(vel);
+	eq		$tmp221 fell $const6 	%line{86} %argrw{"wrr"}
+	neq		$tmp222 $tmp221 $const6 	%argrw{"wrr"}
+	if		$tmp222 416 416 	%argrw{"r"}
+	gt		$tmp223 Stars $const6 	%argrw{"wrr"}
+	neq		$tmp224 $tmp223 $const6 	%argrw{"wrr"}
+	assign		$tmp222 $tmp224 	%argrw{"wr"}
+	if		$tmp222 487 487 	%argrw{"r"}
+# black_hole_lensing.osl:87
+#         float th = acos(clamp(d[2], -1, 1)), ph = atan2(d[1], d[0]);  /* sky coordinates of where the ray ends up */
+	normalize	___374_d vel 	%line{87} %argrw{"wr"}
+# black_hole_lensing.osl:88
+#         float gx = ph * 46.0, gy = th * 46.0;
+	compref		$tmp226 ___374_d $const20 	%line{88} %argrw{"wrr"}
+	functioncall	$const15 422 	%argrw{"r"}
+# /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:141
+# float  clamp (float x, float minval, float maxval) { return max(min(x,maxval),minval); }
+	min		$tmp227 $tmp226 $const7 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{141} %argrw{"wrr"}
+	max		$tmp225 $tmp227 $const77 	%argrw{"wrr"}
+# black_hole_lensing.osl:88
+#         float gx = ph * 46.0, gy = th * 46.0;
+	acos		___374_th $tmp225 	%filename{"black_hole_lensing.osl"} %line{88} %argrw{"wr"}
+	compref		$tmp228 ___374_d $const10 	%argrw{"wrr"}
+	compref		$tmp229 ___374_d $const6 	%argrw{"wrr"}
+	atan2		___374_ph $tmp228 $tmp229 	%argrw{"wrr"}
+# black_hole_lensing.osl:89
+#         point cell = point(floor(gx), floor(gy), 0);
+	mul		___374_gx ___374_ph $const78 	%line{89} %argrw{"wrr"}
+	mul		___374_gy ___374_th $const78 	%argrw{"wrr"}
+# black_hole_lensing.osl:90
+#         float pick = cellnoise(cell);
+	floor		$tmp230 ___374_gx 	%line{90} %argrw{"wr"}
+	floor		$tmp231 ___374_gy 	%argrw{"wr"}
+	point		___374_cell $tmp230 $tmp231 $const19 	%argrw{"wrrr"}
+# black_hole_lensing.osl:91
+#         if (pick > 0.965 && th > 0.6 && th < 2.54 && rmin > 9.0) {   /* only where lensing is weak, so stars stay points */
+	cellnoise	___374_pick ___374_cell 	%line{91} %argrw{"wr"}
+# black_hole_lensing.osl:92
+#             float cx = cell[0] + 0.25 + 0.5 * cellnoise(cell + 7.1), cy = cell[1] + 0.25 + 0.5 * cellnoise(cell + 13.7);
+	gt		$tmp232 ___374_pick $const79 	%line{92} %argrw{"wrr"}
+	neq		$tmp233 $tmp232 $const6 	%argrw{"wrr"}
+	if		$tmp233 438 438 	%argrw{"r"}
+	gt		$tmp234 ___374_th $const69 	%argrw{"wrr"}
+	neq		$tmp235 $tmp234 $const6 	%argrw{"wrr"}
+	assign		$tmp233 $tmp235 	%argrw{"wr"}
+	neq		$tmp236 $tmp233 $const6 	%argrw{"wrr"}
+	if		$tmp236 443 443 	%argrw{"r"}
+	lt		$tmp237 ___374_th $const80 	%argrw{"wrr"}
+	neq		$tmp238 $tmp237 $const6 	%argrw{"wrr"}
+	assign		$tmp236 $tmp238 	%argrw{"wr"}
+	neq		$tmp239 $tmp236 $const6 	%argrw{"wrr"}
+	if		$tmp239 448 448 	%argrw{"r"}
+	gt		$tmp240 rmin $const42 	%argrw{"wrr"}
+	neq		$tmp241 $tmp240 $const6 	%argrw{"wrr"}
+	assign		$tmp239 $tmp241 	%argrw{"wr"}
+	if		$tmp239 487 487 	%argrw{"r"}
+# black_hole_lensing.osl:93
+#             float dd = hypot((gx - cx) * sin(th), gy - cy);           /* round on the sky, not stretched */
+	compref		$tmp242 ___374_cell $const6 	%line{93} %argrw{"wrr"}
+	add		$tmp243 $tmp242 $const81 	%argrw{"wrr"}
+	add		$tmp245 ___374_cell $const82 	%argrw{"wrr"}
+	cellnoise	$tmp244 $tmp245 	%argrw{"wr"}
+	mul		$tmp246 $const29 $tmp244 	%argrw{"wrr"}
+	add		___375_cx $tmp243 $tmp246 	%argrw{"wrr"}
+	compref		$tmp247 ___374_cell $const10 	%argrw{"wrr"}
+	add		$tmp248 $tmp247 $const81 	%argrw{"wrr"}
+	add		$tmp250 ___374_cell $const83 	%argrw{"wrr"}
+	cellnoise	$tmp249 $tmp250 	%argrw{"wr"}
+	mul		$tmp251 $const29 $tmp249 	%argrw{"wrr"}
+	add		___375_cy $tmp248 $tmp251 	%argrw{"wrr"}
+# black_hole_lensing.osl:94
 #             float mag = (pick - 0.965) / 0.035;
-	sub		$tmp168 ___371_gx ___372_cx 	%line{77} %argrw{"wrr"}
-	sin		$tmp169 ___371_th 	%argrw{"wr"}
-	mul		$tmp170 $tmp168 $tmp169 	%argrw{"wrr"}
-	sub		$tmp171 ___371_gy ___372_cy 	%argrw{"wrr"}
-	functioncall	$const71 304 	%argrw{"r"}
+	sub		$tmp252 ___374_gx ___375_cx 	%line{94} %argrw{"wrr"}
+	sin		$tmp253 ___374_th 	%argrw{"wr"}
+	mul		$tmp254 $tmp252 $tmp253 	%argrw{"wrr"}
+	sub		$tmp255 ___374_gy ___375_cy 	%argrw{"wrr"}
+	functioncall	$const84 470 	%argrw{"r"}
 # /tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h:101
 # float hypot (float a, float b) { return sqrt (a*a + b*b); }
-	mul		$tmp172 $tmp170 $tmp170 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{101} %argrw{"wrr"}
-	mul		$tmp173 $tmp171 $tmp171 	%argrw{"wrr"}
-	add		$tmp174 $tmp172 $tmp173 	%argrw{"wrr"}
-	sqrt		___372_dd $tmp174 	%argrw{"wr"}
-# black_hole_lensing.osl:78
+	mul		$tmp256 $tmp254 $tmp254 	%filename{"/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader/stdosl.h"} %line{101} %argrw{"wrr"}
+	mul		$tmp257 $tmp255 $tmp255 	%argrw{"wrr"}
+	add		$tmp258 $tmp256 $tmp257 	%argrw{"wrr"}
+	sqrt		___375_dd $tmp258 	%argrw{"wr"}
+# black_hole_lensing.osl:95
 #             acc += trans * Stars * mix(color(0.8, 0.88, 1.0), color(1.0, 0.86, 0.7), cellnoise(cell + 3.3)) * (1 - smoothstep(0.0, 0.03 + 0.02 * mag, dd)) * (0.5 + 2.2 * mag * mag);
-	sub		$tmp175 ___371_pick $const67 	%filename{"black_hole_lensing.osl"} %line{78} %argrw{"wrr"}
-	div		___372_mag $tmp175 $const72 	%argrw{"wrr"}
-# black_hole_lensing.osl:79
+	sub		$tmp259 ___374_pick $const79 	%filename{"black_hole_lensing.osl"} %line{95} %argrw{"wrr"}
+	div		___375_mag $tmp259 $const85 	%argrw{"wrr"}
+# black_hole_lensing.osl:96
 #         }
-	mul		$tmp176 trans Stars 	%line{79} %argrw{"wrr"}
-	add		$tmp181 ___371_cell $const75 	%argrw{"wrr"}
-	cellnoise	$tmp180 $tmp181 	%argrw{"wr"}
-	mix		$tmp177 $const73 $const74 $tmp180 	%argrw{"wrrr"}
-	mul		$tmp182 $tmp176 $tmp177 	%argrw{"wrr"}
-	mul		$tmp184 $const76 ___372_mag 	%argrw{"wrr"}
-	add		$tmp185 $const60 $tmp184 	%argrw{"wrr"}
-	smoothstep	$tmp183 $const18 $tmp185 ___372_dd 	%argrw{"wrrr"}
-	sub		$tmp186 $const7 $tmp183 	%argrw{"wrr"}
-	mul		$tmp187 $tmp182 $tmp186 	%argrw{"wrr"}
-	mul		$tmp188 $const32 ___372_mag 	%argrw{"wrr"}
-	mul		$tmp189 $tmp188 ___372_mag 	%argrw{"wrr"}
-	add		$tmp190 $const13 $tmp189 	%argrw{"wrr"}
-	mul		$tmp191 $tmp187 $tmp190 	%argrw{"wrr"}
-	add		acc acc $tmp191 	%argrw{"wrr"}
-# black_hole_lensing.osl:82
+	mul		$tmp260 trans Stars 	%line{96} %argrw{"wrr"}
+	add		$tmp265 ___374_cell $const88 	%argrw{"wrr"}
+	cellnoise	$tmp264 $tmp265 	%argrw{"wr"}
+	mix		$tmp261 $const86 $const87 $tmp264 	%argrw{"wrrr"}
+	mul		$tmp266 $tmp260 $tmp261 	%argrw{"wrr"}
+	mul		$tmp268 $const89 ___375_mag 	%argrw{"wrr"}
+	add		$tmp269 $const71 $tmp268 	%argrw{"wrr"}
+	smoothstep	$tmp267 $const19 $tmp269 ___375_dd 	%argrw{"wrrr"}
+	sub		$tmp270 $const7 $tmp267 	%argrw{"wrr"}
+	mul		$tmp271 $tmp266 $tmp270 	%argrw{"wrr"}
+	mul		$tmp272 $const90 ___375_mag 	%argrw{"wrr"}
+	mul		$tmp273 $tmp272 ___375_mag 	%argrw{"wrr"}
+	add		$tmp274 $const29 $tmp273 	%argrw{"wrr"}
+	mul		$tmp275 $tmp271 $tmp274 	%argrw{"wrr"}
+	add		acc acc $tmp275 	%argrw{"wrr"}
+# black_hole_lensing.osl:99
 # }
-	assign		Color acc 	%line{82} %argrw{"wr"}
+	assign		Color acc 	%line{99} %argrw{"wr"}
 	end
