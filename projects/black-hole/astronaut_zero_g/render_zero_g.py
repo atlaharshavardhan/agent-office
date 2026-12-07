@@ -50,10 +50,40 @@ r.resolution_x = r.resolution_y = int(E_("ZG_RES", 1080))
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 
 def set_time(seconds):
+    if POSE:
+        return skydive(seconds)
     f = (seconds * 24.0) % 120.0                                     # loop the 120-frame action
     sc.frame_set(int(f), subframe=f - int(f))
 
-def path(t, dur=5.0):
+# ---- optional hand-posed fall (ZG_POSE=skydive): the file's own animation is an upright stance, which from behind reads as
+#      standing. This pose keeps him facing the hole but spreads the limbs and trails them back toward the camera, with slow drift.
+POSE = os.environ.get("ZG_POSE", "")
+D_ = math.radians
+def rot(bone, rx=0, ry=0, rz=0):
+    pb = arm.pose.bones[bone]; pb.rotation_mode = "QUATERNION"
+    q = Euler((D_(rx), D_(ry), D_(rz)), "XYZ").to_quaternion()
+    R = arm.data.bones[bone].matrix_local.to_quaternion()
+    pb.rotation_quaternion = R.inverted() @ q @ R
+if POSE:
+    arm.animation_data.action = None
+    for t_ in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t_)
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+    arm.location = (0, 0, 0); arm.rotation_euler = (0, 0, 0)
+def skydive(t):
+    w = lambda f, p, a: a * math.sin(t * f + p)
+    rot("LeftUpLeg", rx=E_("SD_THIGH", 12) + w(0.8, 0.0, 5), ry=-E_("SD_SPREAD", 16) + w(0.5, 1.0, 3)); rot("LeftLeg", rx=E_("SD_KNEE", 58) + w(1.0, 2.0, 9))
+    rot("RightUpLeg", rx=E_("SD_THIGH", 12) - 8 + w(0.7, 2.5, 5), ry=E_("SD_SPREAD", 16) + 4 + w(0.6, 3.0, 3)); rot("RightLeg", rx=E_("SD_KNEE", 58) - 20 + w(0.9, 4.0, 9))
+    rot("LeftFoot", rx=w(1.2, 0.5, 8), rz=w(0.7, 1.5, 6)); rot("RightFoot", rx=w(1.1, 3.0, 8), rz=w(0.8, 0.2, 6))
+    rot("LeftArm", ry=-E_("SD_ARM_L", 66) + w(0.6, 1.0, 5), rz=E_("SD_BACK", 14) + w(0.5, 2.0, 4)); rot("LeftForeArm", ry=-E_("SD_ELBOW", 34) + w(0.9, 0.3, 7))
+    rot("RightArm", ry=E_("SD_ARM_R", 30) + w(0.55, 3.0, 5), rz=-E_("SD_BACK", 14) + w(0.45, 0.7, 4)); rot("RightForeArm", ry=E_("SD_ELBOW", 34) + w(0.8, 2.2, 7))
+    rot("LeftHand", rx=w(1.0, 1.2, 8)); rot("RightHand", rx=w(0.9, 3.3, 8))
+    rot("Spine", rx=w(0.4, 0.0, 2)); rot("Head", rx=-8 + w(0.35, 2.0, 1.5))
+    lean_ = Euler((D_(E_("ZG_LEAN", 22) + w(0.35, 0.5, 2)), D_(w(0.3, 2.0, 2.5)), D_(w(0.25, 4.0, 3)))); root.rotation_euler = lean_
+    root.location = PIV - lean_.to_matrix() @ PIV
+_set_time = None
+
+def path(t, dur=float(os.environ.get("ZG_DUR", "5"))):
     """Camera path for the fall shot (shared with compose_fall_plate.py): u = travel 0..1, slow start then faster."""
     x = min(max(t / dur, 0.0), 1.0); u = 0.35 * x + 0.65 * x * x
     return u, 34.0 - 18.0 * u, 9.6 - 1.6 * u, 1.8 * math.sin(1.1 * t + 0.5)      # u, elevation deg, distance, bank deg

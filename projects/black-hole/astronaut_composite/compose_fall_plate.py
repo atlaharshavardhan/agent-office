@@ -92,7 +92,7 @@ def frame(c, src, alpha, stars, astro):
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 # ------------------------------------------------------------------ video: the camera travels continuously through the keys
-DUR, FPS = 5.0, 30
+DUR, FPS = float(os.environ.get("ZG_DUR", "5")), 30
 LENS, RES = float(os.environ.get("ZG_LENS", "140")), None
 
 def path(t):

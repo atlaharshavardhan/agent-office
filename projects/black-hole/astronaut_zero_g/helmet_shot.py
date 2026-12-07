@@ -97,6 +97,10 @@ def setup(t):
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.rotation_euler.rotate_axis("Z", math.radians(-2.5 + 2.5 * u))
     cd.dof.focus_distance = (head - cam.location).length
+    if os.environ.get("HS_VANISH"):                                  # ending: the disk light builds until it swallows him
+        v = smooth(0.25 * DUR, DUR, t)
+        em.inputs["Strength"].default_value = E_("HS_GLOW", 2.0) * (1 + E_("HS_VANISH_GAIN", 26) * v ** 2.2)
+        sc.view_settings.exposure = E_("HS_EXP", 0.0) + 1.6 * v ** 2
     STAR_MAP.inputs["Rotation"].default_value = (0.004 * t, 0.006 * t, 0.012 * t)       # stars drift slowly
     i = min(N, int(round(t * FPS)) + 1)
     img = bpy.data.images.load(os.path.join(PLATE, f"p_{i:04d}.jpg"), check_existing=True)

@@ -41,8 +41,27 @@ def frame(t, src, alpha, stars, layer):
     out += cv2.GaussianBlur(np.clip(out - 0.75, 0, 1), (0, 0), 18) * 0.35      # disk glow spilling over his limbs
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
+def video(out):
+    stars = cv2.imread(f"{D}/stars.png").astype(np.float32) / 255.0; alpha = alpha_map()
+    n = int(DUR * 30)
+    rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", "19.3", "-t", "3.55", "-i", f"{D}/v.mp4", "-vf",
+                           f"setpts={DUR / 3.55}*PTS,framerate=fps=30,format=bgr24", "-frames:v", str(n), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
+                            "-c:v", "libx264", "-crf", "14", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+    for i in range(n):
+        src = np.frombuffer(rd.stdout.read(3840 * 2160 * 3), np.uint8).reshape(2160, 3840, 3).astype(np.float32) / 255.0
+        layer = cv2.imread(f"{LAY}/f_{i + 1:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
+        if layer.shape[0] != H:
+            layer[..., :3] *= layer[..., 3:4]                         # resize premultiplied to keep edges clean
+            layer = cv2.resize(layer, (W, H), interpolation=cv2.INTER_LANCZOS4)
+            layer[..., :3] /= np.maximum(layer[..., 3:4], 1e-4); layer = np.clip(layer, 0, 1)
+        enc.stdin.write(frame(i / 30, src, alpha, stars, layer).tobytes())
+    rd.kill(); enc.stdin.close(); enc.wait()
+
 if __name__ == "__main__":
     prefix = sys.argv[1]
+    if prefix.endswith(".mp4"):
+        video(prefix); sys.exit(0)
     stars = cv2.imread(f"{D}/stars.png").astype(np.float32) / 255.0; alpha = alpha_map()
     for n, ts in enumerate(sys.argv[2:], start=1):
         t = float(ts)
