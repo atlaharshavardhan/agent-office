@@ -33,7 +33,7 @@ def frame(i, src):
     return (np.clip(bg * (1 - al) + a[..., :3] * al + wrap, 0, 1) * 255 + 0.5).astype(np.uint8)
 out = sys.argv[1]; want = [int(v) for v in sys.argv[2:]] if len(sys.argv) > 2 else None
 # only about two seconds of the footage look straight down on the disk, so that stretch is played four times slower
-rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-t", "2.1", "-i", SIM, "-vf", f"setpts=4*PTS,fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-t", "2.1", "-i", SIM, "-vf", f"setpts=4*PTS,framerate=fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 enc = None
 if want is None:
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",

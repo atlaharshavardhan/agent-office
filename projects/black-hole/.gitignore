@@ -2,3 +2,4 @@
 __pycache__/
 *.oso
 astronaut_zero_g/scene2_astronaut_fg/
+astronaut_zero_g/scene6_layers/*.mov
