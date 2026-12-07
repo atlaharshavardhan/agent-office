@@ -1,6 +1,6 @@
 """Astronaut seen from behind and above his head, spread out like a skydiver, falling feet-first (transparent RGBA).
 Usage: python render_back_fall.py still OUT.png [t]
-Env:   FALL_RES=1080, FALL_SAMPLES=32, FALL_ELEV=35 (camera height above the back, degrees)"""
+Env:   FALL_ROLL=8 head at the bottom of frame, FALL_ROLL=188 head at the top; FALL_RES=1080, FALL_SAMPLES=32, FALL_ELEV=35 (camera height above the back, degrees)"""
 import bpy, math, os, sys
 from mathutils import Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,8 +43,9 @@ def light(name, loc, energy, color, size, tgt=(0, 0, 0.5)):
     ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.color = color; ld.size = size
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-light("Disk Ahead", (0.0, -4.0, -1.5), 1400, (1.0, 0.72, 0.42), 4.0)    # the hole, beyond his feet: warm rim on legs and arms
-light("Disk Side", (-3.5, -2.0, 0.0), 500, (1.0, 0.76, 0.48), 3.0)
+UP = E_("FALL_ROLL", 8) > 90                                           # head toward the hole (top of frame)
+light("Disk Ahead", (0.0, -3.0, 4.5) if UP else (0.0, -4.0, -1.5), 1400, (1.0, 0.72, 0.42), 4.0)    # the hole, beyond his feet: warm rim on legs and arms
+light("Disk Side", (3.5, -2.0, 1.5) if UP else (-3.5, -2.0, 0.0), 500, (1.0, 0.76, 0.48), 3.0)
 light("Back Fill", (0.8, 4.0, 2.5), 110, (0.75, 0.82, 1.0), 4.0)        # soft fill on the back we are looking at
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.004, 0.006, 1)
