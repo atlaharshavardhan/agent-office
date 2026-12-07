@@ -7,7 +7,7 @@ import numpy as np, cv2
 W, H, FPS, N = 1080, 1920, 30, 240
 SIM, FG, LAYER = os.environ["SIM"], os.environ["FG"], os.environ.get("LAYER", "both")
 SRC = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", SIM], capture_output=True, text=True).stdout.strip())
-T0 = 13.0                                                             # the footage looks straight down on the disk here
+T0 = 12.6                                                             # the footage looks straight down on the disk here
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 def background(i, src):
@@ -32,7 +32,8 @@ def frame(i, src):
     wrap = cv2.GaussianBlur(np.clip(bg - 0.4, 0, 1), (0, 0), 16) * al * edge * 0.5
     return (np.clip(bg * (1 - al) + a[..., :3] * al + wrap, 0, 1) * 255 + 0.5).astype(np.uint8)
 out = sys.argv[1]; want = [int(v) for v in sys.argv[2:]] if len(sys.argv) > 2 else None
-rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-i", SIM, "-vf", f"fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+# only about two seconds of the footage look straight down on the disk, so that stretch is played four times slower
+rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-t", "2.1", "-i", SIM, "-vf", f"setpts=4*PTS,fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 enc = None
 if want is None:
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
