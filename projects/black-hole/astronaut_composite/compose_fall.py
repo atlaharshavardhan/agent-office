@@ -1,4 +1,4 @@
-"""Falling shot from behind: the astronaut keeps his pose and orientation and falls away from the camera into the hole, which pushes in as he goes.
+"""Falling shot from behind: the camera travels with the astronaut (same pose, size and place on screen) while the black hole zooms in, faster and faster.
 
 Background = the clean (no station) tail of the 4K source, slowed to fill the shot, behind the same star canvas
 and feather mask used in v4/v5. Astronaut = RGBA sequence from render_fall_anim.py.
@@ -19,6 +19,8 @@ SW, SH = 3840, 2160
 HOLE = np.array([300.0, 1000.0])            # shadow centre in the v4 canvas (band 1728 wide at y = 474)
 AIM = np.array([540.0, 620.0])              # where the shadow centre sits on screen
 PREVIEW = sys.argv[1].endswith(".png")
+END_SIZE = float(os.environ.get("END_SIZE", "1.0"))    # astronaut size at the end: 1.0 = camera stays with him, 0.4 = he falls away
+END_ZOOM = float(os.environ.get("END_ZOOM", "3.0"))    # black hole zoom at the end (starts at 1.8)
 
 def smooth(a, b, t):
     x = min(max((t - a) / (b - a), 0.0), 1.0)
@@ -26,7 +28,7 @@ def smooth(a, b, t):
 
 def zoom(t):
     u = t / DUR
-    return 1.8 * (2.3 / 1.8) ** (0.3 * u + 0.7 * u ** 2.6)          # slow drift first, then accelerating toward the hole
+    return 1.8 * (END_ZOOM / 1.8) ** (0.3 * u + 0.7 * u ** 2.6)          # slow drift first, then accelerating toward the hole
 
 def shake(t, amp):
     """Slow float plus a faint tremble, in pixels."""
@@ -59,8 +61,8 @@ def frame(i, src):
     d = shake(t + 10, 3.0)                                           # the body floats slightly against the view
     u = t / DUR
     g = 0.25 * u + 0.75 * u ** 2.4                                   # he pulls away from the camera, faster and faster
-    sc = 1.0 * (0.40 / 1.0) ** g                                     # size on screen: 100% -> 40%
-    cx, cy = 540 + d[0], 1340 + (880 - 1340) * g + d[1]              # body centre climbs toward the shadow
+    sc = 1.0 * (END_SIZE / 1.0) ** g                                     # size on screen: 100% -> 40%
+    cx, cy = 540 + d[0], 1340 + (880 - 1340) * g * (1 - END_SIZE) / 0.6 + d[1]              # body centre climbs toward the shadow
     if sc < 0.98:
         nw = max(2, round(legs.shape[1] * sc))
         legs = cv2.resize(legs, (nw, nw), interpolation=cv2.INTER_AREA)
