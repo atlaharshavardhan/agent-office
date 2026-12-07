@@ -22,24 +22,26 @@ def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 
 # ---- tidal lattice
-U, V, WN = 2, 2, 72
+U, V, WN = 7, 2, 72                                                   # 7 columns across, so the arms can be treated apart from the torso
 ld = bpy.data.lattices.new("Tide"); ld.points_u, ld.points_v, ld.points_w = U, V, WN
 ld.interpolation_type_w = "KEY_BSPLINE"
 lat = bpy.data.objects.new("Tide", ld); sc.collection.objects.link(lat)
-LOC, SCL = Vector((0, 0, 0.95)), Vector((3.4, 2.6, 2.9 / (WN - 1)))  # lattice points sit one unit apart: this box encloses him with arms out, z from -0.5 to 2.4
+LOC, SCL = Vector((0, 0, 0.95)), Vector((3.4 / (U - 1), 2.6, 2.9 / (WN - 1)))  # lattice points sit one unit apart: this box encloses him with arms out, z from -0.5 to 2.4
 lat.location = LOC; lat.scale = SCL
 REST = [Vector((LOC[k] + SCL[k] * p.co[k] for k in range(3))) for p in ld.points]
 for o in bpy.data.objects:
     if o.type == "MESH":
         m = o.modifiers.new("Tide", "LATTICE"); m.object = lat
-ZH, AMAX, PW = 1.50, E_("S6_AMAX", 7.5), 2.2                         # everything above the collar (ZH) is spared
+ZH, AMAX, PW, SQMIN = 1.50, E_("S6_AMAX", 7.0), 1.8, E_("S6_SQMIN", 0.62)                         # everything above the collar (ZH) is spared
 def tide(t):
     a = AMAX * smooth(1.8, 8.0, t) ** 1.7                            # nothing for two seconds, then it keeps building
     for p, q in zip(ld.points, REST):
         h = max(0.0, (ZH - q.z) / ZH)                                # 0 at the collar, 1 at the boots
-        dz = a * h ** PW
-        stretch = 1.0 + a * PW * h ** (PW - 1) / ZH                  # local lengthening at this height
-        sq = max(0.30, stretch ** -0.5)                              # lengthening comes with sideways squeezing
+        armw = smooth(0.26, 0.50, abs(q.x))                           # 0 over the torso and legs, 1 out where the arms hang
+        hh = h + armw * 0.22 * smooth(0.0, 0.25, h)                   # the arms are drawn out in step with the legs, not left behind
+        dz = a * hh ** PW
+        stretch = 1.0 + a * PW * hh ** (PW - 1) / ZH                 # local lengthening at this height
+        sq = max(SQMIN, stretch ** -0.28)                            # it narrows as it lengthens, but keeps real thickness
         w = Vector((q.x * sq, q.y * sq, q.z - dz))
         p.co_deform = Vector(((w[k] - LOC[k]) / SCL[k] for k in range(3)))
     return a
