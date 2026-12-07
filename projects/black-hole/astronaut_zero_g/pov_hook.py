@@ -40,7 +40,7 @@ def pose(t):
     rot("LeftUpLeg", rx=TH + w(0.8, 0.0, 5), rz=E_("PV_SPREAD", 7) + w(0.5, 1.0, 2)); rot("LeftLeg", rx=KN + w(1.0, 2.0, 8))
     rot("RightUpLeg", rx=TH - 9 + w(0.7, 2.5, 5), rz=-E_("PV_SPREAD", 7) + w(0.6, 3.0, 2)); rot("RightLeg", rx=KN + 14 + w(0.9, 4.0, 8))
     rot("LeftFoot", rx=w(1.2, 0.5, 7), rz=w(0.7, 1.5, 5)); rot("RightFoot", rx=w(1.1, 3.0, 7), rz=w(0.8, 0.2, 5))
-    AX, AZ, FX, FZ = E_("PV_AX", -40), E_("PV_AZ", -34), E_("PV_FX", 20), E_("PV_FZ", -30)   # arms: swing forward, bring inward, bend the elbow
+    AX, AZ, FX, FZ = E_("PV_AX", -24), E_("PV_AZ", -40), E_("PV_FX", 0), E_("PV_FZ", -34)   # arms: swing forward, bring inward, bend the elbow
     rot("LeftArm", rx=AX + w(0.6, 1.0, 4), rz=AZ + w(0.5, 2.0, 4)); rot("LeftForeArm", rx=FX + w(0.9, 0.3, 6), rz=FZ + w(0.7, 1.4, 5))
     rot("RightArm", rx=AX - 6 + w(0.55, 3.0, 4), rz=-AZ + w(0.45, 0.7, 4)); rot("RightForeArm", rx=FX + 6 + w(0.8, 2.2, 6), rz=-FZ + w(0.65, 3.1, 5))
     rot("LeftHand", rx=w(1.0, 1.2, 8), rz=w(0.7, 2.0, 6)); rot("RightHand", rx=w(0.9, 3.3, 8), rz=w(0.8, 0.9, 6))
