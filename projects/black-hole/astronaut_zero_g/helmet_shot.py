@@ -4,7 +4,8 @@ floating, pushes in to a helmet close-up. 1080x1920, 30 fps, 150 frames (5 s = e
 The black hole is the ORIGINAL footage, mapped on a large glowing plane behind the camera, so the gold visor
 really reflects the turning disk and the suit is really lit by it. Stars behind him drift slowly.
 Usage: python helmet_shot.py still OUT.png T_SECONDS [samples]     python helmet_shot.py anim OUT_DIR [first] [last] [samples]
-Env:   PLATE=dir with p_0001.jpg .. p_0150.jpg (footage frames), HS_PCT=100 render size %, HS_GLOW=disk brightness"""
+Env:   HS_LAYER=1 astronaut on transparency | bg space plate only; HS_PLATE_ASPECT, HS_HOLE_U/V, HS_PLATE_UP place a different plate
+       PLATE=dir with p_0001.jpg .. p_0150.jpg (footage frames), HS_PCT=100 render size %, HS_GLOW=disk brightness"""
 import bpy, math, os, sys
 from mathutils import Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,9 +44,10 @@ def smooth(a, b, x):
 # ---- the black hole: original footage on an emissive plane in front of him (behind the camera)
 PW = E_("HS_PLATE_W", 150.0); PD = E_("HS_PLATE_D", 42.0)
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -PD, 0), rotation=(math.radians(90), 0, 0))
-plate = bpy.context.object; plate.name = "Black Hole Footage"; plate.scale = (PW, PW * 9 / 16, 1)
+ASPECT = E_("HS_PLATE_ASPECT", 16 / 9); HU, HV = E_("HS_HOLE_U", 0.174), E_("HS_HOLE_V", 0.459)   # plate shape, and where the shadow centre sits in it
+plate = bpy.context.object; plate.name = "Black Hole Footage"; plate.scale = (PW, PW / ASPECT, 1)
 # shadow centre sits at u=0.174, v=0.459 of the footage: slide the plane so it is straight ahead of his helmet, a little above
-plate.location = (-(0.174 - 0.5) * PW, -PD, 1.7 + 14.0 - (0.459 - 0.5) * PW * 9 / 16)
+plate.location = (-(HU - 0.5) * PW, -PD, 1.7 + E_("HS_PLATE_UP", 14.0) - (HV - 0.5) * PW / ASPECT)
 m = bpy.data.materials.new("Footage"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
 o_ = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); tex = nt.nodes.new("ShaderNodeTexImage")
 tex.extension = "CLIP"
@@ -110,6 +112,10 @@ def setup(t):
 r = sc.render
 r.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True
 r.resolution_x, r.resolution_y = 1080, 1920; r.resolution_percentage = int(E_("HS_PCT", 100)); r.fps = FPS
+r.film_transparent = os.environ.get("HS_LAYER") == "1"            # foreground layer: astronaut only, on transparency
+if os.environ.get("HS_LAYER") == "bg":                             # background plate: the same camera, space only
+    for o in list(arm.children_recursive) + [arm]: o.hide_render = True
+    plate.hide_render = True
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = E_("HS_EXP", 0.0)
 sc.use_nodes = True; cn = sc.node_tree
 g = cn.nodes.new("CompositorNodeGlare"); g.glare_type = "FOG_GLOW"; g.threshold = 1.2; g.size = 8; g.mix = -0.6
