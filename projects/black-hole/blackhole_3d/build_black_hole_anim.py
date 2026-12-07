@@ -6,7 +6,7 @@ of dust grains drifts toward the hole past the camera.
 Usage: python build_black_hole_anim.py still OUT.png T_SECONDS [samples]
        python build_black_hole_anim.py anim OUT_DIR [first] [last] [samples]      (resumable f_0001.png ...)
        python build_black_hole_anim.py blend                                      (saves black_hole_anim.blend with keyframes)
-Env:   BHA_DUR=12, BHA_PCT=100"""
+Env:   BHA_DUR=12, BHA_PCT=100; camera path BHA_D0/D1 (distance), BHA_AZ0/AZ1, BHA_INC0/INC1, BHA_SH0/SH1, BHA_EASE=cine|accel, BHA_EXPO"""
 import bpy, bmesh, math, os, random, sys
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,17 +34,21 @@ w.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
 cd = bpy.data.cameras.new("Cam"); cd.sensor_fit = "VERTICAL"; cd.sensor_height = 36; cd.lens = 52; cd.clip_start = 0.01; cd.clip_end = 2000
 cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 
+D0, D1, AZ0, AZ1 = E_("BHA_D0", 46.0), E_("BHA_D1", 12.5), E_("BHA_AZ0", -7.0), E_("BHA_AZ1", 10.0)
+INC0, INC1, SH0, SH1 = E_("BHA_INC0", 10.5), E_("BHA_INC1", 6.5), E_("BHA_SH0", 0.07), E_("BHA_SH1", -0.03)
+EASE, EXPO = os.environ.get("BHA_EASE", "cine"), E_("BHA_EXPO", -0.75)
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 def cam_state(t):
     """Wide view -> forward flight with a slight orbit -> close-up on the horizon and the bright inner plasma."""
     x = min(max(t / DUR, 0.0), 1.0)
     u = 0.72 * (x * x * x * (x * (6 * x - 15) + 10)) + 0.28 * x       # long cinematic ease in and out, never standing still
-    dist = math.exp(math.log(46.0) + (math.log(12.5) - math.log(46.0)) * u)   # constant-feeling approach
-    az = math.radians(-7.0 + 17.0 * u)                               # subtle orbit around the hole
-    inc = math.radians(10.5 - 4.0 * u)                               # sinks toward the disk plane
+    if EASE == "accel": u = 0.35 * x + 0.65 * x * x                   # the falling shots: speed keeps building
+    dist = math.exp(math.log(D0) + (math.log(D1) - math.log(D0)) * u)   # constant-feeling approach
+    az = math.radians(AZ0 + (AZ1 - AZ0) * u)                         # subtle orbit around the hole
+    inc = math.radians(INC0 + (INC1 - INC0) * u)                     # sinks toward the disk plane
     loc = Vector((dist * math.cos(inc) * math.sin(az), -dist * math.cos(inc) * math.cos(az), dist * math.sin(inc)))
-    return loc, 0.07 - 0.10 * u                                       # hole slides from upper-middle to dead centre and a touch below
+    return loc, SH0 + (SH1 - SH0) * u                                 # where the hole sits in the frame (fraction of height above centre)
 def place(t):
     loc, sh = cam_state(t)
     e = (-loc).to_track_quat("-Z", "Y").to_euler(); cam.location = loc; cd.shift_y = -sh
@@ -100,7 +104,7 @@ def setup(t):
     c = cam.location; h = (-c).normalized(); d_ = c.length
     for k in range(3): CAMV.inputs[k].default_value = c[k]; HOLEV.inputs[k].default_value = h[k]
     CONE.inputs["From Min"].default_value = math.cos(math.atan(5.2 / d_)); CONE.inputs["From Max"].default_value = math.cos(math.atan(3.4 / d_))
-    sc.view_settings.exposure = -0.75 * smooth(0.35 * DUR, DUR, t)   # the eye adapts as the bright plasma fills the frame
+    sc.view_settings.exposure = E_("BHA_EXPO0", 0.0) + EXPO * smooth(0.35 * DUR, DUR, t)   # the eye adapts as the bright plasma fills the frame
 
 r = sc.render
 r.resolution_x, r.resolution_y = 1080, 1920; r.resolution_percentage = int(E_("BHA_PCT", 100))
