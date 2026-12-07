@@ -1,6 +1,6 @@
 OpenShadingLanguage 1.00
 # Compiled by oslc 1.13.7.0
-# options: -o /tmp/tmpoulu9vvl.oso -I/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader
+# options: -o /tmp/tmp_vkk7hsm.oso -I/tmp/claude-0/s/516252840724/scratchpad/bvenv/lib/python3.11/site-packages/bpy/4.2/scripts/addons_core/cycles/shader
 shader black_hole_lensing_anim
 param	point	Center	0 0 0		%read{3,3} %write{2147483647,-1}
 param	float	Rs	1		%read{4,947} %write{2147483647,-1}
