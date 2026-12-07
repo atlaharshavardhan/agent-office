@@ -7,6 +7,7 @@ D = os.environ.get("SCRATCH", "/tmp/claude-0/s/516252840724/scratchpad/drive")
 LAY = os.environ.get("LAYERS", "/tmp/claude-0/s/516252840724/scratchpad/pv/keys")
 W, H = 1080, 1920
 DUR = float(os.environ.get("HOOK_DUR", "5"))
+S0, S1 = float(os.environ.get("HOOK_S0", "0.86")), float(os.environ.get("HOOK_S1", "1.25"))   # footage scale at start / end (1.0 = native 4K pixels)
 HOLE_SRC = np.array([667.0, 1169.0])                                 # shadow centre in the 3840x2160 source
 
 def smooth(a, b, x):
@@ -23,7 +24,7 @@ def plate(t):
     """Footage scale, where the shadow centre sits on screen, roll and progress. The hole grows as 1/distance, so the
     growth is slow while you drift and steep at the end: an approach, not a constant zoom."""
     u = travel(t); A = accel(t)
-    s = 0.90 / (1.0 - 0.52 * u)                                      # 0.90x -> 1.88x of the 4K source: the hole doubles in size
+    s = S0 / (1.0 - (1.0 - S0 / S1) * u)                             # stays within the 4K source's real detail (see S0, S1)
     wob = (0.5 + A)
     hx = 585 - 45 * u + wob * (16 * math.sin(t * 0.6 + 0.5) + 5 * math.sin(t * 2.7)) + 3 * A * math.sin(t * 19)
     hy = 640 + 110 * u + wob * (12 * math.sin(t * 0.8) + 4 * math.sin(t * 3.1 + 1)) + 3 * A * math.sin(t * 17 + 2)
@@ -59,29 +60,21 @@ def frame(t, src, alpha, stars, layer):
     # far stars: their own slow push-in, plus lensing that strengthens as the hole nears
     out = lensed_stars(stars, (hx, hy), 300.0 * s * (0.55 + 0.75 * u), 1.0 + 0.45 * u, b)
     Mp = M(s, HOLE_SRC, (hx, hy))
-    pl = cv2.warpAffine(src, Mp, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    pl = np.clip(cv2.warpAffine(src, Mp, (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE), 0, 1)   # sharpest resampling; nothing else touches the footage
     pa = cv2.warpAffine(alpha, Mp, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None]   # no hard side edge
     out = out * (1 - pa) + pl * pa
     a = layer[..., 3:4]
     out = out * (1 - a) + layer[..., :3] * a
-    out += cv2.GaussianBlur(np.clip(out - 0.75, 0, 1), (0, 0), 18) * 0.35      # disk glow spilling over his limbs
-    v = smooth(DUR - 0.55, DUR, t)                                   # the last half second: speed smear and a surge of light, to cut on
-    if v > 0:
-        acc = out.copy(); n = 6
-        for j in range(1, n + 1):
-            z = 1.0 + 0.05 * v * j
-            Mz = np.array([[z, 0, hx * (1 - z)], [0, z, hy * (1 - z)]])
-            acc += cv2.warpAffine(out, Mz, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        out = acc / (n + 1) * (1 + 0.7 * v * v)
+    out += cv2.GaussianBlur(np.clip(out - 0.75, 0, 1), (0, 0), 18) * 0.22 * a   # disk light wrapping onto his limbs only; none added to the footage
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 def video(out):
     stars = cv2.imread(f"{D}/stars.png").astype(np.float32) / 255.0; alpha = alpha_map()
     n = int(DUR * 30)
     rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", "19.3", "-t", "3.55", "-i", f"{D}/v.mp4", "-vf",
-                           f"setpts={DUR / 3.55}*PTS,framerate=fps=30,format=bgr24", "-frames:v", str(n), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+                           f"setpts={DUR / 3.55}*PTS,fps=30,format=bgr24", "-frames:v", str(n), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
-                            "-c:v", "libx264", "-crf", "14", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+                            "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     for i in range(n):
         src = np.frombuffer(rd.stdout.read(3840 * 2160 * 3), np.uint8).reshape(2160, 3840, 3).astype(np.float32) / 255.0
         j = i + 1

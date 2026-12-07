@@ -104,7 +104,7 @@ for f in range(0, NF + 3):                                          # keyed ever
     dust.location = -FALL * (TRAVEL * travel((f - 1) / 30.0)); dust.keyframe_insert("location", frame=f)
 for fc in dust.animation_data.action.fcurves:
     for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
-sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = E_("PV_SHUTTER", 0.6)
+sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = E_("PV_SHUTTER", 0.3)
 
 def light(name, loc, energy, color, size, tgt=(0, -0.8, 0.9)):
     ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.color = color; ld.size = size
