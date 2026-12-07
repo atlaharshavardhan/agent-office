@@ -62,7 +62,7 @@ def frame(c, src, alpha, stars, astro):
         t = np.array(centre_dst) - R @ np.array(centre_src)
         return np.hstack([R, t[:, None]])
     # 1. far stars: smaller push, same bank
-    st = cv2.warpAffine(stars, M(1.0 + 0.12 * c["u"], (540, 900), (hx, hy + 260)), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    st = cv2.warpAffine(stars, M(1.0 + 0.12 * c["u"], (540, 900), (hx + 14 * c["u"], hy + 260 + 22 * c["u"])), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
     # 2. the original footage, scaled and moved as one piece
     Mp = M(s, HOLE_SRC, (hx, hy))
     pl = cv2.warpAffine(src, Mp, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -72,10 +72,13 @@ def frame(c, src, alpha, stars, astro):
     for seed, n, depth, size, br in ((1, 260, 3.0, 0.9, 0.55), (2, 120, 1.8, 1.4, 0.7), (3, 40, 1.15, 2.4, 0.8)):
         out += dust_layer(c["u"], seed, n, depth, size, br) * (0.6 + 0.4 * c["u"])
     # 4. astronaut
-    a = astro
-    ys, xs = np.nonzero(a[..., 3] > 0.02)
-    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    k = c["ah"] * H / a.shape[0]
+    if "astro_fixed" in c:
+        a, k = c["astro_fixed"]                                        # whole render frame, centred on his waist
+    else:
+        a = astro
+        ys, xs = np.nonzero(a[..., 3] > 0.02)
+        a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        k = c["ah"] * H / a.shape[0]
     a = cv2.resize(a, (max(2, round(a.shape[1] * k)), max(2, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
     lay = np.zeros((H, W, 4), np.float32)
     x0, y0 = int(c["ac"][0] - a.shape[1] / 2), int(c["ac"][1] - a.shape[0] / 2)
@@ -88,14 +91,62 @@ def frame(c, src, alpha, stars, astro):
     out += glow * 0.35
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
+# ------------------------------------------------------------------ video: the camera travels continuously through the keys
+DUR, FPS = 5.0, 30
+LENS, RES = float(os.environ.get("ZG_LENS", "140")), None
+
+def path(t):
+    x = min(max(t / DUR, 0.0), 1.0); u = 0.35 * x + 0.65 * x * x
+    return u, 34.0 - 18.0 * u, 9.6 - 1.6 * u, 1.8 * math.sin(1.1 * t + 0.5)
+
+def key_at(u):
+    us = [k["u"] for k in KEYS]
+    i = max(j for j in range(len(KEYS) - 1) if us[j] <= u + 1e-9)
+    a, b = KEYS[i], KEYS[i + 1]; w = (u - a["u"]) / (b["u"] - a["u"]); w = w * w * (3 - 2 * w) * 0.5 + w * 0.5
+    mix = lambda n: a[n] + (b[n] - a[n]) * w
+    return dict(s=mix("s"), hole=(a["hole"][0] + (b["hole"][0] - a["hole"][0]) * w, a["hole"][1] + (b["hole"][1] - a["hole"][1]) * w),
+                ah=mix("ah"), ac=(a["ac"][0] + (b["ac"][0] - a["ac"][0]) * w, a["ac"][1] + (b["ac"][1] - a["ac"][1]) * w), u=u)
+
+def video(out):
+    stars = cv2.imread(f"{D}/stars.png").astype(np.float32) / 255.0
+    alpha = plate_alpha()
+    seq = os.environ["ASTRO_SEQ"]
+    n = int(DUR * FPS)
+    stretch = DUR / 3.55
+    rd = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", "19.3", "-t", "3.55", "-i", f"{D}/v.mp4", "-vf",
+                           f"setpts={stretch}*PTS,framerate=fps={FPS},format=bgr24", "-frames:v", str(n), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                            "-c:v", "libx264", "-crf", "14", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+    only = [int(v) for v in os.environ["ONLY"].split(",")] if os.environ.get("ONLY") else None
+    for i in range(n):
+        t = i / FPS
+        src = np.frombuffer(rd.stdout.read(3840 * 2160 * 3), np.uint8).reshape(2160, 3840, 3)
+        if only and i not in only:
+            continue
+        u, elev, dist, bank = path(t)
+        c = key_at(u); c["bank"] = bank
+        j = i + 1
+        while only and j > 1 and not os.path.exists(f"{seq}/f_{j:04d}.png"): j -= 1
+        a = cv2.imread(f"{seq}/f_{j:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
+        # fixed scale from the camera geometry (not from the silhouette), so moving limbs never make him pulse in size
+        px_per_m = a.shape[0] * LENS / (dist * 36.0)
+        k = c["ah"] * H / (1.9 * px_per_m)
+        c["astro_fixed"] = (a, k)
+        fr = frame(c, src.astype(np.float32) / 255.0, alpha, stars, a)
+        if only:
+            cv2.imwrite(out.replace(".mp4", f"_{i:03d}.png"), fr)
+        else:
+            enc.stdin.write(fr.tobytes())
+    rd.kill(); enc.stdin.close(); enc.wait()
+
 def main():
     prefix = sys.argv[1]
+    if prefix.endswith(".mp4"):
+        return video(prefix)
     src, alpha = source_frame(), plate_alpha()
     stars = cv2.imread(f"{D}/stars.png").astype(np.float32) / 255.0
     for i, c in enumerate(KEYS, start=1):
         astro = cv2.imread(f"{AK}/k_{i}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
-        astro[..., :3] *= astro[..., 3:4]                               # premultiply -> straight blend below
-        astro[..., :3] /= np.maximum(astro[..., 3:4], 1e-4)
         cv2.imwrite(f"{prefix}_{i}.png", frame(c, src, alpha, stars, astro))
         print("KEY", i, flush=True)
 

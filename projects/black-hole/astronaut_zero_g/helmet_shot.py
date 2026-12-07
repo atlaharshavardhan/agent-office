@@ -11,7 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = sys.argv[1:]; MODE = ARGS[0]
 E_ = lambda k, d: float(os.environ.get(k, d))
 PLATE = os.environ.get("PLATE", "/tmp/claude-0/s/516252840724/scratchpad/hs/plate")
-FPS, N, DUR = 30, 150, 5.0
+FPS, N = 30, 150
+DUR = E_("HS_DUR", 5.0)                                            # length of the push-in, seconds
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "astronaut_zero_gravity_float.glb"))
 sc = bpy.context.scene

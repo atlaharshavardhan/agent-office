@@ -53,15 +53,28 @@ def set_time(seconds):
     f = (seconds * 24.0) % 120.0                                     # loop the 120-frame action
     sc.frame_set(int(f), subframe=f - int(f))
 
+def path(t, dur=5.0):
+    """Camera path for the fall shot (shared with compose_fall_plate.py): u = travel 0..1, slow start then faster."""
+    x = min(max(t / dur, 0.0), 1.0); u = 0.35 * x + 0.65 * x * x
+    return u, 34.0 - 18.0 * u, 9.6 - 1.6 * u, 1.8 * math.sin(1.1 * t + 0.5)      # u, elevation deg, distance, bank deg
+
+def place_camera(elev, dist_, bank):
+    e = math.radians(elev)
+    cam.location = C + dist_ * Vector((E_("ZG_SIDE", 0.1), math.cos(e), math.sin(e)))
+    cam.rotation_euler = (C - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.rotation_euler.rotate_axis("Z", math.radians(bank))
+
 if mode == "still":
     set_time((float(sys.argv[3]) if len(sys.argv) > 3 else 0.0) / 24.0)
     r.filepath = out; bpy.ops.render.render(write_still=True)
 else:
-    n = int(sys.argv[3]) if len(sys.argv) > 3 else 240
+    n = int(sys.argv[3]) if len(sys.argv) > 3 else 150
     os.makedirs(out, exist_ok=True)
     for i in range(1, n + 1):
         png = os.path.join(out, f"f_{i:04d}.png")
         if os.path.exists(png): continue
-        set_time((i - 1) / 30.0); r.filepath = png
+        t = (i - 1) / 30.0
+        set_time(t); _, elev, dist_, bank = path(t); place_camera(elev, dist_, bank)
+        r.filepath = png
         bpy.ops.render.render(write_still=True); print("FRAME", i, flush=True)
-print("DONE")
+print("DONE"); sys.stdout.flush(); os._exit(0)
