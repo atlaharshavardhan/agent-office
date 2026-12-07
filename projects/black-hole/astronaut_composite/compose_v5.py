@@ -5,7 +5,8 @@ astronaut), then a virtual camera pushes in on it with sub-pixel warps, so motio
 
 Usage: python compose_v5.py OUT.mp4            full clip (13.0 s, 30 fps)
        python compose_v5.py OUT.png T [T ...]  preview stills at the given times, side by side
-Env:   ASTRO=dir with a_%04d.png (896-px render cropped by AST_BORDER=0.22,0.74,0.06,0.84, 30 fps)
+Env:   NO_SHUTTLE=1 leaves out the shuttle and flame; FULL=1 keeps stills at 1080x1920
+       ASTRO=dir with a_%04d.png (896-px render cropped by AST_BORDER=0.22,0.74,0.06,0.84, 30 fps)
        SCRATCH=dir with clean1080.mp4, stars.png, mask.png
 """
 import os, subprocess, sys, math
@@ -94,8 +95,9 @@ def frame(i, bg):
     scr = lambda p: (np.asarray(p) - c) * z + np.array([W / 2, H / 2])
     s = shuttle_pos(t)
     fl = 1 + 0.14 * math.sin(t * 41) + 0.09 * math.sin(t * 27 + 1) + 0.06 * math.sin(t * 67 + 2)
-    put(out, flame, scr(s + np.array([-196.0, 31.0])), z * fl)
-    put(out, shuttle, scr(s), z * 620 / 900)
+    if not os.environ.get("NO_SHUTTLE"):
+        put(out, flame, scr(s + np.array([-196.0, 31.0])), z * fl)
+        put(out, shuttle, scr(s), z * 620 / 900)
     a, size = astro_state(t)
     k = min(i + 1, N)
     while PREVIEW and k > 1 and not os.path.exists(os.path.join(ASTRO, f"a_{k:04d}.png")):
@@ -116,7 +118,8 @@ def main():
         for i in range(N):
             buf = rd.stdout.read(W * H * 3)
             if i in want:
-                tiles.append(cv2.resize(frame(i, np.frombuffer(buf, np.uint8).reshape(H, W, 3)), (W // 3, H // 3), interpolation=cv2.INTER_AREA))
+                fr = frame(i, np.frombuffer(buf, np.uint8).reshape(H, W, 3))
+                tiles.append(fr if os.environ.get("FULL") else cv2.resize(fr, (W // 3, H // 3), interpolation=cv2.INTER_AREA))
             if i >= want[-1]:
                 break
         rd.kill()
