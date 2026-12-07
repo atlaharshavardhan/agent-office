@@ -57,8 +57,9 @@ def pose(t):
     rot("RightFoot", rx=live * w(0.93, 3.0, 10), rz=live * w(0.86, 0.2, 8) - 4 * A)
     AX, AZ, FX, FZ = E_("PV_AX", -24), E_("PV_AZ", -40), E_("PV_FX", 0), E_("PV_FZ", -34)
     out = 4 * A                                                      # arms are pushed a little wider as you speed up
-    rot("LeftArm", rx=AX + 5 * A + w(0.57, 1.0, 5), rz=AZ + out + w(0.41, 2.0, 3)); rot("LeftForeArm", rx=FX + w(0.89, 0.3, 7), rz=FZ + 0.5 * out + w(0.66, 1.4, 4))
-    rot("RightArm", rx=AX - 6 + 7 * A + w(0.49, 3.0, 5), rz=-AZ - out + w(0.38, 0.7, 3)); rot("RightForeArm", rx=FX + 6 + w(0.77, 2.2, 7), rz=-FZ - 0.5 * out + w(0.59, 3.1, 4))
+    L = lambda k, d: E_(k + "L", d); R_ = lambda k, d: E_(k + "R", d)   # optional per-side overrides, e.g. PV_AZL / PV_AZR
+    rot("LeftArm", rx=L("PV_AX", AX) + 5 * A + w(0.57, 1.0, 5), rz=L("PV_AZ", AZ) + out + w(0.41, 2.0, 3)); rot("LeftForeArm", rx=L("PV_FX", FX) + w(0.89, 0.3, 7), rz=L("PV_FZ", FZ) + 0.5 * out + w(0.66, 1.4, 4))
+    rot("RightArm", rx=R_("PV_AX", AX - 6) + 7 * A + w(0.49, 3.0, 5), rz=-R_("PV_AZ", AZ) - out + w(0.38, 0.7, 3)); rot("RightForeArm", rx=R_("PV_FX", FX + 6) + w(0.77, 2.2, 7), rz=-R_("PV_FZ", FZ) - 0.5 * out + w(0.59, 3.1, 4))
     rot("LeftHand", rx=w(1.03, 1.2, 10), rz=w(0.69, 2.0, 8)); rot("RightHand", rx=w(0.91, 3.3, 10), rz=w(0.81, 0.9, 8))
     rot("Spine", rx=E_("PV_SPINE", -10) - 4 * A, rz=w(0.45, 0.6, 2.5) * (0.4 + A))
 
@@ -84,10 +85,10 @@ FALL = Vector((0.0, -math.cos(D(7.5)), -math.sin(D(7.5))))            # directio
 TRAVEL = E_("PV_TRAVEL", 60.0)                                       # metres flown in the shot
 random.seed(11); bm = bmesh.new()
 side, up = Vector((1, 0, 0)), FALL.cross(Vector((1, 0, 0))).normalized()
-for i in range(int(E_("PV_DUST", 5200))):
-    d = random.uniform(-4.0, TRAVEL + 22.0); ang = random.uniform(0, 2 * math.pi); rr = 0.30 + 4.2 * math.sqrt(random.random())
+for i in range(int(E_("PV_DUST", 4200))):
+    d = random.uniform(-4.0, TRAVEL + 22.0); ang = random.uniform(0, 2 * math.pi); rr = 1.5 + 3.6 * math.sqrt(random.random())            # nothing straight ahead: the dark centre stays clear
     p = EYE + FALL * d + side * (rr * math.cos(ang)) + up * (rr * math.sin(ang))
-    m_ = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=random.uniform(0.006, 0.016) * (1 + 2.0 * random.random() ** 5))
+    m_ = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=random.uniform(0.005, 0.012) * (1 + 1.2 * random.random() ** 5))
     bmesh.ops.translate(bm, verts=m_["verts"], vec=p)
 dm = bpy.data.meshes.new("Dust"); bm.to_mesh(dm); bm.free()
 dust = bpy.data.objects.new("Dust", dm); sc.collection.objects.link(dust)
@@ -95,7 +96,7 @@ dmat = bpy.data.materials.new("Dust"); dmat.use_nodes = True; dn = dmat.node_tre
 do_ = dn.nodes.new("ShaderNodeOutputMaterial"); de = dn.nodes.new("ShaderNodeEmission")
 de.inputs["Color"].default_value = (1.0, 0.84, 0.62, 1); de.inputs["Strength"].default_value = E_("PV_DUSTGLOW", 14.0)
 lp_ = dn.nodes.new("ShaderNodeLightPath"); fo_ = dn.nodes.new("ShaderNodeMapRange")           # grains only glow near you:
-fo_.inputs["From Min"].default_value = 3.0; fo_.inputs["From Max"].default_value = 16.0          # far ones never read as
+fo_.inputs["From Min"].default_value = 2.0; fo_.inputs["From Max"].default_value = 9.0           # far ones never read as
 fo_.inputs["To Min"].default_value = E_("PV_DUSTGLOW", 14.0); fo_.inputs["To Max"].default_value = 0.0   # stars inside the hole
 dn.links.new(lp_.outputs["Ray Length"], fo_.inputs["Value"]); dn.links.new(fo_.outputs["Result"], de.inputs["Strength"])
 dn.links.new(de.outputs[0], do_.inputs["Surface"]); dm.materials.append(dmat)

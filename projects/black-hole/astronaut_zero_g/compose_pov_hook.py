@@ -7,7 +7,7 @@ D = os.environ.get("SCRATCH", "/tmp/claude-0/s/516252840724/scratchpad/drive")
 LAY = os.environ.get("LAYERS", "/tmp/claude-0/s/516252840724/scratchpad/pv/keys")
 W, H = 1080, 1920
 DUR = float(os.environ.get("HOOK_DUR", "5"))
-S0, S1 = float(os.environ.get("HOOK_S0", "0.86")), float(os.environ.get("HOOK_S1", "1.25"))   # footage scale at start / end (1.0 = native 4K pixels)
+S0, S1 = float(os.environ.get("HOOK_S0", "0.88")), float(os.environ.get("HOOK_S1", "1.25"))   # footage scale at start / end (1.0 = native 4K pixels)
 HOLE_SRC = np.array([667.0, 1169.0])                                 # shadow centre in the 3840x2160 source
 
 def smooth(a, b, x):
@@ -26,7 +26,7 @@ def plate(t):
     u = travel(t); A = accel(t)
     s = S0 / (1.0 - (1.0 - S0 / S1) * u)                             # stays within the 4K source's real detail (see S0, S1)
     wob = (0.5 + A)
-    hx = 585 - 45 * u + wob * (16 * math.sin(t * 0.6 + 0.5) + 5 * math.sin(t * 2.7)) + 3 * A * math.sin(t * 19)
+    hx = 540 + wob * (16 * math.sin(t * 0.6 + 0.5) + 5 * math.sin(t * 2.7)) + 3 * A * math.sin(t * 19)
     hy = 640 + 110 * u + wob * (12 * math.sin(t * 0.8) + 4 * math.sin(t * 3.1 + 1)) + 3 * A * math.sin(t * 17 + 2)
     return s, (hx, hy), roll(t), u
 
