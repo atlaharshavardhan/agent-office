@@ -74,6 +74,7 @@ STAR_MAP = mp
 def light(name, loc, energy, color, size, tgt):
     ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.color = color; ld.size = size
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
+    o.visible_glossy = False                                         # lights the suit edge, never shows as a patch in the visor
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 light("Rim L", (-2.5, 3.0, 2.6), E_("HS_RIM", 60), (0.55, 0.7, 1.0), 2.0, (0, 0, 1.5))
 light("Rim R", (2.8, 2.5, 1.2), E_("HS_RIM", 60) * 0.6, (0.55, 0.7, 1.0), 2.0, (0, 0, 1.3))
@@ -113,7 +114,8 @@ r = sc.render
 r.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = True
 r.resolution_x, r.resolution_y = 1080, 1920; r.resolution_percentage = int(E_("HS_PCT", 100)); r.fps = FPS
 r.film_transparent = os.environ.get("HS_LAYER") == "1"            # foreground layer: astronaut only, on transparency
-if os.environ.get("HS_LAYER") == "bg":                             # background plate: the same camera, space only
+if os.environ.get("HS_LAYER") == "bg":
+    sc.cycles.use_denoising = False                                  # stars stay crisp points                             # background plate: the same camera, space only
     for o in list(arm.children_recursive) + [arm]: o.hide_render = True
     plate.hide_render = True
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = E_("HS_EXP", 0.0)
