@@ -23,7 +23,7 @@ def plate(t):
     """Footage scale, where the shadow centre sits on screen, roll and progress. The hole grows as 1/distance, so the
     growth is slow while you drift and steep at the end: an approach, not a constant zoom."""
     u = travel(t); A = accel(t)
-    s = 0.86 / (1.0 - 0.52 * u)                                      # 0.86x -> 1.79x of the 4K source: the hole doubles in size
+    s = 0.90 / (1.0 - 0.52 * u)                                      # 0.90x -> 1.88x of the 4K source: the hole doubles in size
     wob = (0.5 + A)
     hx = 585 - 45 * u + wob * (16 * math.sin(t * 0.6 + 0.5) + 5 * math.sin(t * 2.7)) + 3 * A * math.sin(t * 19)
     hy = 640 + 110 * u + wob * (12 * math.sin(t * 0.8) + 4 * math.sin(t * 3.1 + 1)) + 3 * A * math.sin(t * 17 + 2)
@@ -37,9 +37,7 @@ def source_frame(t):
 def alpha_map():
     y = np.arange(2160, dtype=np.float32)
     a = np.clip(np.minimum(y / 260.0, (2159 - y) / 420.0), 0, 1); a = a * a * (3 - 2 * a)
-    x = np.arange(3840, dtype=np.float32)
-    ax = np.clip(x / 160.0, 0, 1); ax = ax * ax * (3 - 2 * ax)        # soft left edge too, in case a roll ever exposes it
-    return a[:, None] * ax[None, :]
+    return np.repeat(a[:, None], 3840, axis=1)
 
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 def lensed_stars(stars, c, R, zoom, b):
@@ -62,7 +60,7 @@ def frame(t, src, alpha, stars, layer):
     out = lensed_stars(stars, (hx, hy), 300.0 * s * (0.55 + 0.75 * u), 1.0 + 0.45 * u, b)
     Mp = M(s, HOLE_SRC, (hx, hy))
     pl = cv2.warpAffine(src, Mp, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    pa = cv2.warpAffine(alpha, Mp, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]
+    pa = cv2.warpAffine(alpha, Mp, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None]   # no hard side edge
     out = out * (1 - pa) + pl * pa
     a = layer[..., 3:4]
     out = out * (1 - a) + layer[..., :3] * a
