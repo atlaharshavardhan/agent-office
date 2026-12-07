@@ -1,46 +1,84 @@
-"""Rear-view astronaut over the uploaded accretion-disk simulation (1080x1080 footage, black background).
-The footage is scaled as one piece around the hole and laid over a star field; stars are hidden inside the shadow.
-Usage: python compose_nasa_sim.py OUT_PREFIX      -> three stills (start / middle / end of the approach)
-Env:   SIM=footage mp4, STARS=star canvas png (1080x1920), ASTRO_SEQ=dir with f_%04d.png"""
+"""Scene 2 (the approach) over the red/orange accretion-disk simulation footage (1080x1080, black background).
+
+Layers, back to front: drifting star field -> the footage, scaled as one piece around the hole (its own motion is the
+rotating disk) -> the rear-view astronaut layer (Zero-Gravity Float GLB, rendered by render_zero_g.py), relit by the
+disk: an orange rim on the edges that face the hole plus a soft spill of the disk's light.
+Usage: python compose_nasa_sim.py OUT.mp4   |   python compose_nasa_sim.py OUT_PREFIX I [I ...]   (stills by frame index)
+Env:   SIM=footage mp4, STARS=star canvas png (1080x1920), ASTRO_SEQ=dir with f_%04d.png, ZG_DUR=7, SIM_T0=0.6"""
 import os, subprocess, sys, math
 import numpy as np, cv2
-W, H = 1080, 1920
+W, H, FPS = 1080, 1920, 30
 SIM, STARS, SEQ = os.environ["SIM"], os.environ["STARS"], os.environ["ASTRO_SEQ"]
-LENS = 140.0
-#          footage time, scale, hole on screen, astronaut frame, travel u, height, centre
-SHOTS = [(2.0, 2.7, (540, 640), 1, 0.00, 0.40, (560, 1390)),
-         (3.2, 3.4, (540, 665), 106, 0.42, 0.42, (543, 1360)),
-         (4.4, 4.3, (540, 700), 210, 1.00, 0.40, (535, 1270))]
+DUR, T0, LENS = float(os.environ.get("ZG_DUR", "7")), float(os.environ.get("SIM_T0", "0.6")), 140.0
+N = int(DUR * FPS)
+S0, S1 = float(os.environ.get("SIM_S0", "2.7")), float(os.environ.get("SIM_S1", "4.3"))
+KEYS = [dict(ah=0.40, ac=(560, 1390), u=0.00), dict(ah=0.42, ac=(545, 1370), u=0.35),
+        dict(ah=0.43, ac=(540, 1330), u=0.68), dict(ah=0.40, ac=(535, 1270), u=1.00)]
 
-def grab(t):
-    p = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(t), "-i", SIM, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True, check=True)
-    return np.frombuffer(p.stdout, np.uint8).reshape(1080, 1080, 3).astype(np.float32) / 255.0
+def key_at(u):
+    us = [k["u"] for k in KEYS]
+    i = max(j for j in range(len(KEYS) - 1) if us[j] <= u + 1e-9)
+    a, b = KEYS[i], KEYS[i + 1]; w = (u - a["u"]) / (b["u"] - a["u"]); w = w * w * (3 - 2 * w) * 0.5 + w * 0.5
+    return a["ah"] + (b["ah"] - a["ah"]) * w, (a["ac"][0] + (b["ac"][0] - a["ac"][0]) * w, a["ac"][1] + (b["ac"][1] - a["ac"][1]) * w)
 
 def hole(src):
-    """Centre and radius of the shadow: the dark disc enclosed by the bright ring."""
-    g = src.max(axis=2); ys, xs = np.nonzero(g > 0.25)
-    cx = (xs.min() + xs.max()) / 2.0
+    """Centre and radius of the shadow, measured once: the widest dark gap on the centre column, centred on the lower arc."""
+    g = src.max(axis=2); ys, xs = np.nonzero(g > 0.25); cx = (xs.min() + xs.max()) / 2.0
     col = g[:, int(cx) - 3:int(cx) + 4].mean(axis=1); yb = np.nonzero(col > 0.25)[0]
-    gaps = [(yb[i + 1] - yb[i], yb[i], yb[i + 1]) for i in range(len(yb) - 1)]
-    _, y0, y1 = max(gaps)                                             # the widest dark gap on the centre column is the shadow
-    return np.array([cx, (y0 + y1) / 2.0]), (y1 - y0) / 2.0
+    _, y0, y1 = max((yb[i + 1] - yb[i], yb[i], yb[i + 1]) for i in range(len(yb) - 1))
+    low = np.nonzero(g[int(y1) + 40:int(y1) + 90] > 0.25)[1]           # the arc under the disk is symmetric about the hole
+    return np.array([(low.min() + low.max()) / 2.0, (y0 + y1) / 2.0]), (y1 - y0) / 2.0
 
 stars = cv2.imread(STARS).astype(np.float32) / 255.0
-for n, (t, s, (hx, hy), fi, u, ah, ac) in enumerate(SHOTS, start=1):
-    src = grab(t); c, r = hole(src)
-    M = np.array([[s, 0, hx - c[0] * s], [0, s, hy - c[1] * s]])
-    pl = np.clip(cv2.warpAffine(src, M, (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0, 1)
-    k = 1.0 + 0.10 * u
-    st = cv2.warpAffine(stars, np.array([[k, 0, hx - 540 * k], [0, k, hy + 260 - 900 * k]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-    yy, xx = np.mgrid[0:H, 0:W]; d = np.hypot(xx - hx, yy - hy) / (r * s)
-    keep = np.clip((d - 1.0) / 0.25, 0, 1)[..., None] * (1 - np.clip(pl.max(axis=2, keepdims=True) * 4, 0, 1))   # no stars in the shadow or through bright gas
+YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
+
+def frame(i, src, c, r):
+    t = i / FPS; x = i / (N - 1.0); u = 0.35 * x + 0.65 * x * x          # the fall keeps gathering speed
+    s = S0 / (1 - (1 - S0 / S1) * u)                                  # growth of something you are really approaching
+    hx = 540 + 7 * math.sin(0.9 * t + 0.3); hy = 640 + 60 * u + 5 * math.sin(0.7 * t + 1.2)
+    pl = np.clip(cv2.warpAffine(src, np.array([[s, 0, hx - c[0] * s], [0, s, hy - c[1] * s]]), (W, H), flags=cv2.INTER_LANCZOS4, borderValue=0), 0, 1)
+    k = 1.0 + 0.10 * u; ang = math.radians(0.9 * t)                   # stars: slow push, slight turn and sideways drift
+    R = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]]) * k
+    tr = np.array([hx + 6 * t, hy + 260]) - R @ np.array([540.0, 900.0])
+    st = cv2.warpAffine(stars, np.hstack([R, tr[:, None]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    d = np.hypot(XX - hx, YY - hy) / (r * s)
+    keep = np.clip((d - 1.0) / 0.25, 0, 1)[..., None] * (1 - np.clip(pl.max(axis=2, keepdims=True) * 4, 0, 1))   # none in the shadow or through bright gas
     bg = pl + st * keep * 0.9
-    a = cv2.imread(f"{SEQ}/f_{fi:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
-    dist = 9.6 - 1.6 * u; ka = ah * H / (1.9 * a.shape[0] * LENS / (dist * 36.0))
-    a = cv2.resize(a, (round(a.shape[1] * ka), round(a.shape[0] * ka)), interpolation=cv2.INTER_AREA if ka < 1 else cv2.INTER_LANCZOS4)
-    lay = np.zeros((H, W, 4), np.float32); x0, y0 = int(ac[0] - a.shape[1] / 2), int(ac[1] - a.shape[0] / 2)
-    xa, ya = max(0, x0), max(0, y0); xb, yb = min(W, x0 + a.shape[1]), min(H, y0 + a.shape[0])
-    lay[ya:yb, xa:xb] = a[ya - y0:yb - y0, xa - x0:xb - x0]; lay = np.clip(lay, 0, 1); al = lay[..., 3:4]
-    wrap = cv2.GaussianBlur(np.clip(bg - 0.5, 0, 1), (0, 0), 16) * al * 0.22
-    out = bg * (1 - al) + lay[..., :3] * al + wrap
-    cv2.imwrite(f"{sys.argv[1]}_{n}.png", (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)); print(n, c, r, flush=True)
+    a = cv2.imread(f"{SEQ}/f_{i + 1:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
+    ah, ac = key_at(u); dist = 9.6 - 1.6 * u; ka = ah * H / (1.9 * a.shape[0] * LENS / (dist * 36.0))
+    if ka < 0.8: a = cv2.resize(a, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA); ka *= 2
+    ax = ac[0] + 4 * math.sin(0.8 * t + 2.0); ay = ac[1] + 5 * math.sin(0.6 * t)
+    Ma = np.array([[ka, 0, ax - a.shape[1] * ka / 2], [0, ka, ay - a.shape[0] * ka / 2]])
+    lay = np.clip(cv2.warpAffine(a, Ma, (W, H), flags=cv2.INTER_CUBIC, borderValue=0), 0, 1); al = lay[..., 3:4]
+    rgb = lay[..., :3]
+    # light from the disk: a warm grade that is strongest on the side facing the hole, an orange rim on the edges that
+    # look toward it, and a soft spill of the brightest gas over the silhouette
+    glow = cv2.GaussianBlur(pl, (0, 0), 60); lum = float(np.clip(pl.mean() * 6, 0.5, 1.6))
+    face = np.clip(1.15 - (YY - (ay - 260)) / 620.0, 0.25, 1.0)[..., None]          # head and shoulders catch more than the boots
+    tint = np.array([0.30, 0.55, 1.0], np.float32)                                # BGR: red-orange
+    rgb = rgb * (1 - 0.30 * face * (1 - tint)) * (0.92 + 0.10 * face * lum)
+    a1 = al[..., 0]; dirx, diry = hx - ax, (hy - ay)                              # toward the hole
+    nrm = math.hypot(dirx, diry); sh = 7.0
+    moved = cv2.warpAffine(a1, np.array([[1, 0, -dirx / nrm * sh], [0, 1, -diry / nrm * sh]]), (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
+    rim = cv2.GaussianBlur(np.clip(a1 - moved, 0, 1), (0, 0), 2.2)[..., None] * al
+    rgb = rgb + rim * np.array([0.10, 0.42, 1.0], np.float32) * 0.85 * lum
+    edge = np.clip(1 - cv2.GaussianBlur(a1, (0, 0), 7) ** 3, 0, 1)[..., None]          # only the outline, the body stays solid
+    wrap = cv2.GaussianBlur(np.clip(bg - 0.45, 0, 1), (0, 0), 18) * al * edge * 0.45
+    out = bg * (1 - al) + rgb * al + wrap
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+def reader():
+    return subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-i", SIM, "-vf", f"fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+
+out = sys.argv[1]; rd = reader(); c = r = None; enc = None
+want = None if out.endswith(".mp4") else [int(v) for v in sys.argv[2:]]
+if want is None:
+    enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                            "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+for i in range(N):
+    src = np.frombuffer(rd.stdout.read(1080 * 1080 * 3), np.uint8).reshape(1080, 1080, 3).astype(np.float32) / 255.0
+    if c is None: c, r = hole(src); print("hole", c, r, flush=True)
+    if want is None: enc.stdin.write(frame(i, src, c, r).tobytes())
+    elif i in want: cv2.imwrite(f"{out}_{want.index(i) + 1}.png", frame(i, src, c, r))
+rd.kill()
+if enc: enc.stdin.close(); enc.wait()
