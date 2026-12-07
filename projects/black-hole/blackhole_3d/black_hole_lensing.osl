@@ -1,0 +1,82 @@
+/* Light paths around a non-rotating black hole, traced for every camera ray that enters the "lens volume" sphere.
+   Units: the scene is scaled so the event horizon radius (Schwarzschild radius) is `Rs`.
+   Each ray is stepped along its curved path; wherever it crosses the thin accretion disk it picks up that point's
+   glow. Rays that curl around the hole cross the disk again and again, which is what paints the arc over the top,
+   the smaller arc underneath and the thin photon ring. Rays that fall inside the horizon return pure black. */
+float fbm(point p, int oct) { float s = 0, a = 0.5; point q = p; for (int i = 0; i < oct; i++) { s += a * noise("uperlin", q); q *= 2.07; a *= 0.5; } return s; }
+
+color disk_glow(float r, float phi, float Rin, float Rout, float Turb, output float alpha)
+{
+    float uu = clamp((r - Rin) / (Rout - Rin), 0, 1);
+    float lr = log(r);
+    float sw = phi + 3.4 * lr;                                       /* gas winds inward: features are sheared into spirals */
+    /* three scales of structure, all following the spiral flow */
+    float lanes = fbm(point(cos(sw) * 0.9, sin(sw) * 0.9, lr * 9.0), 5);                    /* broad bright and dark lanes */
+    float fil = fbm(point(cos(sw) * 3.0, sin(sw) * 3.0, lr * 34.0), 5);                     /* fine filaments along the orbit */
+    float hair = fbm(point(cos(sw) * 9.0, sin(sw) * 9.0, lr * 110.0), 3);                   /* hair-thin streaks */
+    float swirl = fbm(point(cos(phi + 1.2 * lr) * 2.4 + 5.0, sin(phi + 1.2 * lr) * 2.4, lr * 2.2), 5);   /* turbulent clumps and eddies */
+    float t1 = smoothstep(0.28, 0.72, lanes);
+    float t2 = 0.35 + 1.3 * pow(clamp(fil * 1.9, 0, 1.4), 1.6);
+    float t3 = 0.7 + 0.6 * hair;
+    float t4 = 0.45 + 1.1 * smoothstep(0.25, 0.75, swirl);
+    float tex = mix(1.0, (0.22 + 1.25 * t1) * t2 * t3 * t4, Turb);
+    float heat = pow(Rin / r, 2.3);                                  /* hotter and brighter toward the inner edge */
+    color hot = color(1.0, 0.95, 0.84), gold = color(1.0, 0.66, 0.22), amber = color(0.90, 0.33, 0.07), rust = color(0.50, 0.11, 0.03), brown = color(0.20, 0.045, 0.018);
+    color c = mix(hot, gold, smoothstep(0.0, 0.10, uu));
+    c = mix(c, amber, smoothstep(0.08, 0.36, uu));
+    c = mix(c, rust, smoothstep(0.30, 0.66, uu));
+    c = mix(c, brown, smoothstep(0.60, 1.0, uu));
+    c = mix(c, c * color(1.25, 0.95, 0.7), 0.5 * (1 - t1));           /* darker lanes run redder */
+    float edge = smoothstep(0.0, 0.03, uu) * pow(1 - smoothstep(0.30, 1.0, uu), 1.6);   /* long, gradual fade into the dark outer disk */
+    alpha = clamp(smoothstep(0.0, 0.03, uu) * (1 - smoothstep(0.80, 1.0, uu)) * (0.72 + 0.3 * clamp(tex, 0, 1.0)), 0, 1);   /* dense gas: the near side hides what is behind it */
+    return c * (heat + 0.05) * tex * edge;
+}
+
+shader black_hole_lensing(
+    point Center = point(0, 0, 0), float Rs = 1.0, float Rin = 2.7, float Rout = 13.0,
+    vector DiskNormal = vector(0, 0, 1), float Brightness = 9.0, float Turbulence = 1.0, float Stars = 1.0,
+    float Spin = 0.0,                                                /* rotates the disk pattern (animate for a turning disk) */
+    output color Color = 0)
+{
+    point cam = transform("camera", "world", point(0, 0, 0));
+    vector vel = normalize(P - cam);
+    vector pos = (P - Center) / Rs;
+    vector n = normalize(DiskNormal);
+    vector e1 = normalize(cross(n, vector(0.123, 0.456, 0.882))), e2 = cross(n, e1);
+    float h2 = dot(cross(pos, vel), cross(pos, vel));                        /* conserved along the path */
+    float R0 = length(pos) + 0.01;
+    color acc = 0; float trans = 1.0; int fell = 0;
+    for (int i = 0; i < 4000; i++) {
+        float r = length(pos);
+        if (r < 1.0) { fell = 1; break; }
+        if (r > R0 && dot(pos, vel) > 0) break;
+        float dt = clamp(0.045 * (r - 0.85), 0.004, 0.5);
+        vector a = -1.5 * h2 * pos / pow(r, 5.0);                      /* the bending term of the Schwarzschild metric */
+        vector vel2 = vel + a * dt; vector pos2 = pos + vel2 * dt;
+        float s0 = dot(pos, n), s1 = dot(pos2, n);
+        if (s0 * s1 < 0) {                                           /* crossed the disk plane during this step */
+            vector hit = pos + (pos2 - pos) * (s0 / (s0 - s1));
+            float rr = length(hit);
+            if (rr > Rin / Rs && rr < Rout / Rs) {
+                float al = 0; color g = disk_glow(rr * Rs, atan2(dot(hit, e2), dot(hit, e1)) + Spin, Rin, Rout, Turbulence, al);
+                acc += trans * g * Brightness; trans *= (1 - al);
+                if (trans < 0.01) break;
+            }
+        }
+        pos = pos2; vel = vel2;
+    }
+    if (fell == 0 && Stars > 0) {                                    /* escaped: a few tiny background stars */
+        vector d = normalize(vel);
+        float th = acos(clamp(d[2], -1, 1)), ph = atan2(d[1], d[0]);  /* sky coordinates of where the ray ends up */
+        float gx = ph * 46.0, gy = th * 46.0;
+        point cell = point(floor(gx), floor(gy), 0);
+        float pick = cellnoise(cell);
+        if (pick > 0.965 && th > 0.25 && th < 2.89) {
+            float cx = cell[0] + 0.25 + 0.5 * cellnoise(cell + 7.1), cy = cell[1] + 0.25 + 0.5 * cellnoise(cell + 13.7);
+            float dd = hypot((gx - cx) * sin(th), gy - cy);           /* round on the sky, not stretched */
+            float mag = (pick - 0.965) / 0.035;
+            acc += trans * Stars * mix(color(0.8, 0.88, 1.0), color(1.0, 0.86, 0.7), cellnoise(cell + 3.3)) * (1 - smoothstep(0.0, 0.03 + 0.02 * mag, dd)) * (0.5 + 2.2 * mag * mag);
+        }
+    }
+    Color = acc;
+}
