@@ -90,7 +90,7 @@ def setup(t):
     head = arm.matrix_world @ arm.pose.bones["Head"].head + Vector((0, 0, 0.12))
     chest = arm.matrix_world @ arm.pose.bones["Spine01"].head
     tgt = chest.lerp(head, 0.25 + 0.75 * u)
-    dist = 4.3 + (1.15 - 4.3) * u
+    dist = E_("HS_D0", 4.3) + (E_("HS_D1", 1.15) - E_("HS_D0", 4.3)) * u
     cd.lens = 50 + 15 * u
     cam.location = tgt + Vector((0.28 - 0.18 * u, -dist, 0.10 - 0.16 * u))
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
