@@ -46,8 +46,16 @@ def frame(i, src, c, r):
     tr = np.array([hx + 6 * t, hy + 260]) - R @ np.array([540.0, 900.0])
     st = cv2.warpAffine(stars, np.hstack([R, tr[:, None]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
     d = np.hypot(XX - hx, YY - hy) / (r / F * s)
-    keep = np.clip((d - 1.0) / 0.25, 0, 1)[..., None] * (1 - np.clip(pl.max(axis=2, keepdims=True) * 4, 0, 1))   # none in the shadow or through bright gas
+    keep = np.clip((d - RING) / 0.2, 0, 1)[..., None] * (1 - np.clip(pl.max(axis=2, keepdims=True) * 4, 0, 1))   # none in the shadow or through bright gas
     bg = pl + st * keep * 0.9
+    if PLATE:                                                         # nearer star layer and dust: only in the clean plate
+        k2 = 1.0 + 0.30 * u; a2 = math.radians(180 + 1.6 * t)
+        R2 = np.array([[math.cos(a2), -math.sin(a2)], [math.sin(a2), math.cos(a2)]]) * k2
+        t2 = np.array([hx - 11 * t, hy + 180]) - R2 @ np.array([540.0, 900.0])
+        st2 = cv2.warpAffine(stars, np.hstack([R2, t2[:, None]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        bg = bg + np.clip(st2 - 0.22, 0, 1) * 1.1 * keep               # only its brighter stars, sliding faster than the far field
+        bg = bg + dust(t, u, hx, hy) * np.clip((d - RING) / 0.2, 0, 1)[..., None]
+        return (np.clip(bg, 0, 1) * 255 + 0.5).astype(np.uint8)
     a = cv2.imread(f"{SEQ}/f_{i + 1:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
     ah, ac = key_at(u); dist = 9.6 - 1.6 * u; ka = ah * H / (1.9 * a.shape[0] * LENS / (dist * 36.0))
     if ka < 0.8: a = cv2.resize(a, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA); ka *= 2
@@ -70,6 +78,26 @@ def frame(i, src, c, r):
     wrap = cv2.GaussianBlur(np.clip(bg - 0.45, 0, 1), (0, 0), 18) * al * edge * 0.45
     out = bg * (1 - al) + rgb * al + wrap
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+PLATE = os.environ.get("PLATE") == "1"
+RING = 2.0                                                        # the thin photon ring sits at about twice the measured gap radius: nothing shows inside it
+_rng = np.random.default_rng(11); ND = 520
+DX, DY = _rng.uniform(-1.6, 1.6, ND), _rng.uniform(-2.6, 2.6, ND); DZ = _rng.uniform(0.0, 6.0, ND)
+DS, DB, DW = _rng.uniform(0.7, 1.5, ND), _rng.uniform(0.35, 1.0, ND), _rng.uniform(0.6, 1.4, ND)
+def dust(t, u, hx, hy):
+    """Grains at real depths in front of the camera: the nearer a grain, the faster it streams past (parallax). They also
+    drift inward and swirl slowly around the line of sight to the hole."""
+    img = np.zeros((H, W, 3), np.float32)
+    z = (DZ - 2.6 * u + 0.10 * t * DW) % 6.0 + 0.35                   # camera advance minus the grains' own fall toward the hole
+    ang = 0.05 * t * DW; ca, sa = np.cos(ang), np.sin(ang)
+    x = (DX * ca - DY * sa) * (1 - 0.012 * t); y = (DX * sa + DY * ca) * (1 - 0.012 * t)
+    px = hx + 620.0 * x / z; py = hy + 620.0 * y / z
+    fade = np.clip((z - 0.35) / 0.5, 0, 1) * np.clip((6.35 - z) / 1.2, 0, 1)
+    for i in range(ND):
+        if not (-10 < px[i] < W + 10 and -10 < py[i] < H + 10): continue
+        rad = min(3.2, max(0.7, 1.5 * DS[i] / z[i])); b = DB[i] * fade[i] * min(1.0, 0.25 + 0.5 / z[i])
+        cv2.circle(img, (int(px[i] * 16), int(py[i] * 16)), int(rad * 16), (0.50 * b, 0.72 * b, 1.0 * b), -1, cv2.LINE_AA, 4)
+    return cv2.GaussianBlur(img, (0, 0), 0.9) + cv2.GaussianBlur(img, (0, 0), 3.0) * 0.5
 
 def reader():
     return subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-i", SIM, "-vf", f"fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
