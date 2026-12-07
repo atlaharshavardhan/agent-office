@@ -77,6 +77,8 @@ def light(name, loc, energy, color, size, tgt):
     o.visible_glossy = False                                         # lights the suit edge, never shows as a patch in the visor
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 light("Rim L", (-2.5, 3.0, 2.6), E_("HS_RIM", 60), (0.55, 0.7, 1.0), 2.0, (0, 0, 1.5))
+if E_("HS_FILL", 0) > 0:                                           # soft neutral fill so the suit keeps its white under strongly coloured disk light
+    light("Fill", (0.6, -3.2, 2.6), E_("HS_FILL", 0), (1.0, 0.96, 0.9), 3.0, (0, 0, 1.5))
 light("Rim R", (2.8, 2.5, 1.2), E_("HS_RIM", 60) * 0.6, (0.55, 0.7, 1.0), 2.0, (0, 0, 1.3))
 
 cd = bpy.data.cameras.new("Cam"); cd.sensor_fit = "VERTICAL"; cd.sensor_height = 36; cd.clip_start = 0.05
