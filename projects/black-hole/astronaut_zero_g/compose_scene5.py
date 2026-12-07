@@ -29,13 +29,14 @@ def hole(src):
 def state(t):
     x = t / DUR; u = 0.25 * x + 0.75 * x * x                          # the fall keeps accelerating
     s = 4.3 * (17.0 / 4.3) ** u                                       # hole growth: the shadow ends up filling the frame
-    hx = 540 + 6 * math.sin(0.8 * t + 0.3); hy = 700 + 230 * smooth(0, 1, u) + 5 * math.sin(0.6 * t + 1.0)
+    hx = 540 + 6 * math.sin(0.8 * t + 0.3); hy = 700 + 130 * smooth(0, 1, u) + 5 * math.sin(0.6 * t + 1.0)
     dim = 1.0 - 0.80 * smooth(0.30, 1.0, x)                           # the outside universe fades behind him
     ah = 0.40 * (0.15 / 0.40) ** smooth(0.0, 0.92, x)                 # he recedes from the camera, into the hole
     k = smooth(0.05, 0.85, x)
     ax = 535 + (hx - 535) * k + 4 * math.sin(0.8 * t + 2.0); ay = 1270 + (hy + 40 - 1270) * k + 5 * math.sin(0.6 * t)
-    vis = 1.0 - smooth(0.62, 0.90, x)                                 # crossing: his light no longer reaches the camera
-    return u, s, hx, hy, dim, ah, ax, ay, vis
+    vis = 1.0 - smooth(0.76, 0.95, x)                                 # crossing: his light no longer reaches the camera
+    adim = 1.0 - 0.75 * smooth(0.55, 0.95, x)                         # his suit keeps its detail until close to the crossing
+    return u, s, hx, hy, dim, ah, ax, ay, vis, adim
 
 def background(t, src, c, r):
     u, s, hx, hy, dim, *_ = state(t)
@@ -51,7 +52,7 @@ def background(t, src, c, r):
     return (pl * red + st * keep * 0.9) * dim, pl
 
 def astronaut(t, i, bg, pl):
-    u, s, hx, hy, dim, ah, ax, ay, vis = state(t)
+    u, s, hx, hy, dim, ah, ax, ay, vis, adim = state(t)
     j = 1 + int(round(i * (NSEQ - 1) / (N - 1.0)))
     a = cv2.imread(f"{SEQ}/f_{j:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
     ka = ah * H / (1.9 * a.shape[0] * LENS / (8.0 * 36.0))
@@ -62,7 +63,7 @@ def astronaut(t, i, bg, pl):
     tint = np.array([0.30, 0.55, 1.0], np.float32)
     face = np.clip(1.15 - (YY - (ay - 650 * ah)) / (1550.0 * ah), 0.25, 1.0)[..., None]
     rgb = lay[..., :3] * (1 - 0.30 * face * (1 - tint)) * (0.92 + 0.10 * face * lum)
-    rgb = rgb * (0.12 + 0.88 * dim ** 0.7) * (np.array([0.5, 0.75, 1.0], np.float32) ** (1.2 * (1 - dim)))    # he dims and reddens with the light
+    rgb = rgb * (0.12 + 0.88 * adim ** 0.7) * (np.array([0.5, 0.75, 1.0], np.float32) ** (1.2 * (1 - adim)))    # he dims and reddens with the light
     dx, dy = hx - ax, hy - ay; nrm = max(1.0, math.hypot(dx, dy)); sh = max(2.0, 17.0 * ah)
     if nrm < 60: dx, dy, nrm = 0.0, -1.0, 1.0
     moved = cv2.warpAffine(a1, np.array([[1, 0, -dx / nrm * sh], [0, 1, -dy / nrm * sh]]), (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
