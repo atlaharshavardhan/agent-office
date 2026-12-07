@@ -11,6 +11,8 @@ W, H, FPS = 1080, 1920, 30
 SIM, STARS, SEQ = os.environ["SIM"], os.environ["STARS"], os.environ["ASTRO_SEQ"]
 DUR, T0, LENS = float(os.environ.get("ZG_DUR", "7")), float(os.environ.get("SIM_T0", "0.6")), 140.0
 N = int(DUR * FPS)
+SRC = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", SIM], capture_output=True, text=True).stdout.strip())   # square footage: 1080 or 3840 (4K)
+F = SRC / 1080.0
 S0, S1 = float(os.environ.get("SIM_S0", "2.7")), float(os.environ.get("SIM_S1", "4.3"))
 KEYS = [dict(ah=0.40, ac=(560, 1390), u=0.00), dict(ah=0.42, ac=(545, 1370), u=0.35),
         dict(ah=0.43, ac=(540, 1330), u=0.68), dict(ah=0.40, ac=(535, 1270), u=1.00)]
@@ -24,9 +26,9 @@ def key_at(u):
 def hole(src):
     """Centre and radius of the shadow, measured once: the widest dark gap on the centre column, centred on the lower arc."""
     g = src.max(axis=2); ys, xs = np.nonzero(g > 0.25); cx = (xs.min() + xs.max()) / 2.0
-    col = g[:, int(cx) - 3:int(cx) + 4].mean(axis=1); yb = np.nonzero(col > 0.25)[0]
+    col = g[:, int(cx - 3 * F):int(cx + 4 * F)].mean(axis=1); yb = np.nonzero(col > 0.25)[0]
     _, y0, y1 = max((yb[i + 1] - yb[i], yb[i], yb[i + 1]) for i in range(len(yb) - 1))
-    low = np.nonzero(g[int(y1) + 40:int(y1) + 90] > 0.25)[1]           # the arc under the disk is symmetric about the hole
+    low = np.nonzero(g[int(y1 + 40 * F):int(y1 + 90 * F)] > 0.25)[1]           # the arc under the disk is symmetric about the hole
     return np.array([(low.min() + low.max()) / 2.0, (y0 + y1) / 2.0]), (y1 - y0) / 2.0
 
 stars = cv2.imread(STARS).astype(np.float32) / 255.0
@@ -36,12 +38,14 @@ def frame(i, src, c, r):
     t = i / FPS; x = i / (N - 1.0); u = 0.35 * x + 0.65 * x * x          # the fall keeps gathering speed
     s = S0 / (1 - (1 - S0 / S1) * u)                                  # growth of something you are really approaching
     hx = 540 + 7 * math.sin(0.9 * t + 0.3); hy = 640 + 60 * u + 5 * math.sin(0.7 * t + 1.2)
-    pl = np.clip(cv2.warpAffine(src, np.array([[s, 0, hx - c[0] * s], [0, s, hy - c[1] * s]]), (W, H), flags=cv2.INTER_LANCZOS4, borderValue=0), 0, 1)
+    se = s / F                                                        # scale relative to the footage's real pixels
+    if se < 0.6: src = cv2.resize(src, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA); se *= 2; c = c / 2
+    pl = np.clip(cv2.warpAffine(src, np.array([[se, 0, hx - c[0] * se], [0, se, hy - c[1] * se]]), (W, H), flags=cv2.INTER_AREA if se < 1 else cv2.INTER_LANCZOS4, borderValue=0), 0, 1)
     k = 1.0 + 0.10 * u; ang = math.radians(0.9 * t)                   # stars: slow push, slight turn and sideways drift
     R = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]]) * k
     tr = np.array([hx + 6 * t, hy + 260]) - R @ np.array([540.0, 900.0])
     st = cv2.warpAffine(stars, np.hstack([R, tr[:, None]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-    d = np.hypot(XX - hx, YY - hy) / (r * s)
+    d = np.hypot(XX - hx, YY - hy) / (r / F * s)
     keep = np.clip((d - 1.0) / 0.25, 0, 1)[..., None] * (1 - np.clip(pl.max(axis=2, keepdims=True) * 4, 0, 1))   # none in the shadow or through bright gas
     bg = pl + st * keep * 0.9
     a = cv2.imread(f"{SEQ}/f_{i + 1:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
@@ -76,7 +80,7 @@ if want is None:
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                             "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 for i in range(N):
-    src = np.frombuffer(rd.stdout.read(1080 * 1080 * 3), np.uint8).reshape(1080, 1080, 3).astype(np.float32) / 255.0
+    src = np.frombuffer(rd.stdout.read(SRC * SRC * 3), np.uint8).reshape(SRC, SRC, 3).astype(np.float32) / 255.0
     if c is None: c, r = hole(src); print("hole", c, r, flush=True)
     if want is None: enc.stdin.write(frame(i, src, c, r).tobytes())
     elif i in want: cv2.imwrite(f"{out}_{want.index(i) + 1}.png", frame(i, src, c, r))
