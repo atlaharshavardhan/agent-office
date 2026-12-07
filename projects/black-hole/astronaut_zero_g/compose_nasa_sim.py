@@ -76,9 +76,13 @@ def frame(i, src, c, r):
     rgb = rgb + rim * np.array([0.10, 0.42, 1.0], np.float32) * 0.85 * lum
     edge = np.clip(1 - cv2.GaussianBlur(a1, (0, 0), 7) ** 3, 0, 1)[..., None]          # only the outline, the body stays solid
     wrap = cv2.GaussianBlur(np.clip(bg - 0.45, 0, 1), (0, 0), 18) * al * edge * 0.45
+    if FG:                                                            # astronaut only, straight alpha, full frame: lays exactly over the plate
+        c_ = np.clip((rgb * al + wrap) / np.maximum(al, 1e-4), 0, 1)
+        return (np.dstack([c_ * (al > 0.002), al]) * 255 + 0.5).astype(np.uint8)
     out = bg * (1 - al) + rgb * al + wrap
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
+FG = os.environ.get("FG") == "1"                                      # FG=1: write the astronaut foreground as RGBA PNGs (OUT is a directory or prefix)
 PLATE = os.environ.get("PLATE") in ("1", "2"); WITH_ASTRO = os.environ.get("PLATE") != "1"   # PLATE=1 clean plate, PLATE=2 plate + astronaut
 RING = 2.0                                                        # the thin photon ring sits at about twice the measured gap radius: nothing shows inside it
 _rng = np.random.default_rng(11); ND = 520
@@ -103,14 +107,16 @@ def reader():
     return subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", str(T0), "-i", SIM, "-vf", f"fps={FPS},format=bgr24", "-frames:v", str(N), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 
 out = sys.argv[1]; rd = reader(); c = r = None; enc = None
-want = None if out.endswith(".mp4") else [int(v) for v in sys.argv[2:]]
-if want is None:
+want = None if (out.endswith(".mp4") or (FG and len(sys.argv) == 2)) else [int(v) for v in sys.argv[2:]]
+if want is None and FG: os.makedirs(out, exist_ok=True)
+elif want is None:
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                             "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 for i in range(N):
     src = np.frombuffer(rd.stdout.read(SRC * SRC * 3), np.uint8).reshape(SRC, SRC, 3).astype(np.float32) / 255.0
     if c is None: c, r = hole(src); print("hole", c, r, flush=True)
-    if want is None: enc.stdin.write(frame(i, src, c, r).tobytes())
+    if want is None and FG: cv2.imwrite(f"{out}/f_{i + 1:04d}.png", frame(i, src, c, r))
+    elif want is None: enc.stdin.write(frame(i, src, c, r).tobytes())
     elif i in want: cv2.imwrite(f"{out}_{want.index(i) + 1}.png", frame(i, src, c, r))
 rd.kill()
 if enc: enc.stdin.close(); enc.wait()
