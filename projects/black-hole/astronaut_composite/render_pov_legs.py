@@ -22,12 +22,13 @@ def rot(bone, rx=0, ry=0, rz=0):
     pb.rotation_quaternion = R.inverted() @ q @ R
 
 def pose(t):
-    """Legs stretched ahead, slowly pedalling; the whole body sways a little."""
-    a, b = math.sin(t * 1.9), math.sin(t * 1.9 + math.pi)
-    k1, k2 = math.sin(t * 1.9 - 0.9), math.sin(t * 1.9 + math.pi - 0.9)
-    rot("thigh.R", rx=TH + 11 * a, ry=-4); rot("shin.R", rx=SH - 14 * max(k1, -0.3))
-    rot("thigh.L", rx=TH + 11 * b, ry=4);  rot("shin.L", rx=SH - 14 * max(k2, -0.3))
-    rot("foot.R", rx=6 * k1); rot("foot.L", rx=6 * k2)
+    """Legs stretched ahead, drifting slowly with a small tremble."""
+    a, b = math.sin(t * 1.5), math.sin(t * 1.5 + math.pi)               # slow drift of the legs
+    k1, k2 = math.sin(t * 1.5 - 0.9), math.sin(t * 1.5 + math.pi - 0.9)
+    j = lambda f, p: 0.9 * math.sin(t * f + p) + 0.5 * math.sin(t * f * 1.73 + p * 2.1)   # small tremble, degrees
+    rot("thigh.R", rx=TH + 4.5 * a + j(23, 0.0), ry=-4 + 0.6 * j(19, 1.0)); rot("shin.R", rx=SH - 6 * k1 + j(29, 2.0))
+    rot("thigh.L", rx=TH + 4.5 * b + j(25, 3.0), ry=4 + 0.6 * j(21, 4.0));  rot("shin.L", rx=SH - 6 * k2 + j(27, 5.0))
+    rot("foot.R", rx=5 * k1 + 1.5 * j(31, 6.0)); rot("foot.L", rx=5 * k2 + 1.5 * j(33, 7.0))
     cam.location = CAM + Vector((0.008 * math.sin(t * 0.8), 0, 0.006 * math.sin(t * 1.1 + 1)))
     cam.rotation_euler = (TGT - CAM).to_track_quat("-Z", "Z").to_euler()
     cam.rotation_euler.rotate_axis("Z", math.radians(180 + 1.5 * math.sin(t * 0.6)))   # body at the bottom of frame, feet pointing up-screen
