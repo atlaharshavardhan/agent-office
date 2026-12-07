@@ -55,7 +55,7 @@ def frame(i, src, c, r):
         st2 = cv2.warpAffine(stars, np.hstack([R2, t2[:, None]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
         bg = bg + np.clip(st2 - 0.22, 0, 1) * 1.1 * keep               # only its brighter stars, sliding faster than the far field
         bg = bg + dust(t, u, hx, hy) * np.clip((d - RING) / 0.2, 0, 1)[..., None]
-        return (np.clip(bg, 0, 1) * 255 + 0.5).astype(np.uint8)
+        if not WITH_ASTRO: return (np.clip(bg, 0, 1) * 255 + 0.5).astype(np.uint8)
     a = cv2.imread(f"{SEQ}/f_{i + 1:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
     ah, ac = key_at(u); dist = 9.6 - 1.6 * u; ka = ah * H / (1.9 * a.shape[0] * LENS / (dist * 36.0))
     if ka < 0.8: a = cv2.resize(a, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA); ka *= 2
@@ -79,7 +79,7 @@ def frame(i, src, c, r):
     out = bg * (1 - al) + rgb * al + wrap
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
-PLATE = os.environ.get("PLATE") == "1"
+PLATE = os.environ.get("PLATE") in ("1", "2"); WITH_ASTRO = os.environ.get("PLATE") != "1"   # PLATE=1 clean plate, PLATE=2 plate + astronaut
 RING = 2.0                                                        # the thin photon ring sits at about twice the measured gap radius: nothing shows inside it
 _rng = np.random.default_rng(11); ND = 520
 DX, DY = _rng.uniform(-1.6, 1.6, ND), _rng.uniform(-2.6, 2.6, ND); DZ = _rng.uniform(0.0, 6.0, ND)
