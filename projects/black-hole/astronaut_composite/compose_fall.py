@@ -1,4 +1,4 @@
-"""Falling shot from behind: the astronaut keeps his pose and screen position, the black hole pushes in faster and faster.
+"""Falling shot from behind: the astronaut keeps his pose and orientation and falls away from the camera into the hole, which pushes in as he goes.
 
 Background = the clean (no station) tail of the 4K source, slowed to fill the shot, behind the same star canvas
 and feather mask used in v4/v5. Astronaut = RGBA sequence from render_fall_anim.py.
@@ -26,7 +26,7 @@ def smooth(a, b, t):
 
 def zoom(t):
     u = t / DUR
-    return 1.8 * (2.75 / 1.8) ** (0.3 * u + 0.7 * u ** 2.6)          # slow drift first, then accelerating toward the hole
+    return 1.8 * (2.3 / 1.8) ** (0.3 * u + 0.7 * u ** 2.6)          # slow drift first, then accelerating toward the hole
 
 def shake(t, amp):
     """Slow float plus a faint tremble, in pixels."""
@@ -57,7 +57,15 @@ def frame(i, src):
     j = min(i + 1, N)
     legs = cv2.imread(f"{LEGS}/f_{j:04d}.png", cv2.IMREAD_UNCHANGED).astype(np.float32) / 255.0
     d = shake(t + 10, 3.0)                                           # the body floats slightly against the view
-    Ml = np.array([[1.0, 0, d[0]], [0, 1.0, 800 + d[1]]])
+    u = t / DUR
+    g = 0.25 * u + 0.75 * u ** 2.4                                   # he pulls away from the camera, faster and faster
+    sc = 1.0 * (0.40 / 1.0) ** g                                     # size on screen: 100% -> 40%
+    cx, cy = 540 + d[0], 1340 + (880 - 1340) * g + d[1]              # body centre climbs toward the shadow
+    if sc < 0.98:
+        nw = max(2, round(legs.shape[1] * sc))
+        legs = cv2.resize(legs, (nw, nw), interpolation=cv2.INTER_AREA)
+    r_ = sc * 1080 / legs.shape[1]
+    Ml = np.array([[r_, 0, cx - 540 * sc], [0, r_, cy - 540 * sc]])
     lay = np.clip(cv2.warpAffine(legs, Ml, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0, 1)
     out = out * (1 - lay[..., 3:4]) + lay[..., :3] * lay[..., 3:4]
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
