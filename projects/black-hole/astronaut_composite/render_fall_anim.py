@@ -59,9 +59,11 @@ def light(name, loc, energy, color, size, tgt=(0, 0, 0.5)):
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 UP = E_("FALL_ROLL", 188) > 90                                           # head toward the hole (top of frame)
-light("Disk Ahead", (0.0, -3.0, 4.5) if UP else (0.0, -4.0, -1.5), 1400, (1.0, 0.72, 0.42), 4.0)    # the hole, beyond his feet: warm rim on legs and arms
-light("Disk Side", (3.5, -2.0, 1.5) if UP else (-3.5, -2.0, 0.0), 500, (1.0, 0.76, 0.48), 3.0)
-light("Back Fill", (0.8, 4.0, 2.5), 110, (0.75, 0.82, 1.0), 4.0)        # soft fill on the back we are looking at
+KEYM, BACKM = E_("FALL_KEY", 1.0), E_("FALL_BACK", 1.0)   # light multipliers: warm disk glow ahead, cool fill on his back
+light("Disk Ahead", (0.0, -3.0, 4.5) if UP else (0.0, -4.0, -1.5), 1400 * KEYM, (1.0, 0.72, 0.42), 4.0)    # the hole, beyond his feet: warm rim on legs and arms
+light("Disk Side", (3.5, -2.0, 1.5) if UP else (-3.5, -2.0, 0.0), 500 * KEYM, (1.0, 0.76, 0.48), 3.0)
+light("Disk Left", (-3.5, -2.0, 2.5), 450 * KEYM, (1.0, 0.74, 0.44), 3.0)                   # the disk spans both sides of him
+light("Back Fill", (0.8, 4.0, 2.5), 110 * BACKM, (0.75, 0.82, 1.0), 4.0)        # soft fill on the back we are looking at
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.004, 0.004, 0.006, 1)
 r = sc.render

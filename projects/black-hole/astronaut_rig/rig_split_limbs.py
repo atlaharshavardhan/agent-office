@@ -32,6 +32,19 @@ for p in LEG:
     on_r = (legw > 0) & (x < MID); on_l = (legw > 0) & (x >= MID)
     W[r, on_r] += W[l, on_r]; W[l, on_r] = 0
     W[l, on_l] += W[r, on_l]; W[r, on_l] = 0
+# 1b. the right hand was sculpted resting on the right thigh: surface lying on the thigh (within THIGH_R of its axis)
+#     is trouser fabric, so it follows the thigh, not the hand
+THIGH_R = float(os.environ.get("THIGH_R", "0.095"))
+hip, knee = np.array((-0.13, -0.02, 0.33)), np.array((-0.135, -0.21, 0.31))
+ab = knee - hip
+tt = np.clip(((co - hip) @ ab) / (ab @ ab), 0, 1)
+dth = np.linalg.norm(co - (hip + tt[:, None] * ab), axis=1)
+handw = W[[ix["hand.R"], ix["forearm.R"]]].sum(axis=0)
+onleg = (handw > 0) & (dth < THIGH_R) & (tt > 0.05)
+W[ix["thigh.R"], onleg] += handw[onleg]
+W[ix["hand.R"], onleg] = 0; W[ix["forearm.R"], onleg] = 0
+print("trouser vertices taken back from the right hand:", int(onleg.sum()))
+
 # 2. arms against legs: a vertex follows one or the other, never both
 for side in ("R", "L"):
     a = W[rows(ARM[1:], side)].sum(axis=0)                          # forearm + hand
