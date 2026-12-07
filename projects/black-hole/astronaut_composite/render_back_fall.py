@@ -5,7 +5,7 @@ import bpy, math, os, sys
 from mathutils import Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
 mode, out = sys.argv[1], sys.argv[2]
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "astronaut_rig", "astronaut_rigged.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "astronaut_rig", os.environ.get("RIG_FILE", "astronaut_rigged_split.blend")))
 sc = bpy.context.scene
 for o in list(bpy.data.objects):
     if o.name.startswith("Pose") or o.type in ("LIGHT", "CAMERA"):
@@ -25,8 +25,8 @@ E_ = lambda k, d: float(os.environ.get(k, d))
 def pose(t):
     """Spread as far as this model allows: its right hand and its legs are fused in the mesh, so only the left arm opens fully."""
     s1, s2 = math.sin(t * 0.9), math.sin(t * 0.6 + 1.0)
-    rot("thigh.R", rx=E_("THR", 106) + 3 * s1); rot("shin.R", rx=E_("SHR", -72) + 4 * s2)
-    rot("thigh.L", rx=E_("THL", 96) + 3 * s2);  rot("shin.L", rx=E_("SHL", -92) + 4 * s1)
+    rot("thigh.R", rx=E_("THR", 106) + 3 * s1, ry=E_("LEG", 0)); rot("shin.R", rx=E_("SHR", -72) + 4 * s2)
+    rot("thigh.L", rx=E_("THL", 96) + 3 * s2, ry=-E_("LEG", 0));  rot("shin.L", rx=E_("SHL", -92) + 4 * s1)
     rot("upperarm.R", rx=E_("ARX", -10), ry=E_("ARMR", 16) + 3 * s1); rot("forearm.R", rx=E_("FRX", 15))
     rot("upperarm.L", ry=-E_("ARML", 95) + 4 * s2); rot("forearm.L", ry=-E_("FORE", 12))
     rot("head", rx=E_("HEAD", 0))
