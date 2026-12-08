@@ -7,6 +7,8 @@ import cv2, numpy as np, sys, os, math, subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 BG, FG, EARTH, FRONT = os.environ['BG'], os.environ['FG'], os.environ['EARTH'], os.environ['FRONT']
 FRIEND = os.environ.get('FRIEND')
+import glob, re
+KEYS = sorted(int(re.search(r'age_(\d+)', f).group(1)) for f in glob.glob(f'{FRIEND}/age_*.png')) if FRIEND else []
 HELMETOFF = os.environ.get('HELMETOFF')                             # RGBA still of the astronaut with the helmet under his arm (reunion)
 BGBLUR, BGDIM = float(os.environ.get('BG_BLUR', 0)), float(os.environ.get('BG_DIM', 1.0))
 BGS, BGY, BGX = float(os.environ.get('BG_SCALE', 0.8)), int(os.environ.get('BG_Y0', 250)), int(os.environ.get('BG_X', -6))   # how the black-hole clip sits in the left half
@@ -19,7 +21,7 @@ MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf'
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 # narration: 0-3.4 "a friend on Earth, both 25" | 3.4-6.4 "five hours near the black hole" | 6.4-9.6 "when you return... friend is 60" | 9.6+ "you're still 25"
-def prog(t): return smooth(4.2, 5.6, t)                             # one quick jump from the start state to the result: no intermediate readings
+def prog(t): return smooth(3.5, 6.5, t)                             # three seconds of steady ageing, in step with the timer
 def age(t): return 25 + 35 * prog(t)
 REUNION = lambda t: smooth(6.6, 7.4, t)                             # the two worlds merge: he is back, standing next to his friend
 def text(d, xy, s, font, fill, spacing=0):
@@ -36,7 +38,7 @@ def paste(dst, lay, cx, cy, s, rot=0.0, ycut=None):
 def friend_layer(a_years, size=420):
     """RGBA portrait of the friend at this age. Real portraits are cross-dissolved between the four ages; otherwise a labelled placeholder."""
     if FRIEND:
-        ks = [25, 35, 45, 60]; j = max(0, min(2, np.searchsorted(ks, a_years, side='right') - 1)); u = (a_years - ks[j]) / (ks[j + 1] - ks[j])
+        ks = KEYS; j = max(0, min(len(ks) - 2, np.searchsorted(ks, a_years, side='right') - 1)); u = float(np.clip((a_years - ks[j]) / (ks[j + 1] - ks[j]), 0, 1))   # every portrait found is a keyframe
         A, B = [cv2.resize(cv2.imread(f'{FRIEND}/age_{k}.png', -1), (size, int(size * 1.25))).astype(np.float32) / 255 for k in (ks[j], ks[j + 1])]
         out = A * (1 - u) + B * u
         hh, ww = out.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
@@ -60,7 +62,10 @@ def frame(t):
     left0 = left.copy()
     a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1)
     if a is None: a = cv2.imread(FRONT, -1)                          # until the animated frames exist, the still stands in
-    a = a.astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
+    a = a.astype(np.float32) / 255
+    gold = np.clip((a[..., 2] - a[..., 0] - 0.22) / 0.2, 0, 1)[..., None]            # the gold visor: red far above blue
+    hot = np.clip(a[..., :3] - 0.55, 0, None); a[..., :3] -= hot * 0.55 * gold                 # its glare is pulled down so the helmet detail holds
+    a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
     bob = 6 * math.sin(2 * math.pi * t / 3.7 + 0.6)
     left = paste(left, a, HW / 2, 1112 + bob, 1.6, 0, ycut=1215)        # head-and-shoulders, same scale as the friend
     # ---------- right world: Earth (dim, behind) + the friend's portrait ----------
@@ -75,9 +80,10 @@ def frame(t):
         e2 = cv2.resize(cv2.imread(f'{EARTH}/e_0200.jpg').astype(np.float32) / 255, (1500, 1500), interpolation=cv2.INTER_AREA) * 0.75
         meet[520:H] = e2[20:20 + H - 520, 210:1290]                  # Earth rising behind both of them
         meet *= np.clip((1500 - np.arange(H)) / 300.0, 0, 1)[:, None, None]
-        meet = paste(meet, friend_layer(60, 640), HW + HW / 2 - 55, 800, 1.0, ycut=1215)
+        fl = friend_layer(60, 640); fl[..., :3] = np.clip(fl[..., :3] * 1.10, 0, 1)
+        meet = paste(meet, fl, HW + HW / 2 - 20, 800, 1.0, ycut=1215)                               # both faces the same size, height and brightness
         fr = cv2.imread(HELMETOFF or FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.96, 0.99, 1.01], np.float32)
-        meet = paste(meet, fr, HW / 2 + 55, 1112 + bob, 1.6 * 960 / fr.shape[0], 0, ycut=1215)
+        meet = paste(meet, fr, HW / 2 + 20, 1132 + bob, 1.68 * 960 / fr.shape[0], 0, ycut=1215)
         img = img * (1 - r) + meet * r
     fin = smooth(7.6, 8.2, t)
     # ---------- 2D overlays ----------
@@ -85,16 +91,15 @@ def frame(t):
     for x, c in ((HW - 2, BLUE), (HW + 1, GOLD)):
         if r < 1: d.line([(x, 150), (x, 1560)], fill=A(c, 0.32 * (1 - r)), width=2)      # the divider dissolves when they meet
     lab = smooth(0.3, 1.0, t)
-    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE' if r < 0.5 else 'BACK AFTER 5 HOURS', F(INTER, 30), A(BLUE, lab), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab), spacing=4)
-    text(d, (HW + HW / 2, 215), 'ON EARTH' if r < 0.5 else '35 YEARS LATER', F(INTER, 30), A(GOLD, lab), spacing=4); text(d, (HW + HW / 2, 264), 'YOUR FRIEND', F(INTERX, 54), A(WHITE, lab), spacing=3)
+    lab2 = lab * (1 - r)                                             # the top labels leave at the reunion: the cards below name each person once
+    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE', F(INTER, 30), A(BLUE, lab2), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab2), spacing=4)
+    text(d, (HW + HW / 2, 215), 'ON EARTH', F(INTER, 30), A(GOLD, lab2), spacing=4); text(d, (HW + HW / 2, 264), 'YOUR FRIEND', F(INTERX, 54), A(WHITE, lab2), spacing=3)
     ct = smooth(0.8, 1.4, t) * (1 - fin)
     pj = prog(t)
     d.rounded_rectangle([40, 1262, HW - 40, 1368], 14, outline=A(BLUE, 0.55 * ct), width=2, fill=(8, 20, 34, int(150 * ct)))
-    text(d, (HW / 2, 1315), '00:00:00', F(MONO, 74), A(BLUE, ct * (1 - pj)) if pj < 0.5 else (0, 0, 0, 0)); text(d, (HW / 2, 1315), '05:00:00', F(MONO, 74), A(BLUE, ct * pj) if pj >= 0.5 else (0, 0, 0, 0)); text(d, (HW / 2, 1240), 'TIME NEAR BLACK HOLE', F(INTER, 22), A(BLUE, 0.9 * ct), spacing=4)
+    sec = int(round(pj * 18000)); text(d, (HW / 2, 1315), f'{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}', F(MONO, 74), A(BLUE, ct)); text(d, (HW / 2, 1240), 'YOUR TIME', F(INTER, 22), A(BLUE, 0.9 * ct), spacing=4)
     d.rounded_rectangle([HW + 40, 1262, W - 40, 1368], 14, outline=A(GOLD, 0.55 * ct), width=2, fill=(34, 24, 8, int(150 * ct)))
-    text(d, (HW + HW / 2, 1315), 'AGE 25', F(MONO, 74), A(GOLD, ct * (1 - pj)) if pj < 0.5 else (0, 0, 0, 0)); text(d, (HW + HW / 2, 1315), 'AGE 60', F(MONO, 74), A(GOLD, ct * pj) if pj >= 0.5 else (0, 0, 0, 0)); text(d, (HW + HW / 2, 1240), "FRIEND'S AGE", F(INTER, 22), A(GOLD, 0.9 * ct), spacing=4)
-    c1 = ct * (1 - smooth(3.2, 3.6, t)); text(d, (HW / 2, 1450), 'AGE 25', F(INTERX, 92), A(WHITE, c1)); text(d, (HW + HW / 2, 1450), 'AGE 25', F(INTERX, 92), A(GOLD, c1))
-    c2 = smooth(5.5, 5.9, t) * (1 - fin); text(d, (HW / 2, 1450), '5 HOURS', F(INTERX, 92), A(WHITE, c2)); text(d, (HW + HW / 2, 1450), '35 YEARS', F(INTERX, 92), A(GOLD, c2))
+    text(d, (HW + HW / 2, 1315), f'AGE {int(round(age(t)))}', F(MONO, 74), A(GOLD, ct)); text(d, (HW + HW / 2, 1240), "FRIEND'S AGE", F(INTER, 22), A(GOLD, 0.9 * ct), spacing=4)
     if fin > 0:                                                      # final comparison, one card per half
         for cx, col, who, ag, sub in ((HW / 2, BLUE, 'YOU', 'AGE 25', 'AFTER 5 HOURS'), (HW + HW / 2, GOLD, 'YOUR FRIEND', 'AGE 60', 'AFTER 35 YEARS')):
             d.rounded_rectangle([cx - 250, 1196, cx + 250, 1560], 26, fill=(0, 0, 0, int(235 * fin)), outline=A(col, 0.7 * fin), width=3)
