@@ -53,6 +53,13 @@ o_ = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmis
 tex.extension = "CLIP"
 nt.links.new(tex.outputs["Color"], em.inputs["Color"]); nt.links.new(em.outputs[0], o_.inputs["Surface"])
 em.inputs["Strength"].default_value = E_("HS_GLOW", 2.0)
+# reflection gain: mirror-like rays (the visor) can see the disk brighter than the light it casts on the suit, so the
+# reflection can be lifted without relighting him. REFL is driven per frame.
+lpn = nt.nodes.new("ShaderNodeLightPath"); REFL = nt.nodes.new("ShaderNodeMath"); REFL.operation = "MULTIPLY"; REFL.inputs[1].default_value = 0.0
+addn = nt.nodes.new("ShaderNodeMath"); addn.operation = "ADD"; addn.inputs[1].default_value = 1.0
+mulc = nt.nodes.new("ShaderNodeMixRGB"); mulc.blend_type = "MULTIPLY"; mulc.inputs["Fac"].default_value = 1.0
+nt.links.new(lpn.outputs["Is Glossy Ray"], REFL.inputs[0]); nt.links.new(REFL.outputs[0], addn.inputs[0])
+nt.links.new(tex.outputs["Color"], mulc.inputs["Color1"]); nt.links.new(addn.outputs[0], mulc.inputs["Color2"]); nt.links.new(mulc.outputs["Color"], em.inputs["Color"])
 plate.data.materials.append(m)
 plate.visible_camera = False                                         # never seen directly, only as light and reflection
 
@@ -74,7 +81,7 @@ STAR_MAP = mp
 def light(name, loc, energy, color, size, tgt):
     ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.color = color; ld.size = size
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
-    o.visible_glossy = False                                         # lights the suit edge, never shows as a patch in the visor
+    o.visible_glossy = os.environ.get("HS_RIM_GLOSSY") == "1"        # by default they light the suit edge but never show as a patch in the visor
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 light("Rim L", (-2.5, 3.0, 2.6), E_("HS_RIM", 60), (0.55, 0.7, 1.0), 2.0, (0, 0, 1.5))
 if E_("HS_FILL", 0) > 0:                                           # soft neutral fill so the suit keeps its white under strongly coloured disk light
@@ -106,6 +113,7 @@ def setup(t):
         v = smooth(0.25 * DUR, DUR, t)
         em.inputs["Strength"].default_value = E_("HS_GLOW", 2.0) * (1 + E_("HS_VANISH_GAIN", 26) * v ** 2.2)
         sc.view_settings.exposure = E_("HS_EXP", 0.0) + 1.6 * v ** 2
+    REFL.inputs[1].default_value = E_("HS_REFL0", 0.0) + (E_("HS_REFL1", 0.0) - E_("HS_REFL0", 0.0)) * u      # extra reflection brightness grows with the push-in
     STAR_MAP.inputs["Rotation"].default_value = (0.004 * t, 0.006 * t, 0.012 * t)       # stars drift slowly
     i = min(N, int(round(t * FPS)) + 1)
     img = bpy.data.images.load(os.path.join(PLATE, f"p_{i:04d}.jpg"), check_existing=True)
