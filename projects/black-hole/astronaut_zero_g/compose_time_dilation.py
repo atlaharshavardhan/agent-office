@@ -47,7 +47,7 @@ def frame(t):
     for k in range(n):
         fi = int(((pos + (k - (n - 1) / 2) * sp / FPS / max(1, n) * 1.0) * 30)) % 900
         acc = acc + cv2.imread(f'{EARTH}/e_{fi+1:04d}.jpg').astype(np.float32) / 255
-    e = acc / n; es = 0.58 + 0.03 * smooth(0, DUR, t); ew = int(1000 * es)
+    e = acc / n; es = float(os.environ.get('EARTH_SCALE', 0.58)) + 0.03 * smooth(0, DUR, t); ew = int(1000 * es)
     e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 1.25
     right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 880 - ew // 2
     sx0 = max(0, -ex); right[ey:ey + ew, max(0, ex):max(0, ex) + ew - 2 * sx0] = e[:, sx0:ew - sx0]
