@@ -37,6 +37,17 @@ for mat in bpy.data.materials:
         mul = nt_.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
         nt_.links.new(src_m, mr.inputs["Value"]); nt_.links.new(src_r, mul.inputs[0]); nt_.links.new(mr.outputs["Result"], mul.inputs[1])
         nt_.links.new(mul.outputs[0], rin)
+        if os.environ.get("HS_BLACK_VISOR") == "1":                  # visor as smooth black mirror glass: neutral tint, no bumps, near-zero roughness
+            mk = nt_.nodes.new("ShaderNodeMath"); mk.operation = "GREATER_THAN"; mk.inputs[1].default_value = 0.12; nt_.links.new(src_m, mk.inputs[0])
+            bc = bsdf.inputs["Base Color"]; mixc = nt_.nodes.new("ShaderNodeMixRGB"); mixc.inputs["Color2"].default_value = (0.66, 0.66, 0.66, 1)
+            nt_.links.new(mk.outputs[0], mixc.inputs["Fac"]); nt_.links.new(bc.links[0].from_socket, mixc.inputs["Color1"]); nt_.links.new(mixc.outputs[0], bc)
+            mixr = nt_.nodes.new("ShaderNodeMixRGB"); mixr.inputs["Color2"].default_value = (0.015, 0.015, 0.015, 1)
+            nt_.links.new(mk.outputs[0], mixr.inputs["Fac"]); nt_.links.new(mul.outputs[0], mixr.inputs["Color1"]); nt_.links.new(mixr.outputs[0], rin)
+            nin = bsdf.inputs["Normal"]
+            if nin.links:
+                geo = nt_.nodes.new("ShaderNodeNewGeometry"); mixn = nt_.nodes.new("ShaderNodeMixRGB")
+                nt_.links.new(mk.outputs[0], mixn.inputs["Fac"]); nt_.links.new(nin.links[0].from_socket, mixn.inputs["Color1"])
+                nt_.links.new(geo.outputs["Normal"], mixn.inputs["Color2"]); nt_.links.new(mixn.outputs[0], nin)
 
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
