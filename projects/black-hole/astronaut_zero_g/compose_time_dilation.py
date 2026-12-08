@@ -5,7 +5,7 @@ env: BG (b_%04d.png gold hole frames), FG (f_%04d.png astronaut RGBA), EARTH (e_
 import cv2, numpy as np, sys, os, math, subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 BG, FG, EARTH = os.environ['BG'], os.environ['FG'], os.environ['EARTH']
-W, H, FPS, DUR = 1080, 1920, 30, 12.8
+W, H, FPS, DUR = 1080, 1920, 30, 13.1
 HW = W // 2
 BLUE, GOLD, WHITE = (40, 165, 255), (255, 206, 64), (240, 244, 250)      # electric blue, golden yellow
 F = lambda n, s: ImageFont.truetype(n, s)
@@ -16,7 +16,7 @@ def smooth(a, b, x):
 # narration beats: 0-2.6 "something stranger" | 2.6-5.6 "near this black hole" | 5.6-8.2 "one hour passes" | 8.2-11.3 "seven years" | 11.3+ equation
 def prog(t): return smooth(3.0, 10.6, t)                            # one shared progress, so both counters stay in step
 def hour_secs(t): return float(np.interp(prog(t), [0, 0.5, 1], [523, 1800, 3600]))     # 00:08:43 -> 00:30:00 -> 01:00:00
-def years(t): return float(np.interp(prog(t), [0, 0.5, 1], [0.1, 3.5, 7.0]))           # YEAR 0.1 -> 3.5 -> 7
+def years(t): return float(np.interp(prog(t), [0, 0.5, 1], [1.0, 3.5, 7.0]))           # YEAR 1.0 -> 3.5 -> 7
 def earth_pos(t):                                                   # source seconds into the 30 s rotation: slow, then ramping hard
     n = 400; ts = np.linspace(0, t, n); sp = 0.5 + 13.5 * np.array([smooth(2.6, 9.5, x) for x in ts]) * np.array([1 - 0.75 * smooth(10.8, 12.5, x) for x in ts])
     return float(np.trapezoid(sp, ts)), float(sp[-1])
@@ -52,7 +52,7 @@ def frame(t):
     e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 1.25
     right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 880 - ew // 2
     sx0 = max(0, -ex); right[ey:ey + ew, max(0, ex):max(0, ex) + ew - 2 * sx0] = e[:, sx0:ew - sx0]
-    img = np.concatenate([left, right], 1) * (1 - 0.5 * smooth(11.3, 11.8, t))   # footage dims so the final result carries the frame
+    img = np.concatenate([left, right], 1) * (1 - 0.68 * smooth(11.3, 11.8, t))   # footage dims so the final result carries the frame
     # ---------- 2D overlays ----------
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud)
     A = lambda c, a: c + (int(255 * max(0, min(1, a))),)
@@ -71,12 +71,12 @@ def frame(t):
     text(d, (HW + HW / 2, 1240), 'TIME ON EARTH', F(INTER, 22), A(GOLD, 0.8 * ct), spacing=6)
     c1 = smooth(10.5, 10.8, t) * (1 - smooth(11.0, 11.4, t)); c2 = c1
     text(d, (HW / 2, 1450), '1 HOUR', F(INTERX, 92), A(WHITE, c1)); text(d, (HW + HW / 2, 1450), '7 YEARS', F(INTERX, 92), A(GOLD, c2))
-    fin = smooth(11.3, 11.8, t)                                      # final comparison: fades in, then holds one full second (11.8 -> 12.8)
+    fin = smooth(11.3, 11.8, t)                                      # final comparison: fades in, then holds 1.3 s (11.8 -> 13.1)
     if fin > 0:
-        f = F(INTERX, 106); parts = [('1 HOUR', WHITE), (' = ', BLUE), ('7 YEARS', GOLD)]; tw = sum(f.getlength(p) for p, _ in parts); x = W / 2 - tw / 2
-        d.rounded_rectangle([W / 2 - tw / 2 - 28, 1386, W / 2 + tw / 2 + 28, 1566], 24, fill=(0, 0, 0, int(225 * fin)))
+        f = F(INTERX, 108); parts = [('1 HOUR', WHITE), (' = ', BLUE), ('7 YEARS', GOLD)]; tw = sum(f.getlength(p) for p, _ in parts); x = W / 2 - tw / 2
+        d.rounded_rectangle([W / 2 - tw / 2 - 26, 1380, W / 2 + tw / 2 + 26, 1576], 26, fill=(0, 0, 0, int(240 * fin)), outline=A(WHITE, 0.35 * fin), width=2)
         for p, c in parts: d.text((x, 1466), p, font=f, fill=A(c, fin), anchor='lm'); x += f.getlength(p)
-        d.line([(W / 2 - tw / 2, 1542), (W / 2, 1542)], fill=A(BLUE, fin), width=5); d.line([(W / 2, 1542), (W / 2 + tw / 2, 1542)], fill=A(GOLD, fin), width=5)
+        d.line([(W / 2 - tw / 2, 1548), (W / 2, 1548)], fill=A(BLUE, fin), width=8); d.line([(W / 2, 1548), (W / 2 + tw / 2, 1548)], fill=A(GOLD, fin), width=8)
     if os.environ.get('CAPTIONS', '1') == '1':                        # narration captions, synced to the voice-over beats
         CAP = [(0.2, 2.6, ['BUT SOMETHING EVEN STRANGER', 'HAPPENS TO TIME.']), (2.6, 5.6, ["IMAGINE YOU'RE NEAR", 'THIS MASSIVE BLACK HOLE.']),
                (5.6, 8.2, ['FOR YOU, JUST', 'ONE HOUR PASSES.']), (8.2, 11.3, ['BUT FAR AWAY ON EARTH…', 'SEVEN YEARS HAVE PASSED.'])]
@@ -87,6 +87,7 @@ def frame(t):
             d.rounded_rectangle([W / 2 - wmax / 2 - 30, 1560, W / 2 + wmax / 2 + 30, 1560 + 64 * len(lines) + 24], 18, fill=(0, 0, 0, int(190 * ca)))
             for k, l in enumerate(lines): d.text((W / 2, 1604 + 64 * k), l, font=f, fill=A(WHITE, ca), anchor='mm')
     glow = hud.filter(ImageFilter.GaussianBlur(9))
+    if t > 11.3: glow = Image.alpha_composite(glow, hud.filter(ImageFilter.GaussianBlur(22)))   # stronger halo on the final result
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
     out = Image.alpha_composite(Image.alpha_composite(out, glow), hud)
     return np.asarray(out.convert('RGB'))[..., ::-1]
