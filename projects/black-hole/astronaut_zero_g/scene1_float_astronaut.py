@@ -25,6 +25,8 @@ cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.object
 FRONT = os.environ.get('S1_FRONT') == '1'                          # front view (camera and lights mirrored) for the reunion shot
 cam.data.lens = 85; cam.location = (0, -6.0 if FRONT else 6.0, CZ - 0.25)
 cam.rotation_euler = (Vector((0, 0, CZ)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+if os.environ.get('S1_CLOSE') == '1':                              # head-and-shoulders portrait framing (helmet to chest)
+    cam.location = (0, -2.75 if FRONT else 2.75, 1.50); cam.rotation_euler = (Vector((0, 0, 1.47)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
 def light(name, loc, energy, col, size):
     d = bpy.data.lights.new(name, 'AREA'); d.energy = energy; d.color = col; d.size = size
     if FRONT: loc = (loc[0], -loc[1], loc[2])

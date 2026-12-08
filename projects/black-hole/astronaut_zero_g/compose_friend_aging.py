@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 BG, FG, EARTH, FRONT = os.environ['BG'], os.environ['FG'], os.environ['EARTH'], os.environ['FRONT']
 FRIEND = os.environ.get('FRIEND')
 HELMETOFF = os.environ.get('HELMETOFF')                             # RGBA still of the astronaut with the helmet under his arm (reunion)
+BGBLUR, BGDIM = float(os.environ.get('BG_BLUR', 0)), float(os.environ.get('BG_DIM', 1.0))
 BGS, BGY, BGX = float(os.environ.get('BG_SCALE', 0.8)), int(os.environ.get('BG_Y0', 250)), int(os.environ.get('BG_X', -6))   # how the black-hole clip sits in the left half
 W, H, FPS, DUR = 1080, 1920, 30, 12.5
 HW = W // 2
@@ -55,12 +56,14 @@ def frame(t):
     bg = cv2.imread(f'{BG}/b_{j+1:04d}.png').astype(np.float32) / 255; s = BGS; bw, bh = int(1080 * s), int(1920 * s)
     b = cv2.resize(bg, (bw, bh), interpolation=cv2.INTER_AREA); left = np.zeros((H, HW, 3), np.float32); y0 = BGY; x0 = (bw - HW) // 2 + BGX
     hh = min(bh, H - y0); left[y0:y0 + hh] = b[:hh, x0:x0 + HW]
+    if BGBLUR > 0: left = cv2.GaussianBlur(left, (0, 0), BGBLUR) * BGDIM          # the black hole sits back, softly out of focus
     left *= (1 - np.clip((np.arange(H) - 1280) / 260.0, 0, 1))[:, None, None] * np.clip((np.arange(H) - 250) / 120.0, 0, 1)[:, None, None]
     left0 = left.copy()
     a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1)
     if a is None: a = cv2.imread(FRONT, -1)                          # until the animated frames exist, the still stands in
     a = a.astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
-    left = paste(left, a, HW / 2 + 5 * math.sin(2 * math.pi * t / 5), 1100 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 1.5, 1.5 * math.sin(2 * math.pi * t / 5 + 1), ycut=1215)     # waist-up
+    bob = 6 * math.sin(2 * math.pi * t / 3.7 + 0.6)
+    left = paste(left, a, HW / 2, 1112 + bob, 1.6, 0, ycut=1215)        # head-and-shoulders, same scale as the friend
     # ---------- right world: Earth (dim, behind) + the friend's portrait ----------
     fi = int(t * 30 * (0.5 + 10 * prog(t) * (1 - prog(t)) * 2)) % 900
     e = cv2.imread(f'{EARTH}/e_{fi+1:04d}.jpg').astype(np.float32) / 255; ew = 700; e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 1.15
@@ -70,7 +73,7 @@ def frame(t):
     # ---------- reunion: both on Earth, standing next to each other, still split by the divider ----------
     if r > 0:                                                        # he turns to face us; the black hole stays behind him, Earth stays behind the friend
         fr = cv2.imread(HELMETOFF or FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.94, 0.98, 1.02], np.float32)
-        lf = paste(left0, fr, HW / 2 + (-10 if HELMETOFF else 0), (1128 if HELMETOFF else 1100) + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 1.36 if HELMETOFF else 1.5, 0, ycut=1215)
+        lf = paste(left0, fr, HW / 2, 1112 + bob, 1.6 * 960 / fr.shape[0], 0, ycut=1215)
         img[:, :HW] = img[:, :HW] * (1 - r) + lf * r
     fin = smooth(9.9, 10.4, t); img = img * (1 - 0.6 * fin)
     # ---------- 2D overlays ----------
