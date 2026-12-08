@@ -34,7 +34,10 @@ for o in bpy.data.objects:
         m = o.modifiers.new("Tide", "LATTICE"); m.object = lat
 ZH, AMAX, PW, SQMIN = 1.50, E_("S6_AMAX", 7.0), 1.8, E_("S6_SQMIN", 0.62)                         # everything above the collar (ZH) is spared
 def tide(t):
-    a = AMAX * smooth(1.8, 8.0, t) ** 1.7                            # nothing for two seconds, then it keeps building
+    # one continuous build: barely there for two seconds, then a steady pull that eases into the final pose and holds
+    if t < 2.0: k = 0.04 * (t / 2.0) ** 2
+    else: k = 0.04 + 0.96 * smooth(0.0, 1.0, min(1.0, (t - 2.0) / 5.3) ** 1.15)
+    a = AMAX * k
     for p, q in zip(ld.points, REST):
         h = max(0.0, (ZH - q.z) / ZH)                                # 0 at the collar, 1 at the boots
         armw = smooth(0.26, 0.50, abs(q.x))                           # 0 over the torso and legs, 1 out where the arms hang
@@ -82,7 +85,7 @@ else:
     od = ARGS[1]; os.makedirs(od, exist_ok=True)
     f0 = int(ARGS[2]) if len(ARGS) > 2 else 1; f1 = int(ARGS[3]) if len(ARGS) > 3 else N
     sc.cycles.samples = int(ARGS[4]) if len(ARGS) > 4 else 24
-    for i in range(f0, f1 + 1):
+    for i in range(f0, f1 + 1, int(E_("S6_STEP", 1))):
         png = os.path.join(od, f"f_{i:04d}.png")
         if os.path.exists(png): continue
         setup((i - 1) / FPS); r.filepath = png; bpy.ops.render.render(write_still=True); print("FRAME", i, flush=True)
