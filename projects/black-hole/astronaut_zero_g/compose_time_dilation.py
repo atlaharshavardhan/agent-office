@@ -21,6 +21,7 @@ def earth_pos(t):                                                   # source sec
     n = 400; ts = np.linspace(0, t, n); sp = 0.5 + 13.5 * np.array([smooth(2.6, 9.5, x) for x in ts]) * np.array([1 - 0.75 * smooth(10.8, 12.5, x) for x in ts])
     return float(np.trapezoid(sp, ts)), float(sp[-1])
 def text(d, xy, s, font, fill, anchor='mm', spacing=0):
+    if fill[3] == 0: return                                          # PIL overwrites rather than blends, so invisible text must not be drawn
     if spacing:
         w = sum(font.getlength(c) for c in s) + spacing * (len(s) - 1); x = xy[0] - w / 2
         for c in s:
