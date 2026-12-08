@@ -161,7 +161,7 @@ else:
     out = ARGS[1]; os.makedirs(out, exist_ok=True)
     f0 = int(ARGS[2]) if len(ARGS) > 2 else 1; f1 = int(ARGS[3]) if len(ARGS) > 3 else N
     sc.cycles.samples = int(ARGS[4]) if len(ARGS) > 4 else 32
-    for i in range(f0, f1 + 1):
+    for i in range(f0, f1 + 1, int(E_("HS_STEP", 1))):                 # HS_STEP=2 renders every second frame (interpolated afterwards)
         png = os.path.join(out, f"f_{i:04d}.png")
         if os.path.exists(png): continue
         setup((i - 1) / FPS); r.filepath = png; bpy.ops.render.render(write_still=True); print("FRAME", i, flush=True)
