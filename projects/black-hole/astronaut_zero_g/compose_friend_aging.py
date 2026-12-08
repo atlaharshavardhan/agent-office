@@ -28,9 +28,10 @@ def text(d, xy, s, font, fill, spacing=0):
         w = sum(font.getlength(c) for c in s) + spacing * (len(s) - 1); x = xy[0] - w / 2
         for c in s: d.text((x, xy[1]), c, font=font, fill=fill, anchor='lm'); x += font.getlength(c) + spacing
     else: d.text(xy, s, font=font, fill=fill, anchor='mm')
-def paste(dst, lay, cx, cy, s, rot=0.0):
+def paste(dst, lay, cx, cy, s, rot=0.0, ycut=None):
     h, w = lay.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), rot, s); M[0, 2] += cx - w / 2; M[1, 2] += cy - h / 2
-    L = cv2.warpAffine(lay, M, (dst.shape[1], dst.shape[0]), flags=cv2.INTER_AREA, borderValue=0); a = np.clip(L[..., 3:4], 0, 1)
+    L = cv2.warpAffine(lay, M, (dst.shape[1], dst.shape[0]), flags=cv2.INTER_LINEAR if s > 1 else cv2.INTER_AREA, borderValue=0); a = np.clip(L[..., 3:4], 0, 1)
+    if ycut: a = a * np.clip((ycut - np.arange(dst.shape[0])) / 70.0, 0, 1)[:, None, None]      # half-length framing: fades out below the waist
     return dst * (1 - a) + np.clip(L[..., :3], 0, 1) * a
 def friend_layer(a_years, size=420):
     """RGBA portrait of the friend at this age. Real portraits are cross-dissolved between the four ages; otherwise a labelled placeholder."""
@@ -38,8 +39,9 @@ def friend_layer(a_years, size=420):
         ks = [25, 35, 45, 60]; j = max(0, min(2, np.searchsorted(ks, a_years, side='right') - 1)); u = (a_years - ks[j]) / (ks[j + 1] - ks[j])
         A, B = [cv2.resize(cv2.imread(f'{FRIEND}/age_{k}.png', -1), (size, int(size * 1.25))).astype(np.float32) / 255 for k in (ks[j], ks[j + 1])]
         out = A * (1 - u) + B * u
-        if out.shape[2] == 3: out = np.dstack([out, np.ones(out.shape[:2], np.float32)])
-        return out
+        hh, ww = out.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+        m = np.clip((yy - 0) / (0.16 * hh), 0, 1) * np.clip(1.25 - np.abs(xx - ww / 2) / (0.42 * ww), 0, 1) ** 0.8      # soft top and sides so Earth shows around him
+        return np.dstack([out[..., :3], m])
     im = Image.new('RGBA', (size, int(size * 1.25)), (0, 0, 0, 0)); d = ImageDraw.Draw(im); g = int(88 + 40 * (a_years - 25) / 35)
     d.rounded_rectangle([0, 0, size - 1, int(size * 1.25) - 1], 26, fill=(26, 28, 34, 255))
     d.ellipse([size * 0.31, size * 0.20, size * 0.69, size * 0.66], fill=(g, g, g + 4, 255))                 # head
@@ -58,17 +60,17 @@ def frame(t):
     a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1)
     if a is None: a = cv2.imread(FRONT, -1)                          # until the animated frames exist, the still stands in
     a = a.astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
-    left = paste(left, a, HW / 2 + 6 * math.sin(2 * math.pi * t / 5), 962 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.66, 2 * math.sin(2 * math.pi * t / 5 + 1))
+    left = paste(left, a, HW / 2 + 5 * math.sin(2 * math.pi * t / 5), 1100 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 1.5, 1.5 * math.sin(2 * math.pi * t / 5 + 1), ycut=1215)     # waist-up
     # ---------- right world: Earth (dim, behind) + the friend's portrait ----------
     fi = int(t * 30 * (0.5 + 10 * prog(t) * (1 - prog(t)) * 2)) % 900
     e = cv2.imread(f'{EARTH}/e_{fi+1:04d}.jpg').astype(np.float32) / 255; ew = 700; e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 1.15
-    right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 800 - ew // 2; sx0 = -ex; right[ey:ey + ew] = e[:, sx0:ew - sx0]
-    right = paste(right, friend_layer(age(t)), HW / 2, 900, 0.86)
+    right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 640 - ew // 2; sx0 = -ex; right[ey:ey + ew] = e[:, sx0:ew - sx0]
+    right = paste(right, friend_layer(age(t), 640), HW / 2, 800, 1.0, ycut=1215)                  # same half-length framing as the astronaut
     img = np.concatenate([left, right], 1)
     # ---------- reunion: both on Earth, standing next to each other, still split by the divider ----------
     if r > 0:                                                        # he turns to face us; the black hole stays behind him, Earth stays behind the friend
         fr = cv2.imread(HELMETOFF or FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.94, 0.98, 1.02], np.float32)
-        lf = paste(left0, fr, HW / 2 + (8 if HELMETOFF else 0), 950 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.60 if HELMETOFF else 0.66, 0)
+        lf = paste(left0, fr, HW / 2 + (-10 if HELMETOFF else 0), (1128 if HELMETOFF else 1100) + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 1.36 if HELMETOFF else 1.5, 0, ycut=1215)
         img[:, :HW] = img[:, :HW] * (1 - r) + lf * r
     fin = smooth(9.9, 10.4, t); img = img * (1 - 0.6 * fin)
     # ---------- 2D overlays ----------
