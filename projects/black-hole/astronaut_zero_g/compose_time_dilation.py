@@ -75,6 +75,15 @@ def frame(t):
         f = F(INTERX, 104); parts = [('1 HOUR', WHITE), (' = ', BLUE), ('7 YEARS', GOLD)]; tw = sum(f.getlength(p) for p, _ in parts); x = W / 2 - tw / 2
         d.rounded_rectangle([W / 2 - tw / 2 - 36, 1378, W / 2 + tw / 2 + 36, 1522], 20, fill=(0, 0, 0, int(215 * fin)))
         for p, c in parts: d.text((x, 1450), p, font=f, fill=A(c, fin), anchor='lm'); x += f.getlength(p)
+    if os.environ.get('CAPTIONS', '1') == '1':                        # narration captions, synced to the voice-over beats
+        CAP = [(0.2, 2.6, ['BUT SOMETHING EVEN STRANGER', 'HAPPENS TO TIME.']), (2.6, 5.6, ["IMAGINE YOU'RE NEAR", 'THIS MASSIVE BLACK HOLE.']),
+               (5.6, 8.2, ['FOR YOU, JUST', 'ONE HOUR PASSES.']), (8.2, 11.3, ['BUT FAR AWAY ON EARTH…', 'SEVEN YEARS HAVE PASSED.'])]
+        for a0, a1, lines in CAP:
+            ca = smooth(a0, a0 + 0.25, t) * (1 - smooth(a1 - 0.2, a1, t))
+            if ca <= 0: continue
+            f = F(INTERX, 50); wmax = max(f.getlength(l) for l in lines)
+            d.rounded_rectangle([W / 2 - wmax / 2 - 30, 1560, W / 2 + wmax / 2 + 30, 1560 + 64 * len(lines) + 24], 18, fill=(0, 0, 0, int(190 * ca)))
+            for k, l in enumerate(lines): d.text((W / 2, 1604 + 64 * k), l, font=f, fill=A(WHITE, ca), anchor='mm')
     glow = hud.filter(ImageFilter.GaussianBlur(9))
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
     out = Image.alpha_composite(Image.alpha_composite(out, glow), hud)
