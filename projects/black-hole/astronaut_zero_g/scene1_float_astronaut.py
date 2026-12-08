@@ -22,10 +22,12 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (1.0, 0.85, 0.7, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.10
 CZ = 0.93
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.lens = 85; cam.location = (0, 6.0, CZ - 0.25)
+FRONT = os.environ.get('S1_FRONT') == '1'                          # front view (camera and lights mirrored) for the reunion shot
+cam.data.lens = 85; cam.location = (0, -6.0 if FRONT else 6.0, CZ - 0.25)
 cam.rotation_euler = (Vector((0, 0, CZ)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
 def light(name, loc, energy, col, size):
     d = bpy.data.lights.new(name, 'AREA'); d.energy = energy; d.color = col; d.size = size
+    if FRONT: loc = (loc[0], -loc[1], loc[2])
     o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, CZ)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 light('fill', (1.5, 6.5, 2.2), 420, (1.0, 0.97, 0.94), 5)          # soft neutral fill on his back
