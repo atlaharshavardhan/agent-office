@@ -7,6 +7,7 @@ import cv2, numpy as np, sys, os, math, subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 BG, FG, EARTH, FRONT = os.environ['BG'], os.environ['FG'], os.environ['EARTH'], os.environ['FRONT']
 FRIEND = os.environ.get('FRIEND')
+BGS, BGY, BGX = float(os.environ.get('BG_SCALE', 0.8)), int(os.environ.get('BG_Y0', 250)), int(os.environ.get('BG_X', -6))   # how the black-hole clip sits in the left half
 W, H, FPS, DUR = 1080, 1920, 30, 12.5
 HW = W // 2
 BLUE, GOLD, WHITE = (40, 165, 255), (255, 206, 64), (240, 244, 250)
@@ -47,32 +48,31 @@ def friend_layer(a_years, size=420):
 def frame(t):
     i = min(149, int(t * FPS) % 150); r = REUNION(t)
     # ---------- left world: black hole + floating astronaut ----------
-    bg = cv2.imread(f'{BG}/b_{i+1:04d}.png').astype(np.float32) / 255; s = 0.80; bw, bh = int(1080 * s), int(1920 * s)
-    b = cv2.resize(bg, (bw, bh), interpolation=cv2.INTER_AREA); left = np.zeros((H, HW, 3), np.float32); y0 = 250; x0 = (bw - HW) // 2 - 6
-    left[y0:y0 + bh] = b[:H - y0, x0:x0 + HW][:bh]
+    j = int(t * FPS) % 300; j = j if j < 150 else 299 - j           # the 5 s black-hole clip plays forward then back, so it never jumps
+    bg = cv2.imread(f'{BG}/b_{j+1:04d}.png').astype(np.float32) / 255; s = BGS; bw, bh = int(1080 * s), int(1920 * s)
+    b = cv2.resize(bg, (bw, bh), interpolation=cv2.INTER_AREA); left = np.zeros((H, HW, 3), np.float32); y0 = BGY; x0 = (bw - HW) // 2 + BGX
+    hh = min(bh, H - y0); left[y0:y0 + hh] = b[:hh, x0:x0 + HW]
     left *= (1 - np.clip((np.arange(H) - 1280) / 260.0, 0, 1))[:, None, None] * np.clip((np.arange(H) - 250) / 120.0, 0, 1)[:, None, None]
+    left0 = left.copy()
     a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
     left = paste(left, a, HW / 2 + 6 * math.sin(2 * math.pi * t / 5), 962 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.66, 2 * math.sin(2 * math.pi * t / 5 + 1))
     # ---------- right world: Earth (dim, behind) + the friend's portrait ----------
     fi = int(t * 30 * (0.5 + 10 * prog(t) * (1 - prog(t)) * 2)) % 900
-    e = cv2.imread(f'{EARTH}/e_{fi+1:04d}.jpg').astype(np.float32) / 255; ew = 700; e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 0.55
-    right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 900 - ew // 2; sx0 = -ex; right[ey:ey + ew] = e[:, sx0:ew - sx0]
-    right = paste(right, friend_layer(age(t)), HW / 2, 900, 1.0)
+    e = cv2.imread(f'{EARTH}/e_{fi+1:04d}.jpg').astype(np.float32) / 255; ew = 700; e = cv2.resize(e, (ew, ew), interpolation=cv2.INTER_AREA) * 1.15
+    right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 800 - ew // 2; sx0 = -ex; right[ey:ey + ew] = e[:, sx0:ew - sx0]
+    right = paste(right, friend_layer(age(t)), HW / 2, 900, 0.86)
     img = np.concatenate([left, right], 1)
     # ---------- reunion: both on Earth, standing next to each other, still split by the divider ----------
-    if r > 0:
-        e2 = cv2.resize(cv2.imread(f'{EARTH}/e_0200.jpg').astype(np.float32) / 255, (1500, 1500), interpolation=cv2.INTER_AREA) * 0.5
-        meet = np.zeros((H, W, 3), np.float32); meet[1010:1910] = e2[0:900, 210:1290]                       # Earth's limb as the ground they stand on
-        meet *= np.clip((1500 - np.arange(H)) / 400.0, 0.25, 1)[:, None, None]
-        fr = cv2.imread(FRONT, -1).astype(np.float32) / 255
-        meet = paste(meet, fr, HW / 2 + 30, 850, 0.84); meet = paste(meet, friend_layer(60, 420), HW + HW / 2 - 30, 820, 1.0)
-        img = img * (1 - r) + meet * r
+    if r > 0:                                                        # he turns to face us; the black hole stays behind him, Earth stays behind the friend
+        fr = cv2.imread(FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
+        lf = paste(left0, fr, HW / 2, 962 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.66, 2 * math.sin(2 * math.pi * t / 5 + 1))
+        img[:, :HW] = img[:, :HW] * (1 - r) + lf * r
     fin = smooth(9.9, 10.4, t); img = img * (1 - 0.6 * fin)
     # ---------- 2D overlays ----------
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); A = lambda c, al: c + (int(255 * max(0, min(1, al))),)
     for x, c in ((HW - 2, BLUE), (HW + 1, GOLD)): d.line([(x, 150), (x, 1560)], fill=A(c, 0.32), width=2)
     lab = smooth(0.3, 1.0, t)
-    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE' if r < 0.5 else 'BACK ON EARTH', F(INTER, 30), A(BLUE, lab), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab), spacing=4)
+    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE' if r < 0.5 else 'AFTER 5 HOURS', F(INTER, 30), A(BLUE, lab), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab), spacing=4)
     text(d, (HW + HW / 2, 215), 'ON EARTH' if r < 0.5 else '35 YEARS LATER', F(INTER, 30), A(GOLD, lab), spacing=4); text(d, (HW + HW / 2, 264), 'YOUR FRIEND', F(INTERX, 54), A(WHITE, lab), spacing=3)
     ct = smooth(0.8, 1.4, t) * (1 - fin)
     sec = int(round(hour_secs(t))); tm = f'{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}'
