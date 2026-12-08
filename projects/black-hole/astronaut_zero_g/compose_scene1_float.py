@@ -14,7 +14,7 @@ for i in range(N):
     M = cv2.getRotationMatrix2D((W/2, H*0.5 if Z0 == 1.0 else H), 0, z)
     bg = cv2.warpAffine(bg, M, (W, H), flags=cv2.INTER_LANCZOS4)
     a = cv2.imread(f'{SEQ}/f_{i+1:04d}.png', -1).astype(np.float32) / 255
-    s = 1.02 + 0.02 * t / 5                                  # astronaut 960 px tile -> ~750 px tall
+    s = (1.02 + 0.02 * t / 5) * float(os.environ.get('S1_ASCALE', 1.0))                                  # astronaut 960 px tile -> ~750 px tall
     cx = W/2 + 14 * math.sin(2*math.pi*t/5.0)                # gentle weightless drift
     cy = H*AY + 16 * math.sin(2*math.pi*t/3.7 + 0.6)
     rot = 2.2 * math.sin(2*math.pi*t/5.0 + 1.0)
