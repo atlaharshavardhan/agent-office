@@ -16,7 +16,7 @@ for i in range(N):
     a = cv2.imread(f'{SEQ}/f_{i+1:04d}.png', -1).astype(np.float32) / 255
     s = (1.02 + 0.02 * t / 5) * float(os.environ.get('S1_ASCALE', 1.0))                                  # astronaut 960 px tile -> ~750 px tall
     cx = W/2 + 14 * math.sin(2*math.pi*t/5.0)                # gentle weightless drift
-    cy = H*AY + 16 * math.sin(2*math.pi*t/3.7 + 0.6)
+    cy = H*(AY + float(os.environ.get('S1_DRIFT', 0)) * (t / 5) ** 1.2) + 16 * math.sin(2*math.pi*t/3.7 + 0.6)   # S1_DRIFT: slow downward float, fraction of frame height
     rot = 2.2 * math.sin(2*math.pi*t/5.0 + 1.0)
     M = cv2.getRotationMatrix2D((480, 480), rot, s); M[0,2] += cx - 480; M[1,2] += cy - 480
     lay = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LANCZOS4, borderValue=0)
