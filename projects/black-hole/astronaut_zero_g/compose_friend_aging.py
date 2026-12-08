@@ -7,6 +7,7 @@ import cv2, numpy as np, sys, os, math, subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 BG, FG, EARTH, FRONT = os.environ['BG'], os.environ['FG'], os.environ['EARTH'], os.environ['FRONT']
 FRIEND = os.environ.get('FRIEND')
+HELMETOFF = os.environ.get('HELMETOFF')                             # RGBA still of the astronaut with the helmet under his arm (reunion)
 BGS, BGY, BGX = float(os.environ.get('BG_SCALE', 0.8)), int(os.environ.get('BG_Y0', 250)), int(os.environ.get('BG_X', -6))   # how the black-hole clip sits in the left half
 W, H, FPS, DUR = 1080, 1920, 30, 12.5
 HW = W // 2
@@ -54,7 +55,9 @@ def frame(t):
     hh = min(bh, H - y0); left[y0:y0 + hh] = b[:hh, x0:x0 + HW]
     left *= (1 - np.clip((np.arange(H) - 1280) / 260.0, 0, 1))[:, None, None] * np.clip((np.arange(H) - 250) / 120.0, 0, 1)[:, None, None]
     left0 = left.copy()
-    a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
+    a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1)
+    if a is None: a = cv2.imread(FRONT, -1)                          # until the animated frames exist, the still stands in
+    a = a.astype(np.float32) / 255; a[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
     left = paste(left, a, HW / 2 + 6 * math.sin(2 * math.pi * t / 5), 962 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.66, 2 * math.sin(2 * math.pi * t / 5 + 1))
     # ---------- right world: Earth (dim, behind) + the friend's portrait ----------
     fi = int(t * 30 * (0.5 + 10 * prog(t) * (1 - prog(t)) * 2)) % 900
@@ -64,15 +67,15 @@ def frame(t):
     img = np.concatenate([left, right], 1)
     # ---------- reunion: both on Earth, standing next to each other, still split by the divider ----------
     if r > 0:                                                        # he turns to face us; the black hole stays behind him, Earth stays behind the friend
-        fr = cv2.imread(FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.90, 0.96, 1.04], np.float32)
-        lf = paste(left0, fr, HW / 2, 962 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.66, 2 * math.sin(2 * math.pi * t / 5 + 1))
+        fr = cv2.imread(HELMETOFF or FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.94, 0.98, 1.02], np.float32)
+        lf = paste(left0, fr, HW / 2 + (8 if HELMETOFF else 0), 950 + 8 * math.sin(2 * math.pi * t / 3.7 + 0.6), 0.60 if HELMETOFF else 0.66, 0)
         img[:, :HW] = img[:, :HW] * (1 - r) + lf * r
     fin = smooth(9.9, 10.4, t); img = img * (1 - 0.6 * fin)
     # ---------- 2D overlays ----------
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); A = lambda c, al: c + (int(255 * max(0, min(1, al))),)
     for x, c in ((HW - 2, BLUE), (HW + 1, GOLD)): d.line([(x, 150), (x, 1560)], fill=A(c, 0.32), width=2)
     lab = smooth(0.3, 1.0, t)
-    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE' if r < 0.5 else 'AFTER 5 HOURS', F(INTER, 30), A(BLUE, lab), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab), spacing=4)
+    text(d, (HW / 2, 215), 'NEAR THE BLACK HOLE' if r < 0.5 else 'AFTER 5 HOURS · STILL 25', F(INTER, 30), A(BLUE, lab), spacing=4); text(d, (HW / 2, 264), 'YOU', F(INTERX, 54), A(WHITE, lab), spacing=4)
     text(d, (HW + HW / 2, 215), 'ON EARTH' if r < 0.5 else '35 YEARS LATER', F(INTER, 30), A(GOLD, lab), spacing=4); text(d, (HW + HW / 2, 264), 'YOUR FRIEND', F(INTERX, 54), A(WHITE, lab), spacing=3)
     ct = smooth(0.8, 1.4, t) * (1 - fin)
     sec = int(round(hour_secs(t))); tm = f'{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}'
