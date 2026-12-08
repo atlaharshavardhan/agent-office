@@ -83,10 +83,15 @@ def light(name, loc, energy, color, size, tgt):
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
     o.visible_glossy = os.environ.get("HS_RIM_GLOSSY") == "1"        # by default they light the suit edge but never show as a patch in the visor
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-light("Rim L", (-2.5, 3.0, 2.6), E_("HS_RIM", 60), (0.55, 0.7, 1.0), 2.0, (0, 0, 1.5))
+CLOSE = os.environ.get("HS_CLOSE") == "1"                          # extreme helmet close-up for the whole shot, electric-blue rim
+RIMC = (0.12, 0.42, 1.0) if CLOSE else (0.55, 0.7, 1.0)
+light("Rim L", (-2.5, 3.0, 2.6), E_("HS_RIM", 60), RIMC, 2.0, (0, 0, 1.5))
+if CLOSE:
+    light("Rim Top", (0.0, 2.2, 3.6), E_("HS_RIM", 60) * 0.8, RIMC, 1.5, (0, 0, 1.7))
+    light("Rim Low", (-1.8, 1.6, 0.6), E_("HS_RIM", 60) * 0.5, RIMC, 1.5, (0, 0, 1.6))
 if E_("HS_FILL", 0) > 0:                                           # soft neutral fill so the suit keeps its white under strongly coloured disk light
     light("Fill", (0.6, -3.2, 2.6), E_("HS_FILL", 0), (1.0, 0.96, 0.9), 3.0, (0, 0, 1.5))
-light("Rim R", (2.8, 2.5, 1.2), E_("HS_RIM", 60) * 0.6, (0.55, 0.7, 1.0), 2.0, (0, 0, 1.3))
+light("Rim R", (2.8, 2.5, 1.2), E_("HS_RIM", 60) * (1.0 if CLOSE else 0.6), RIMC, 2.0, (0, 0, 1.3 + 0.3 * CLOSE))
 
 cd = bpy.data.cameras.new("Cam"); cd.sensor_fit = "VERTICAL"; cd.sensor_height = 36; cd.clip_start = 0.05
 cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
@@ -108,6 +113,11 @@ def setup(t):
     cam.location = tgt + Vector((0.28 - 0.18 * u, -dist, 0.10 - 0.16 * u))
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.rotation_euler.rotate_axis("Z", math.radians(-2.5 + 2.5 * u))
+    if CLOSE:                                                        # low three-quarter angle, slow push and a small arc around the visor
+        cd.lens = 70 + 10 * u
+        cam.location = head + Vector((0.42 - 0.20 * u, -dist, -0.20 + 0.06 * u))
+        cam.rotation_euler = (head + Vector((0, 0, -0.02)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.rotation_euler.rotate_axis("Z", math.radians(-5 + 3 * u))
     cd.dof.focus_distance = (head - cam.location).length
     if os.environ.get("HS_VANISH"):                                  # ending: the disk light builds until it swallows him
         v = smooth(0.25 * DUR, DUR, t)
