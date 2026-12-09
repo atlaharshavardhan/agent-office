@@ -102,12 +102,12 @@ def frame(t, dur):
     if LASER:
         nrm = lambda m: m / max(1e-6, m.max())
         img += nrm(b(core, 0.55))[..., None] * 1.0 * WHITE + nrm(b(core, 3.0))[..., None] * 0.42 * COOL + nrm(b(core, 12))[..., None] * 0.10 * COOL
-        img += nrm(b(inner, 0.55))[..., None] * 0.92 * WHITE + nrm(b(inner, 3.0))[..., None] * 0.42 * COOL + nrm(b(inner, 12))[..., None] * 0.10 * COOL
+        img += nrm(b(inner, 0.55))[..., None] * 0.92 * WHITE + nrm(b(inner, 3.0))[..., None] * 0.30 * COOL + nrm(b(inner, 12))[..., None] * 0.05 * COOL
         if LABELED:                                             # stronger blue glow around the beam
             BLUE = np.array([1.0, 0.55, 0.20], np.float32)
-            img += (nrm(b(core, 7))[..., None] * 0.55 + nrm(b(core, 22))[..., None] * 0.22 + nrm(b(inner, 7))[..., None] * 0.50 + nrm(b(inner, 22))[..., None] * 0.20) * BLUE
+            img += (nrm(b(core, 7))[..., None] * 0.55 + nrm(b(core, 22))[..., None] * 0.22 + nrm(b(inner, 7))[..., None] * 0.28 + nrm(b(inner, 22))[..., None] * 0.09) * BLUE
         if POP:
-            lit = nrm(b(inner, 60))[..., None] * 0.30 + nrm(b(inner, 120))[..., None] * 0.14             # the glass itself glows where the light runs through it
+            lit = nrm(b(inner, 60))[..., None] * 0.15 + nrm(b(inner, 120))[..., None] * 0.07             # the glass itself glows where the light runs through it
             img += lit * np.array([1.0, 0.62, 0.30], np.float32)
             ph = (t_real * 1.6) % 1.0                                                              # a brighter pulse travelling along the beam
             gx = (np.arange(Wc, dtype=np.float32)[None, :] / Wc); pulse = np.exp(-((gx - ph * 1.3 + 0.15) / 0.07) ** 2)
