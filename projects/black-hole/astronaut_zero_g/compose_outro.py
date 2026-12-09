@@ -8,8 +8,8 @@ SRC, FG, MODE = sys.argv[1], sys.argv[2], sys.argv[3]
 W, H, DUR = 1080, 1920, 6.0
 NS = len(glob.glob(f'{SRC}/s_*.jpg')); HX, HY = 614.0, 1040.0             # hole centre in the footage
 MODE_BG = os.environ.get('OUT_BG', 'wide')       # wide: the real footage, unmirrored, pulled far back with space added above and below | real: footage only, small pullback | mirror
-REAL = MODE_BG == 'real'; WIDE = MODE_BG == 'wide'
-S0, S1 = 1.105, float(os.environ.get('OUT_S1', 0.885 if REAL else (0.62 if WIDE else 0.40))); Y0, Y1 = 683.0, (925.0 if REAL else (900.0 if WIDE else 800.0))   # start matches the last frame of the Scene 1 video
+REAL = MODE_BG == 'real'; FULL = MODE_BG == 'full'; WIDE = MODE_BG == 'wide' or FULL      # full: pulls all the way back to the whole 16:9 clip, as in the supplied 9:16 video
+S0, S1 = 1.105, float(os.environ.get('OUT_S1', 0.885 if REAL else (1080 / 3840 if FULL else (0.62 if WIDE else 0.40)))); Y0, Y1 = 683.0, (925.0 if REAL else (949.0 if FULL else (900.0 if WIDE else 800.0)))   # start matches the last frame of the Scene 1 video
 K = 0.388; xs = np.array([0.0, 0.12, 0.35, 0.62, 0.85, 1.0], np.float32)
 rng = np.random.default_rng(11); STARS = [(rng.uniform(-3000, 3000), rng.uniform(-4200, 4200), rng.uniform(0.25, 1.0), rng.choice([1, 1, 1, 2])) for _ in range(2600)]
 sm = lambda a, b, x: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, (x - a) / (b - a))))
@@ -29,7 +29,7 @@ def plate(t, fade=1.0):
 def frame(t):
     e = sm(0.0, 4.0, t) if t < 4 else 1.0; e = 0.5 * e + 0.5 * (min(t, 4.0) / 4.0) if t < 4 else 1.0     # steady pullback, eased at both ends
     Sc = S0 * (S1 / S0) ** e; hy = Y0 + (Y1 - Y0) * e; hx = W / 2 + ((HX * S1 - W / 2) * e if WIDE else 0)     # wide: the hole settles left, its disk sweeping right, as in the footage
-    can, hxs = plate(t, min(1.0, e * 2.5)); M = np.float32([[Sc, 0, hx - hxs * Sc], [0, Sc, hy - HY * Sc]])
+    can, hxs = plate(t, 1.0); M = np.float32([[Sc, 0, hx - hxs * Sc], [0, Sc, hy - HY * Sc]])
     bg = cv2.warpAffine(can, M, (W, H), flags=cv2.INTER_AREA if Sc < 1 else cv2.INTER_LANCZOS4, borderValue=0)
     l_ = 0.114 * bg[..., 0] + 0.587 * bg[..., 1] + 0.299 * bg[..., 2]
     ramp = [np.interp(l_, xs, c).astype(np.float32) for c in ([0.0, 0.16, 0.74, 1.0, 1.0, 1.0], [0.0, 0.055, 0.33, 0.60, 0.84, 0.95], [0.0, 0.012, 0.045, 0.13, 0.42, 0.78])]
@@ -60,7 +60,7 @@ def frame(t):
     if ta > 0:                                                                # final line
         hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 84)
         for n, line in enumerate(['TIME IS NOT', 'THE SAME', 'FOR EVERYONE.']):
-            d.text((W / 2, (330 if REAL else (1290 if WIDE else 1180)) + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
+            d.text((W / 2, (330 if REAL else (1400 if FULL else (1290 if WIDE else 1180))) + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
         base = Image.fromarray((out * (1 - (0.45 if REAL else 0.25) * ta) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
         base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(10))), hud)
         return np.asarray(base.convert('RGB'))[..., ::-1].copy()
