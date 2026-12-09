@@ -12,6 +12,9 @@ REAL = MODE_BG == 'real'; FULL = MODE_BG == 'full'; WIDE = MODE_BG == 'wide' or 
 S0, S1 = 1.105, float(os.environ.get('OUT_S1', 0.885 if REAL else (1080 / 3840 if FULL else (0.62 if WIDE else 0.40)))); Y0, Y1 = 683.0, (925.0 if REAL else (949.0 if FULL else (900.0 if WIDE else 800.0)))   # start matches the last frame of the Scene 1 video
 K = 0.388; xs = np.array([0.0, 0.12, 0.35, 0.62, 0.85, 1.0], np.float32)
 rng = np.random.default_rng(11); STARS = [(rng.uniform(-3000, 3000), rng.uniform(-4200, 4200), rng.uniform(0.25, 1.0), rng.choice([1, 1, 1, 2])) for _ in range(2600)]
+FX = os.environ.get('OUT_FX') == '1'              # realism pass: distant stars that barely move, glow off the disk, fine grain, darker corners
+rngf = np.random.default_rng(23)
+FAR = [(rngf.uniform(-1.0, 1.0), rngf.uniform(-1.0, 1.0), min(1.0, 0.22 + rngf.pareto(2.0) * 0.26), rngf.choice([0, 0, 0, 1, 2])) for _ in range(2200)]
 sm = lambda a, b, x: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, (x - a) / (b - a))))
 def plate(t, fade=1.0):
     f = t / DUR * (NS - 1); i = int(f); u = f - i                           # the 3.6 s of ship-free footage stretched over 6 s
@@ -37,11 +40,25 @@ def frame(t):
     g = (0.114 * amber[..., 0] + 0.587 * amber[..., 1] + 0.299 * amber[..., 2])[..., None]
     bg = (g + (amber - g) * 0.74) * 0.86                                      # the Scene 1 grade, unchanged
     sh = np.clip(1 - l_ / 0.10, 0, 1)[..., None] ** 2; bg = np.clip(bg + sh * np.array([0.024, 0.011, 0.0], np.float32), 0, 1)
-    st = np.zeros((H, W), np.float32)                                         # stars fill the space the footage does not cover
-    for sx, sy, br, r in STARS:
-        px, py = hx + sx * Sc, hy + sy * Sc
-        if 0 <= px < W and 0 <= py < H: cv2.circle(st, (int(px), int(py)), int(r), float(br), -1, cv2.LINE_AA)
-    cover = np.clip(l_ * 14, 0, 1); bg = bg + (cv2.GaussianBlur(st, (0, 0), 0.8) * (1 - cover))[..., None] * np.array([1.0, 0.92, 0.86], np.float32) * 0.55 * sm(0.3, 2.5, t)
+    cover = np.clip(l_ * 14, 0, 1)
+    if FX:                                                                    # far stars: they drift only slightly while the hole shrinks, which reads as depth
+        zf = (Sc / S0) ** 0.10; st3 = np.zeros((H, W, 3), np.float32)
+        TINT = [np.array([1.0, 0.96, 0.92], np.float32), np.array([1.0, 0.86, 0.72], np.float32), np.array([0.74, 0.86, 1.0], np.float32)]
+        for sx, sy, br, tn in FAR:
+            px, py = W / 2 + sx * W * 0.95 * zf, H / 2 + sy * H * 0.95 * zf
+            if 0 <= px < W - 1 and 0 <= py < H - 1:
+                tw = 0.85 + 0.15 * math.sin(t * 2.3 + sx * 40)               # the faintest shimmer
+                if br > 0.6: cv2.circle(st3, (int(px), int(py)), 1, (TINT[tn] * br * tw).tolist(), -1, cv2.LINE_AA)
+                else: st3[int(py), int(px)] = TINT[tn] * br * 1.6 * tw
+        st3 = cv2.GaussianBlur(st3, (0, 0), 0.7) + cv2.GaussianBlur(st3, (0, 0), 2.4) * 0.35
+        bg = bg + st3 * (1 - cover)[..., None] * sm(0.2, 2.0, t)
+        bg = np.clip(bg + cv2.GaussianBlur(np.clip(bg - 0.55, 0, 1), (0, 0), max(6, 30 * Sc)) * 0.55 + cv2.GaussianBlur(np.clip(bg - 0.35, 0, 1), (0, 0), max(14, 90 * Sc)) * 0.16, 0, 1)   # light bleeding off the disk
+    else:
+        st = np.zeros((H, W), np.float32)                                     # stars fill the space the footage does not cover
+        for sx, sy, br, r in STARS:
+            px, py = hx + sx * Sc, hy + sy * Sc
+            if 0 <= px < W and 0 <= py < H: cv2.circle(st, (int(px), int(py)), int(r), float(br), -1, cv2.LINE_AA)
+        bg = bg + (cv2.GaussianBlur(st, (0, 0), 0.8) * (1 - cover))[..., None] * np.array([1.0, 0.92, 0.86], np.float32) * 0.55 * sm(0.3, 2.5, t)
     i = int(t * 30) % 150; a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; R = a.shape[0]; k = Sc / S0
     s = 1.354 * k * 960 / R; cx = hx + 14 * math.sin(2 * math.pi * t / 5) * k; cy = hy + (421 + 16 * math.sin(2 * math.pi * t / 3.7 + 0.6)) * k
     Ma = cv2.getRotationMatrix2D((R / 2, R / 2), 2.2 * math.sin(2 * math.pi * t / 5 + 1), s); Ma[0, 2] += cx - R / 2; Ma[1, 2] += cy - R / 2
@@ -56,6 +73,12 @@ def frame(t):
     shade = 1 - 0.16 * np.clip(dist / 42.0, 0, 1)
     rgb = rgb * K * shade * np.array([1.08, 1.0, 0.94], np.float32) + (rim + toprim) * np.array([0.30, 0.62, 1.0], np.float32)
     out = np.clip(bg * (1 - al) + rgb * al, 0, 1)
+    if FX:
+        yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32); vg = np.clip(((xx_ - W / 2) / (W * 0.80)) ** 2 + ((yy_ - H / 2) / (H * 0.78)) ** 2, 0, 1) ** 1.6
+        out = out * (1 - 0.34 * vg)[..., None]                                # a real lens darkens toward the corners
+        gr = np.random.default_rng(int(t * 30) + 5).normal(0, 1, (H // 2, W // 2)).astype(np.float32)
+        gr = cv2.resize(gr, (W, H), interpolation=cv2.INTER_LINEAR) * 0.6 + np.random.default_rng(int(t * 30) + 905).normal(0, 1, (H, W)).astype(np.float32) * 0.4
+        out = np.clip(out + gr[..., None] * (0.012 + 0.020 * out.mean(2, keepdims=True)), 0, 1)             # fine grain ties the layers together
     ta = sm(5.0, 5.5, t)
     if ta > 0:                                                                # final line
         hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 84)
