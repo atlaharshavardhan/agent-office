@@ -15,8 +15,8 @@ for k, at in VO.items():
     a = norm(load(f'vo_{k}'), -4.0); put(vo, a, at); talk[int(at * SR):int((at + len(a) / SR) * SR)] = 1
     print(k, at, round(at + len(a) / SR, 2))
 # ---------- music: 45 s from 13 s in, so its big build arrives with Scene 4; dynamics evened out, then ducked under speech ----------
-M0 = 1.5; m = load('score')[int(M0 * SR):int(M0 * SR) + N].copy()      # original 48 s score, entered 1.5 s in: lensing, friend and resolution sections line up with the picture
-m = norm(m, -16.0)
+M0 = 1.5; m = load('score_eq')[int(M0 * SR):int(M0 * SR) + N].copy()      # original 48 s score, entered 1.5 s in: lensing, friend and resolution sections line up with the picture
+m *= db(-22.0) / np.sqrt((m[int(2 * SR):int(40 * SR)] ** 2).mean())      # set by loudness, not peak: about -22 dB RMS in the gaps, -26 under the voice
 k = int(0.18 * SR); duck = talk
 for _ in range(2): c = np.cumsum(np.concatenate([np.zeros(k), duck, np.zeros(k)])); duck = (c[2 * k:] - c[:-2 * k]) / (2 * k)     # two box blurs: smooth ~0.35 s ramps around each line
 gain = db(-4.0 * duck)
