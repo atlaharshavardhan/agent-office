@@ -1,0 +1,66 @@
+"""Outro (6 s, 1080x1920, 30 fps): slow pullback from the black hole (0-4 s), hold wide (4-5 s), final line of text (5-6 s).
+The 16:9 clip is made symmetric about the hole (its left side is cut off in the footage) and extended with black space and stars, so a
+vertical frame can pull far back. Ship-free footage, same grade and same astronaut look as the Scene 1 final video.
+usage: compose_outro.py SRC_DIR(s_%04d.jpg, 2400x2160 crops) ASTRO_DIR(f_%04d.png) still OUT.png T | ... video OUT.mp4"""
+import cv2, numpy as np, sys, math, os, subprocess, glob
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+SRC, FG, MODE = sys.argv[1], sys.argv[2], sys.argv[3]
+W, H, DUR = 1080, 1920, 6.0
+NS = len(glob.glob(f'{SRC}/s_*.jpg')); HX, HY = 614.0, 1040.0             # hole centre in the footage
+S0, S1 = 1.105, float(os.environ.get('OUT_S1', 0.40)); Y0, Y1 = 683.0, 800.0   # start matches the last frame of the Scene 1 video
+K = 0.388; xs = np.array([0.0, 0.12, 0.35, 0.62, 0.85, 1.0], np.float32)
+rng = np.random.default_rng(11); STARS = [(rng.uniform(-3000, 3000), rng.uniform(-4200, 4200), rng.uniform(0.25, 1.0), rng.choice([1, 1, 1, 2])) for _ in range(2600)]
+sm = lambda a, b, x: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, (x - a) / (b - a))))
+def plate(t):
+    f = t / DUR * (NS - 1); i = int(f); u = f - i                           # the 3.6 s of ship-free footage stretched over 6 s
+    a = cv2.imread(f'{SRC}/s_{i+1:04d}.jpg').astype(np.float32); b = cv2.imread(f'{SRC}/s_{min(NS, i+2):04d}.jpg').astype(np.float32)
+    img = (a * (1 - u) + b * u) / 255
+    right = img[:, int(HX):]; right = right * ((1 - np.clip((np.arange(right.shape[0]) - 1250) / 760.0, 0, 1)) ** 2.6)[:, None, None]   # the cut-off lower ring fades out well before the footage ends
+    right = right * np.clip(np.arange(right.shape[0]) / 260.0, 0, 1)[:, None, None]
+    right = right * (1 - np.clip((np.arange(right.shape[1]) - 1500) / 286.0, 0, 1))[None, :, None]
+    return np.concatenate([right[:, ::-1], right], 1)                        # mirrored about the hole: (2160, 3572, 3), hole centre at x = 1786
+def frame(t):
+    e = sm(0.0, 4.0, t) if t < 4 else 1.0; e = 0.5 * e + 0.5 * (min(t, 4.0) / 4.0) if t < 4 else 1.0     # steady pullback, eased at both ends
+    Sc = S0 * (S1 / S0) ** e; hy = Y0 + (Y1 - Y0) * e; hx = W / 2
+    can = plate(t); M = np.float32([[Sc, 0, hx - 1786 * Sc], [0, Sc, hy - HY * Sc]])
+    bg = cv2.warpAffine(can, M, (W, H), flags=cv2.INTER_AREA if Sc < 1 else cv2.INTER_LANCZOS4, borderValue=0)
+    l_ = 0.114 * bg[..., 0] + 0.587 * bg[..., 1] + 0.299 * bg[..., 2]
+    ramp = [np.interp(l_, xs, c).astype(np.float32) for c in ([0.0, 0.16, 0.74, 1.0, 1.0, 1.0], [0.0, 0.055, 0.33, 0.60, 0.84, 0.95], [0.0, 0.012, 0.045, 0.13, 0.42, 0.78])]
+    amber = bg * 0.12 + np.dstack([ramp[2], ramp[1], ramp[0]]) * 0.88
+    g = (0.114 * amber[..., 0] + 0.587 * amber[..., 1] + 0.299 * amber[..., 2])[..., None]
+    bg = (g + (amber - g) * 0.74) * 0.86                                      # the Scene 1 grade, unchanged
+    sh = np.clip(1 - l_ / 0.10, 0, 1)[..., None] ** 2; bg = np.clip(bg + sh * np.array([0.024, 0.011, 0.0], np.float32), 0, 1)
+    st = np.zeros((H, W), np.float32)                                         # stars fill the space the footage does not cover
+    for sx, sy, br, r in STARS:
+        px, py = hx + sx * Sc, hy + sy * Sc
+        if 0 <= px < W and 0 <= py < H: cv2.circle(st, (int(px), int(py)), int(r), float(br), -1, cv2.LINE_AA)
+    cover = np.clip(l_ * 14, 0, 1); bg = bg + (cv2.GaussianBlur(st, (0, 0), 0.8) * (1 - cover))[..., None] * np.array([1.0, 0.92, 0.86], np.float32) * 0.55 * sm(0.3, 2.5, t)
+    i = int(t * 30) % 150; a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; R = a.shape[0]; k = Sc / S0
+    s = 1.354 * k * 960 / R; cx = hx + 14 * math.sin(2 * math.pi * t / 5) * k; cy = hy + (421 + 16 * math.sin(2 * math.pi * t / 3.7 + 0.6)) * k
+    Ma = cv2.getRotationMatrix2D((R / 2, R / 2), 2.2 * math.sin(2 * math.pi * t / 5 + 1), s); Ma[0, 2] += cx - R / 2; Ma[1, 2] += cy - R / 2
+    lay = cv2.warpAffine(a, Ma, (W, H), flags=cv2.INTER_AREA, borderValue=0); al = np.clip(lay[..., 3:4], 0, 1); rgb = np.clip(lay[..., :3], 0, 1)
+    lum = rgb.mean(2, keepdims=True); a1 = al[..., 0]
+    dist = cv2.distanceTransform((a1 > 0.5).astype(np.uint8), cv2.DIST_L2, 5)[..., None] / max(k, 0.2)      # the same edge light, scaled with him
+    back = cv2.GaussianBlur(bg, (0, 0), max(8, 60 * k)).mean(2, keepdims=True); lit = np.clip(0.25 + back * 2.6, 0.25, 1.2)
+    rim = (np.exp(-dist / 5.0) * 0.55 + np.exp(-dist / 22.0) * 0.10) * lit * (0.5 + 0.8 * lum)
+    ys = np.where(a1.max(1) > 0.5)[0]; top, bot = (ys.min(), ys.max()) if len(ys) else (0, 1); v = (np.arange(H)[:, None, None] - top) / max(1, bot - top)
+    d7 = max(2, int(round(7 * k))); up = np.clip(a1 - np.roll(a1, d7, axis=0), 0, 1); side = np.clip(a1 - np.roll(a1, d7, axis=1), 0, 1) + np.clip(a1 - np.roll(a1, -d7, axis=1), 0, 1)
+    toprim = cv2.GaussianBlur(up + side * 0.45, (0, 0), max(0.8, 2.2 * k))[..., None] * np.clip(1.25 - 2.6 * v, 0, 1) * (0.5 + 0.8 * lum) * 0.85
+    shade = 1 - 0.16 * np.clip(dist / 42.0, 0, 1)
+    rgb = rgb * K * shade * np.array([1.08, 1.0, 0.94], np.float32) + (rim + toprim) * np.array([0.30, 0.62, 1.0], np.float32)
+    out = np.clip(bg * (1 - al) + rgb * al, 0, 1)
+    ta = sm(5.0, 5.5, t)
+    if ta > 0:                                                                # final line
+        hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 84)
+        for n, line in enumerate(['TIME IS NOT', 'THE SAME', 'FOR EVERYONE.']):
+            d.text((W / 2, 1180 + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
+        base = Image.fromarray((out * (1 - 0.25 * ta) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
+        base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(10))), hud)
+        return np.asarray(base.convert('RGB'))[..., ::-1].copy()
+    return (out * 255).astype(np.uint8)
+if MODE == 'still': cv2.imwrite(sys.argv[4], frame(float(sys.argv[5])))
+else:
+    ff = subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-',
+        '-c:v','libx264','-crf','14','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',sys.argv[4]], stdin=subprocess.PIPE)
+    for n in range(int(DUR * 30)): ff.stdin.write(np.ascontiguousarray(frame(n / 30)).tobytes())
+    ff.stdin.close(); ff.wait()
