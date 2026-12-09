@@ -3,14 +3,14 @@ from kokoro_onnx import Kokoro
 k = Kokoro('model/kokoro-v1.0.onnx', 'model/voices-v1.0.bin')
 voice, speed = sys.argv[1], float(sys.argv[2])
 L = {
- '1a': "Can a black hole send you into the future?",
+ '1a': "Can a massive black hole send you into the future?",
  '1b': "What if just one hour for you... meant years for everyone else?",
  '1c': "And the strangest part? You might not even notice.",
- '2a': "Because near a black hole, time itself can slow down.",
- '2b': "Near this massive black hole, just one hour passes for you.",
+ '2a': "Because near a massive black hole, time itself can slow down.",
+ '2b': "For you, just one hour passes.",
  '2c': "But far away on Earth... seven years have passed.",
- '3a': "Why? Glass bends light as it passes through.",
- '3b': "A black hole bends it with gravity itself, and time bends with it.",
+ '3a': "Why? Glass bends light.",
+ '3b': "A black hole bends light too, with gravity. And that gravity bends time.",
  '4a': "Now imagine you have a friend on Earth. Both of you are twenty-five.",
  '4b': "You spend five hours near the black hole.",
  '4c': "But when you return, your friend is sixty... and you're still twenty-five.",
