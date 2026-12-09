@@ -10,7 +10,7 @@ def read(p):
         if not ok: break
         fr.append(f)
     return fr
-G, N = read('glass_clean.mp4'), read('nasa_amber.mp4')
+import os; G, N = read(os.environ.get('GLASS', 'glass_clean.mp4')), read('nasa_amber.mp4')
 sm = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(max(0.0, min(1.0, (x - a) / (b - a))))
 def dotted(img, x0, x1, y, head, col, a):                          # dots appear as the light would have reached them
     ov = np.zeros_like(img, np.float32)

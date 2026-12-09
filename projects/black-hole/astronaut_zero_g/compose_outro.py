@@ -133,12 +133,15 @@ def frame(t):
         gr = np.random.default_rng(int(t * 30) + 5).normal(0, 1, (H // 2, W // 2)).astype(np.float32)
         gr = cv2.resize(gr, (W, H), interpolation=cv2.INTER_LINEAR) * 0.6 + np.random.default_rng(int(t * 30) + 905).normal(0, 1, (H, W)).astype(np.float32) * 0.4
         out = np.clip(out + gr[..., None] * (0.012 + 0.020 * out.mean(2, keepdims=True)), 0, 1)             # fine grain ties the layers together
-    ta = sm(5.0, 5.5, t)
+    TT = float(os.environ.get('OUT_TEXT_T', 5.0)); ta = sm(TT, TT + 0.5, t)
     if ta > 0:                                                                # final line
-        hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 84)
+        hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', int(os.environ.get('OUT_TEXT_PX', 84))); LS = int(os.environ.get('OUT_TEXT_LS', 104))
         for n, line in enumerate(['TIME IS NOT', 'THE SAME', 'FOR EVERYONE.']):
-            d.text((W / 2, (330 if REAL else (1230 if FULL else (1290 if WIDE else 1180))) + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
+            d.text((W / 2, (330 if REAL else (1230 if FULL else (1290 if WIDE else 1180))) + LS * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
         base = Image.fromarray((out * (1 - (0.45 if REAL else 0.25) * ta) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
+        if os.environ.get('OUT_TEXT_SHADOW') == '1':                       # a soft dark halo under the letters so they read over the bright disk
+            sh = hud.getchannel('A').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.85))
+            base = Image.alpha_composite(base, Image.merge('RGBA', [Image.new('L', (W, H), 0)] * 3 + [sh]))
         base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(10))), hud)
         return np.asarray(base.convert('RGB'))[..., ::-1].copy()
     return (out * 255).astype(np.uint8)

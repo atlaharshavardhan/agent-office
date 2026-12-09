@@ -7,6 +7,7 @@ LASER = os.environ.get('LASER') == '1' or LABELED
 ANIM = os.environ.get('ANIM') == '1'            # the beam travels in: 0-1.5 s incoming, 1.5-3 enters, 3-4.5 crosses the glass, 4.5-6 exits and holds
 lin = lambda a, b, x: max(0.0, min(1.0, (x - a) / (b - a)))
 SPEED = float(os.environ.get('SPEED', 1.0))      # 2.0 plays the whole sequence in 3 s instead of 6
+TRANSP = os.environ.get('TRANSP') == '1'           # clear glass: neutral, see-through sphere bending a faint star field behind it, bright beam, no blue glow
 POP = os.environ.get('POP') == '1'               # extra life: glass lights up along the beam, star glints, a pulse running down the beam, soft pool of light under the sphere        # thin sharp laser, fixed camera, no surface-reflection streak, glass highlights kept off the beam
 SPH = cv2.imread(sys.argv[1]).astype(np.float32) / 255; MODE = sys.argv[2]
 W, H, SS = 1080, 1920, 2; N_GLASS = 1.5
@@ -48,19 +49,35 @@ def labels(out, cx, cy, R, hmid, t=99.0):
     base = Image.fromarray(out[..., ::-1]).convert('RGBA')
     base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(7))), hud)
     return np.asarray(base.convert('RGB'))[..., ::-1].copy()
+_SF = {}
+def starfield_through(Hc, Wc, cx, cy, R):
+    if 'v' not in _SF:
+        rng = np.random.default_rng(7); st = np.zeros((Hc, Wc), np.float32)
+        for _ in range(int(Hc * Wc / 9000)): cv2.circle(st, (int(rng.uniform(0, Wc)), int(rng.uniform(0, Hc))), int(rng.choice([1, 1, 2, 3])), float(rng.uniform(0.15, 0.7)), -1, cv2.LINE_AA)
+        st = cv2.GaussianBlur(st, (0, 0), 0.8)
+        yy, xx = np.mgrid[0:Hc, 0:Wc].astype(np.float32); dx, dy = (xx - cx) / R, (yy - cy) / R; rr = np.sqrt(dx * dx + dy * dy); ins = rr < 1
+        mx = np.where(ins, cx - dx * R * 0.55, xx); my = np.where(ins, cy - dy * R * 0.55, yy)          # a ball lens flips and magnifies what is behind it
+        thr = cv2.remap(st, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR)
+        out = np.where(ins, thr * (0.75 + 0.25 * (1 - rr)), st * 0.55)
+        _SF['v'] = out[..., None] * np.array([1.0, 0.95, 0.9], np.float32)
+    return _SF['v']
 def frame(t, dur):
     t_real = t; t = t * SPEED if ANIM else t
     u = t / dur; e = u * u * (3 - 2 * u)
-    R = ((385 if LABELED else 335) if LASER else 385 + 85 * e) * SS; cx, cy = W * SS / 2, H * SS * ((0.455 if LABELED else 0.50) if LASER else 0.48)                 # slow push-in: the sphere grows, always fully in frame
+    R = ((385 if (LABELED or TRANSP) else 335) if LASER else 385 + 85 * e) * SS; cx, cy = W * SS / 2, H * SS * ((0.455 if (LABELED or TRANSP) else 0.50) if LASER else 0.48)                 # slow push-in: the sphere grows, always fully in frame
     Wc, Hc = W * SS, H * SS
     img = np.zeros((Hc, Wc, 3), np.float32)
     s = int(round(R / 0.40)); sp = cv2.resize(SPH, (s, s), interpolation=cv2.INTER_AREA) * (1.5 if LASER else 2.3)
-    if LABELED: sp = sp[::-1].mean(2, keepdims=True) * np.array([1.0, 0.78, 0.56], np.float32) * 3.2    # blue-tinted reflections; flipped so the big highlight sits low, away from the beam
+    if TRANSP: sp = sp[::-1].mean(2, keepdims=True) * np.array([1.0, 0.97, 0.94], np.float32) * 1.7     # neutral highlights, no colour cast
+    elif LABELED: sp = sp[::-1].mean(2, keepdims=True) * np.array([1.0, 0.78, 0.56], np.float32) * 3.2    # blue-tinted reflections; flipped so the big highlight sits low, away from the beam
     x0, y0 = int(cx - s / 2), int(cy - s / 2); xa, ya = max(0, x0), max(0, y0); xb, yb = min(Wc, x0 + s), min(Hc, y0 + s)
     img[ya:yb, xa:xb] = sp[ya - y0:yb - y0, xa - x0:xb - x0]
     rim = np.zeros((Hc, Wc), np.float32); cv2.circle(rim, (int(cx), int(cy)), int(R), 1.0, 2 * SS, cv2.LINE_AA)
     img += cv2.GaussianBlur(rim, (0, 0), 1.2 * SS)[..., None] * np.array([0.34, 0.28, 0.24], np.float32)      # the curved edge of the glass, faint
-    if LABELED:
+    if TRANSP:                                               # see-through: stars behind the ball show inverted and magnified inside it, like a real glass sphere
+        img += starfield_through(Hc, Wc, cx, cy, R)
+        img += cv2.GaussianBlur(rim, (0, 0), 2 * SS)[..., None] * np.array([0.30, 0.30, 0.30], np.float32)
+    if LABELED and not TRANSP:
         yy, xx = np.mgrid[0:Hc, 0:Wc].astype(np.float32); rr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / R
         shell = np.clip((rr - 0.80) / 0.20, 0, 1) ** 2.2 * (rr <= 1.0)                                       # glass thickens toward the edge
         img += shell[..., None] * np.array([0.62, 0.36, 0.16], np.float32) * 0.55
@@ -73,7 +90,7 @@ def frame(t, dur):
         img += (pool * 0.42 * (1 - 0.85 * dark))[..., None] * np.array([1.0, 0.60, 0.28], np.float32)
     core = np.zeros((Hc, Wc), np.float32); inner = np.zeros((Hc, Wc), np.float32); spots = np.zeros((Hc, Wc), np.float32); refl = np.zeros((Hc, Wc), np.float32)
     P = lambda v: (int(round(cx + v[0] * R)), int(round(cy - v[1] * R))); STARS = []
-    hmid, bw = (0.64, 0.026) if LASER else (0.66, 0.10); NR = (1 if LABELED else 9) if LASER else 21; LW = (5 * SS if LABELED else 2 * SS) if LASER else SS
+    hmid, bw = (0.64, 0.026) if LASER else (0.66, 0.10); NR = (1 if LABELED else 9) if LASER else 21; LW = (5 * SS if (LABELED or TRANSP) else 2 * SS) if LASER else SS
     for k in range(NR):
         f_ = (k / (NR - 1) - 0.5) if NR > 1 else 0.0; y = hmid + bw * f_; wgt = math.exp(-(f_ / 0.33) ** 2)       # one ray keeps an even width; a bundle converges like real light
         p1, p2, d2, rfl = trace(y)
@@ -103,12 +120,16 @@ def frame(t, dur):
         nrm = lambda m: m / max(1e-6, m.max())
         img += nrm(b(core, 0.55))[..., None] * 1.0 * WHITE + nrm(b(core, 3.0))[..., None] * 0.42 * COOL + nrm(b(core, 12))[..., None] * 0.10 * COOL
         img += nrm(b(inner, 0.55))[..., None] * 0.92 * WHITE + nrm(b(inner, 3.0))[..., None] * 0.30 * COOL + nrm(b(inner, 12))[..., None] * 0.05 * COOL
-        if LABELED:                                             # stronger blue glow around the beam
+        if TRANSP:                                              # bright beam with a tight halo, so it reads on a phone without making the glass glow
+            BL = np.array([1.0, 0.72, 0.42], np.float32)
+            img += nrm(b(core, 1.2))[..., None] * 0.6 * WHITE + (nrm(b(core, 6))[..., None] * 0.45 + nrm(b(inner, 6))[..., None] * 0.32) * BL
+        elif LABELED:                                             # stronger blue glow around the beam
             BLUE = np.array([1.0, 0.55, 0.20], np.float32)
             img += (nrm(b(core, 7))[..., None] * 0.55 + nrm(b(core, 22))[..., None] * 0.22 + nrm(b(inner, 7))[..., None] * 0.28 + nrm(b(inner, 22))[..., None] * 0.09) * BLUE
-        if POP:
+        if POP and not TRANSP:
             lit = nrm(b(inner, 60))[..., None] * 0.15 + nrm(b(inner, 120))[..., None] * 0.07             # the glass itself glows where the light runs through it
             img += lit * np.array([1.0, 0.62, 0.30], np.float32)
+        if POP:
             ph = (t_real * 1.6) % 1.0                                                              # a brighter pulse travelling along the beam
             gx = (np.arange(Wc, dtype=np.float32)[None, :] / Wc); pulse = np.exp(-((gx - ph * 1.3 + 0.15) / 0.07) ** 2)
             img += (nrm(b(core, 1.6)) + nrm(b(inner, 1.6)))[..., None] * pulse[..., None] * 0.55

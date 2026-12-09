@@ -14,7 +14,7 @@ INTER = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'; INTERX = '/usr/share/f
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf'
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
-C0, C1, FIN0 = 1.7, SD - 1.9, SD - 1.7                              # counters run C0..C1 (scene time); the equation fades in at FIN0
+C0, C1, FIN0 = 1.7, SD - float(os.environ.get('CNT_END', 1.9)), SD - float(os.environ.get('FIN_HOLD', 1.7))                              # counters run C0..C1 (scene time); the equation fades in at FIN0
 def prog(u): return smooth(C0, C1, u)
 def hour_secs(u): return float(np.interp(prog(u), [0, 1 / 3, 2 / 3, 1], [0, 523, 1800, 3600]))     # 00:00:00 -> 00:08:43 -> 00:30:00 -> 01:00:00
 def years(u): return float(np.interp(prog(u), [0, 1 / 3, 2 / 3, 1], [0, 1.0, 3.5, 7.0]))
@@ -55,7 +55,7 @@ def frame(t):
         right = np.zeros((H, HW, 3), np.float32); ex = (HW - ew) // 2; ey = 880 - ew // 2; sx0 = max(0, -ex)
         right[ey:ey + ew, max(0, ex):max(0, ex) + ew - 2 * sx0] = e[:, sx0:ew - sx0]
         x0 = int(round(wl)); img = full.copy(); img[:, x0:] = right[:, :W - x0]                   # Earth's half slides in from the right edge
-    fin = smooth(FIN0, FIN0 + 0.45, u); img = img * (1 - 0.68 * fin)
+    fin = smooth(FIN0, FIN0 + 0.45, u); img = img * (1 - float(os.environ.get('FIN_DIM', 0.68)) * fin)
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); A = lambda c, a: c + (int(255 * max(0, min(1, a))),)
     if p > 0:
         x0 = int(round(wl))
@@ -69,9 +69,9 @@ def frame(t):
     text(d, (HW / 2, 1315), tm, F(MONO, 74), A(BLUE, ct)); text(d, (HW / 2, 1240), 'TIME NEAR BLACK HOLE', F(INTER, 22), A(BLUE, 0.9 * ct), spacing=4)
     yr = years(u); ytxt = 'YEAR 0' if yr < 0.05 else (f'YEAR {yr:3.1f}' if yr < 6.95 else 'YEAR 7')
     d.rounded_rectangle([HW + 40, 1262, W - 40, 1368], 14, outline=A(GOLD, 0.55 * ct), width=2, fill=(34, 24, 8, int(150 * ct)))
-    text(d, (HW + HW / 2, 1315), ytxt, F(MONO, 74), A(GOLD, ct)); text(d, (HW + HW / 2, 1240), 'TIME ON EARTH', F(INTER, 22), A(GOLD, 0.8 * ct), spacing=6)
+    text(d, (HW + HW / 2, 1315), ytxt, F(MONO, int(os.environ.get('YEAR_PX', 74))), A(GOLD, ct)); text(d, (HW + HW / 2, 1240), 'TIME ON EARTH', F(INTER, 22), A(GOLD, 0.8 * ct), spacing=6)
     if fin > 0:
-        f = F(INTERX, 108); parts = [('1 HOUR', WHITE), (' = ', BLUE), ('7 YEARS', GOLD)]; tw = sum(f.getlength(q) for q, _ in parts); x = W / 2 - tw / 2
+        f = F(INTERX, int(os.environ.get('FIN_PX', 108))); parts = [('1 HOUR', WHITE), (' = ', BLUE), ('7 YEARS', GOLD)]; tw = sum(f.getlength(q) for q, _ in parts); x = W / 2 - tw / 2
         d.rounded_rectangle([W / 2 - tw / 2 - 26, 1380, W / 2 + tw / 2 + 26, 1576], 26, fill=(0, 0, 0, int(240 * fin)), outline=A(WHITE, 0.35 * fin), width=2)
         for q, c in parts: d.text((x, 1466), q, font=f, fill=A(c, fin), anchor='lm'); x += f.getlength(q)
         d.line([(W / 2 - tw / 2, 1548), (W / 2, 1548)], fill=A(BLUE, fin), width=8); d.line([(W / 2, 1548), (W / 2 + tw / 2, 1548)], fill=A(GOLD, fin), width=8)
