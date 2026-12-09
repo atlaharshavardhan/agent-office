@@ -1,81 +1,80 @@
 """Builds the journal page texture (A4 at 300 dpi) used by build_scene.py.
-Only real details are printed: journal (Nature), date (April 2025), title.
-Body copy is non-readable grey placeholder bars, so no research details are invented.
-Run: python3 make_page_texture.py
+Printed text: journal (Nature), date (April 2025), the title, and the section label
+"RESEARCH BREAKTHROUGH · PHOTONIC AI". The body is non-readable grey bars, so no research
+details are invented. Fonts: Source Serif Pro / Source Sans Pro (SIL OFL), in textures/fonts.
+Run: python3 make_page_texture.py   (writes textures/page_nature_2025.png and page_layout.json)
 """
-import os, random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import json, os, random
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FONTS = os.path.join(HERE, "textures", "fonts")
 W, H = 2480, 3508
-M = 210                                   # page margin (px)
-INK = (22, 22, 24)
-GREY = (150, 150, 152)
-SERIF_B = "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
-SANS_B = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+M = 230
+INK = (14, 14, 17)
+PAPER = (246, 245, 241)
+f = lambda name, size: ImageFont.truetype(os.path.join(FONTS, name), size)
 
-random.seed(7)
-img = Image.new("RGB", (W, H), (244, 241, 234))
-# paper fibre noise
-noise = Image.effect_noise((W, H), 9).filter(ImageFilter.GaussianBlur(0.8))
-img = Image.blend(img, Image.merge("RGB", [noise] * 3).point(lambda v: 244 + (v - 128) * 0.06), 0.35)
+random.seed(11)
+img = Image.new("RGB", (W, H), PAPER)
 d = ImageDraw.Draw(img)
 
-# header: journal name + date
-f_journal = ImageFont.truetype(SERIF_B, 170)
-d.text((M, 150), "Nature", font=f_journal, fill=INK)
-f_date = ImageFont.truetype(SANS, 62)
-tw = d.textlength("April 2025", font=f_date)
-d.text((W - M - tw, 238), "April 2025", font=f_date, fill=(60, 60, 64))
-d.rectangle((M, 380, W - M, 386), fill=INK)
+# header
+d.text((M, 150), "Nature", font=f("SourceSerifPro-Black.ttf", 210), fill=INK)
+fd = f("SourceSansPro-Semibold.ttf", 76)
+tw = d.textlength("April 2025", font=fd)
+d.text((W - M - tw, 205), "April 2025", font=fd, fill=(30, 30, 34))
+d.rectangle((M, 455, W - M, 461), fill=INK)
 
-# title (large, wrapped to fit)
-f_title = ImageFont.truetype(SERIF_B, 186)
-lines = ["Universal photonic", "artificial intelligence", "acceleration"]
-y = 470
-for ln in lines:
-    d.text((M, y), ln, font=f_title, fill=INK)
-    y += 218
-title_bottom = y
+# title
+ft = f("SourceSerifPro-Bold.ttf", 204)
+y = 545
+title_boxes = []
+for ln in ["Universal photonic", "artificial intelligence", "acceleration"]:
+    bb = d.textbbox((M, y), ln, font=ft)
+    title_boxes.append(bb)
+    d.text((M, y), ln, font=ft, fill=INK)
+    y += 226
+title_box = (M, title_boxes[0][1], max(b[2] for b in title_boxes), title_boxes[-1][3])
 
-# kicker under the title: red accent bar + letter-spaced caps
-ky = title_bottom + 40
-d.rectangle((M, ky - 4, M + 12, ky + 62), fill=(200, 30, 36))
-f_kick = ImageFont.truetype(SANS_B, 54)
-x = M + 46
-for ch in "RESEARCH BREAKTHROUGH \u00b7 PHOTONIC AI":
-    d.text((x, ky), ch, font=f_kick, fill=(38, 38, 44))
-    x += d.textlength(ch, font=f_kick) + 6
-title_bottom = ky + 60
+# section label with red accent bar
+ky = title_box[3] + 70
+fk = f("SourceSansPro-Semibold.ttf", 64)
+d.rectangle((M, ky + 4, M + 11, ky + 70), fill=(205, 28, 34))
+x = M + 52
+for ch in "RESEARCH BREAKTHROUGH · PHOTONIC AI":
+    d.text((x, ky), ch, font=fk, fill=(28, 28, 32))
+    x += d.textlength(ch, font=fk) + 5
+kicker_bottom = ky + 80
 
-def bars(x0, x1, y0, n, h=20, gap=46, col=GREY, last_short=True):
+BAR = (128, 133, 143)
+def bars(x0, x1, y0, n, h=17, gap=50):
     for i in range(n):
         w = x1 - x0
-        if last_short and (i == n - 1 or random.random() < 0.08):
-            w = int(w * random.uniform(0.35, 0.8))
-        d.rounded_rectangle((x0, y0, x0 + w, y0 + h), radius=h // 2, fill=col)
+        if i == n - 1 or random.random() < 0.12:
+            w = int(w * random.uniform(0.35, 0.85))
+        d.rounded_rectangle((x0, y0, x0 + w, y0 + h), radius=h // 2, fill=BAR)
         y0 += gap
     return y0
 
-y = title_bottom + 90
-# abstract block (bold-ish placeholders)
-y = bars(M, W - M, y, 9, h=22, gap=50, col=(120, 120, 124)) + 70
-# two body columns
-cw = (W - 2 * M - 110) // 2
-yc = y
+y = kicker_bottom + 60
+d.rounded_rectangle((M, y, W - M, y + 12), radius=6, fill=(80, 84, 94)); y += 70
+y = bars(M, W - M, y, 5, h=20, gap=56) + 70
+cw = (W - 2 * M - 120) // 2
 for c in range(2):
-    x0 = M + c * (cw + 110)
-    yy = yc
-    for para in range(5):
-        if yy + 12 * 46 > H - 300:
+    x0, yy = M + c * (cw + 120), y
+    while yy < H - 380:
+        n = random.randint(6, 11)
+        if yy + n * 50 > H - 300:
             break
-        yy = bars(x0, x0 + cw, yy, random.randint(7, 12)) + 34
-        if yy > H - 330:
-            break
-d.rectangle((M, H - 250, W - M, H - 247), fill=(200, 200, 202))
+        yy = bars(x0, x0 + cw, yy, n) + 40
 
-img = img.filter(ImageFilter.GaussianBlur(0.35))   # soften like ink on paper
-out = os.path.join(HERE, "textures", "page_nature_2025.png")
-img.save(out)
-print("saved", out, "title spans y 520 ->", title_bottom)
+# fine paper grain
+grain = Image.effect_noise((W, H), 14).filter(ImageFilter.GaussianBlur(0.6))
+grain = grain.point(lambda v: max(0, min(255, 247 + (v - 128) * 0.12)))
+img = ImageChops.multiply(img, Image.merge("RGB", [grain] * 3).point(lambda v: min(255, v + 8)))
+img = img.filter(ImageFilter.GaussianBlur(0.3))
+img.save(os.path.join(HERE, "textures", "page_nature_2025.png"))
+json.dump({"W": W, "H": H, "title_box": title_box, "kicker_bottom": kicker_bottom},
+          open(os.path.join(HERE, "textures", "page_layout.json"), "w"), indent=1)
+print("title box", title_box, "kicker bottom", kicker_bottom)
