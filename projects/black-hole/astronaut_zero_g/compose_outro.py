@@ -5,7 +5,7 @@ usage: compose_outro.py SRC_DIR(s_%04d.jpg, 2400x2160 crops) ASTRO_DIR(f_%04d.pn
 import cv2, numpy as np, sys, math, os, subprocess, glob
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 SRC, FG, MODE = sys.argv[1], sys.argv[2], sys.argv[3]
-W, H, DUR = 1080, 1920, 6.0
+W, H, DUR = 1080, 1920, float(os.environ.get('OUT_DUR', 7.0))      # 0-4 pullback, 4-5 hold, 5-7 final line (readable for 1.5 s)
 NS = len(glob.glob(f'{SRC}/s_*.jpg')); HX, HY = 614.0, 1040.0             # hole centre in the footage
 MODE_BG = os.environ.get('OUT_BG', 'wide')       # wide: the real footage, unmirrored, pulled far back with space added above and below | real: footage only, small pullback | mirror
 REAL = MODE_BG == 'real'; FULL = MODE_BG == 'full'; WIDE = MODE_BG == 'wide' or FULL      # full: pulls all the way back to the whole 16:9 clip, as in the supplied 9:16 video
@@ -71,7 +71,7 @@ def frame(t):
                 if br > 0.6: cv2.circle(st3, (int(px), int(py)), 1, (TINT[tn] * br * tw).tolist(), -1, cv2.LINE_AA)
                 else: st3[int(py), int(px)] = TINT[tn] * br * 1.6 * tw
         st3 = cv2.GaussianBlur(st3, (0, 0), 0.7) + cv2.GaussianBlur(st3, (0, 0), 2.4) * 0.35
-        if GALAXY: st3 = st3 + galaxy(zf)
+        if GALAXY: st3 = st3 + galaxy(zf) * np.array([1.14, 1.0, 0.90], np.float32)      # a touch of blue
         bg = bg + st3 * (1 - cover)[..., None] * sm(0.2, 2.0, t)
         bg = np.clip(bg + cv2.GaussianBlur(np.clip(bg - 0.55, 0, 1), (0, 0), max(6, 30 * Sc)) * 0.55 + cv2.GaussianBlur(np.clip(bg - 0.35, 0, 1), (0, 0), max(14, 90 * Sc)) * 0.16, 0, 1)   # light bleeding off the disk
     else:
@@ -80,8 +80,8 @@ def frame(t):
             px, py = hx + sx * Sc, hy + sy * Sc
             if 0 <= px < W and 0 <= py < H: cv2.circle(st, (int(px), int(py)), int(r), float(br), -1, cv2.LINE_AA)
         bg = bg + (cv2.GaussianBlur(st, (0, 0), 0.8) * (1 - cover))[..., None] * np.array([1.0, 0.92, 0.86], np.float32) * 0.55 * sm(0.3, 2.5, t)
-    i = int(t * 30) % 150; a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; R = a.shape[0]; k = Sc / S0
-    s = 1.354 * k * 960 / R; cx = hx + 14 * math.sin(2 * math.pi * t / 5) * k; cy = hy + (421 + 16 * math.sin(2 * math.pi * t / 3.7 + 0.6)) * k
+    i = int(t * 30) % 150; a = cv2.imread(f'{FG}/f_{i+1:04d}.png', -1).astype(np.float32) / 255; R = a.shape[0]; k = Sc / S0 * ((1 - 0.30 * e) if WIDE else 1.0)      # he recedes a little faster than the camera, so the hole towers over him
+    s = 1.354 * k * 960 / R; cx = hx + 14 * math.sin(2 * math.pi * t / 5) * k; cy = hy + (421 * (Sc / S0) * (1 - 0.12 * e if WIDE else 1.0) + 16 * math.sin(2 * math.pi * t / 3.7 + 0.6) * k)
     Ma = cv2.getRotationMatrix2D((R / 2, R / 2), 2.2 * math.sin(2 * math.pi * t / 5 + 1), s); Ma[0, 2] += cx - R / 2; Ma[1, 2] += cy - R / 2
     lay = cv2.warpAffine(a, Ma, (W, H), flags=cv2.INTER_AREA, borderValue=0); al = np.clip(lay[..., 3:4], 0, 1); rgb = np.clip(lay[..., :3], 0, 1)
     lum = rgb.mean(2, keepdims=True); a1 = al[..., 0]
@@ -98,11 +98,12 @@ def frame(t):
         ea = sm(1.2, 3.4, t)
         if ea > 0:
             gi = min(246, 96 + int(t * 12)); g = cv2.imread(f'{EARTH}/g_{gi+1:04d}.jpg').astype(np.float32) / 255      # the daylit stretch of the clip, turning slowly
-            dpx = int(118 * (0.80 + 0.20 * ea)); g = cv2.resize(g, (dpx, dpx), interpolation=cv2.INTER_AREA)
+            dpx = int(78 * (0.85 + 0.15 * ea)); g = cv2.resize(g, (dpx, dpx), interpolation=cv2.INTER_AREA)
             yy_, xx_ = np.mgrid[0:dpx, 0:dpx].astype(np.float32); rr = np.sqrt((xx_ - dpx / 2) ** 2 + (yy_ - dpx / 2) ** 2) / (dpx * 0.466)
-            m = np.clip((1.0 - rr) * dpx * 0.2, 0, 1)[..., None] * ea
+            m = np.clip((1.0 - rr) * dpx * 0.12, 0, 1)[..., None] * ea     # soft limb, like a thin atmosphere
             zf2 = (Sc / S0) ** 0.10; ex, ey = int(W / 2 + 300 * zf2 / (S1 / S0) ** 0.10 - dpx / 2), int(H / 2 - 430 * zf2 / (S1 / S0) ** 0.10 - dpx / 2)
-            out[ey:ey + dpx, ex:ex + dpx] = out[ey:ey + dpx, ex:ex + dpx] * (1 - m) + np.clip(g * 0.95, 0, 1) * m
+            halo = np.exp(-((rr - 1.0) / 0.10) ** 2)[..., None] * (rr > 0.9)[..., None] * 0.10 * ea * np.array([1.0, 0.72, 0.45], np.float32)
+            out[ey:ey + dpx, ex:ex + dpx] = out[ey:ey + dpx, ex:ex + dpx] * (1 - m) + np.clip(cv2.GaussianBlur(g, (0, 0), 0.6) * 0.72, 0, 1) * m + halo
     if FX:
         yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32); vg = np.clip(((xx_ - W / 2) / (W * 0.80)) ** 2 + ((yy_ - H / 2) / (H * 0.78)) ** 2, 0, 1) ** 1.6
         out = out * (1 - 0.34 * vg)[..., None]                                # a real lens darkens toward the corners
@@ -113,7 +114,7 @@ def frame(t):
     if ta > 0:                                                                # final line
         hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); f = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', 84)
         for n, line in enumerate(['TIME IS NOT', 'THE SAME', 'FOR EVERYONE.']):
-            d.text((W / 2, (330 if REAL else (1400 if FULL else (1290 if WIDE else 1180))) + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
+            d.text((W / 2, (330 if REAL else (1230 if FULL else (1290 if WIDE else 1180))) + 104 * n), line, font=f, fill=(245, 247, 252, int(255 * ta)) if n != 1 else (255, 206, 96, int(255 * ta)), anchor='mm')
         base = Image.fromarray((out * (1 - (0.45 if REAL else 0.25) * ta) * 255).astype(np.uint8)[..., ::-1]).convert('RGBA')
         base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(10))), hud)
         return np.asarray(base.convert('RGB'))[..., ::-1].copy()
