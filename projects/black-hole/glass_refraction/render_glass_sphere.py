@@ -14,13 +14,18 @@ o = nt.nodes.new('ShaderNodeOutputMaterial'); g = nt.nodes.new('ShaderNodeBsdfGl
 nt.links.new(g.outputs[0], o.inputs['Surface']); sph.data.materials.append(m)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.5; cam.location = (0, -10, 0); cam.rotation_euler = (math.radians(90), 0, 0)
-def strip(name, loc, sx, sy, energy, col):                       # soft strip lights seen only as reflections and edge glow in the glass
-    d = bpy.data.lights.new(name, 'AREA'); d.shape = 'RECTANGLE'; d.size = sx; d.size_y = sy; d.energy = energy; d.color = col
-    ob = bpy.data.objects.new(name, d); sc.collection.objects.link(ob); ob.location = loc
+def soft(name, loc, sx, sy, strength, col):                     # softboxes with feathered edges: seen only as gentle reflections in the glass
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc); ob = bpy.context.object; ob.name = name; ob.scale = (sx, sy, 1)
     ob.rotation_euler = (-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); ob.visible_camera = False
-strip('top', (0.0, -1.5, 6.0), 7.0, 0.5, 900, (0.80, 0.90, 1.0))
-strip('left', (-6.0, -2.5, 1.0), 0.45, 7.0, 700, (1.0, 1.0, 1.0))
-strip('right', (6.0, -1.0, -1.5), 0.35, 6.0, 420, (0.62, 0.78, 1.0))
-strip('back', (0.0, 7.0, -3.5), 9.0, 0.6, 500, (0.70, 0.84, 1.0))
-strip('front', (-2.2, -7.0, 3.6), 0.9, 0.9, 260, (1.0, 1.0, 1.0))
+    mt = bpy.data.materials.new(name); mt.use_nodes = True; n = mt.node_tree; n.nodes.clear()
+    out = n.nodes.new('ShaderNodeOutputMaterial'); em = n.nodes.new('ShaderNodeEmission'); tc = n.nodes.new('ShaderNodeTexCoord')
+    mp = n.nodes.new('ShaderNodeMapping'); mp.inputs['Location'].default_value = (-0.5, -0.5, 0); gr = n.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'QUADRATIC_SPHERE'
+    mp.inputs['Scale'].default_value = (2, 2, 2); mu = n.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = strength
+    em.inputs['Color'].default_value = (*col, 1)
+    n.links.new(tc.outputs['UV'], mp.inputs['Vector']); n.links.new(mp.outputs[0], gr.inputs['Vector']); n.links.new(gr.outputs['Fac'], mu.inputs[0])
+    n.links.new(mu.outputs[0], em.inputs['Strength']); n.links.new(em.outputs[0], out.inputs['Surface']); ob.data.materials.append(mt)
+soft('top', (0.0, -2.0, 6.0), 9.0, 2.2, 5.0, (0.82, 0.91, 1.0))
+soft('left', (-6.5, -2.0, 0.8), 2.0, 8.0, 3.2, (1.0, 1.0, 1.0))
+soft('right', (6.5, -0.5, -1.2), 1.6, 7.0, 2.6, (0.60, 0.78, 1.0))
+soft('under', (0.0, 3.0, -6.0), 8.0, 2.0, 1.6, (0.66, 0.82, 1.0))
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); sys.stdout.flush(); os._exit(0)
