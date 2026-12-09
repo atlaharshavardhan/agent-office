@@ -19,27 +19,46 @@ rngf = np.random.default_rng(23)
 FAR = [(rngf.uniform(-1.0, 1.0), rngf.uniform(-1.0, 1.0), min(1.0, 0.22 + rngf.pareto(2.0) * 0.26), rngf.choice([0, 0, 0, 1, 2])) for _ in range(2200)]
 sm = lambda a, b, x: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, (x - a) / (b - a))))
 _GAL = {}
-def galaxy(zf):
-    """A soft diagonal band of unresolved starlight with dark dust lanes, very faint; built once, then only drifts with the far stars."""
+def galaxy(zf, t):
+    """Distant galaxy light: a soft glow layer and a separate layer of thousands of faint stars inside it. The two drift at different
+    speeds and the stars shimmer, so the band has depth instead of sitting on the sky like a sticker."""
     if 'g' not in _GAL:
-        r = np.random.default_rng(41); Hh, Ww = H + 400, W + 400
+        r = np.random.default_rng(41); Hh, Ww = H + 700, W + 700
         yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32); ang = math.radians(-58)
-        d = (xx - Ww * 0.50) * math.cos(ang) + (yy - Hh * 0.30) * math.sin(ang); along = -(xx - Ww * 0.5) * math.sin(ang) + (yy - Hh * 0.30) * math.cos(ang)
-        band = np.exp(-(d / 150.0) ** 2) * np.exp(-(along / 1500.0) ** 2); core = np.exp(-(d / 60.0) ** 2) * np.exp(-(along / 520.0) ** 2)
-        n1 = cv2.resize(r.normal(0, 1, (Hh // 60 + 2, Ww // 60 + 2)).astype(np.float32), (Ww, Hh), interpolation=cv2.INTER_CUBIC)
-        n2 = cv2.resize(r.normal(0, 1, (Hh // 18 + 2, Ww // 18 + 2)).astype(np.float32), (Ww, Hh), interpolation=cv2.INTER_CUBIC)
-        cloud = np.clip(0.75 + 0.45 * n1 + 0.25 * n2, 0, 1.6); lanes = np.clip(1 - 0.9 * np.exp(-((d + 18 + 40 * n1) / 26.0) ** 2), 0.15, 1)
-        dust = (r.random((Hh, Ww)) > 0.9925).astype(np.float32) * r.random((Hh, Ww)).astype(np.float32)
-        img = (band * cloud * lanes)[..., None] * np.array([0.085, 0.072, 0.066], np.float32) + (core * cloud * lanes)[..., None] * np.array([0.055, 0.075, 0.095], np.float32)
-        img = cv2.GaussianBlur(img, (0, 0), 5) + cv2.GaussianBlur(dust * (band * 2.2 + 0.0), (0, 0), 0.6)[..., None] * np.array([1.0, 0.95, 0.90], np.float32) * 0.8
-        _GAL['g'] = img
-    g = _GAL['g']; Hh, Ww = g.shape[:2]
-    M = np.float32([[zf, 0, W / 2 - Ww / 2 * zf], [0, zf, H / 2 - Hh / 2 * zf]])
-    return cv2.warpAffine(g, M, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
+        d = (xx - Ww * 0.50) * math.cos(ang) + (yy - Hh * 0.32) * math.sin(ang); along = -(xx - Ww * 0.5) * math.sin(ang) + (yy - Hh * 0.32) * math.cos(ang)
+        nz = lambda c: cv2.resize(r.normal(0, 1, (Hh // c + 2, Ww // c + 2)).astype(np.float32), (Ww, Hh), interpolation=cv2.INTER_CUBIC)
+        n1, n2, n3 = nz(140), nz(44), nz(14)
+        wid = 190.0 * (1 + 0.25 * n1)                                                    # the band swells and thins along its length
+        band = np.exp(-(d / wid) ** 2) * np.exp(-(along / 1700.0) ** 2); core = np.exp(-(d / (wid * 0.42)) ** 2) * np.exp(-(along / 700.0) ** 2)
+        cloud = np.clip(0.80 + 0.22 * n1 + 0.20 * n2 + 0.12 * n3, 0.2, 1.5)
+        lanes = np.clip(1 - 0.75 * np.exp(-((d + 26 + 55 * n1 + 20 * n2) / 30.0) ** 2) * np.clip(0.6 + 0.5 * n2, 0, 1), 0.2, 1)   # broken dust lanes
+        glow = (band * cloud * lanes)[..., None] * np.array([0.074, 0.058, 0.050], np.float32) + (core * cloud * lanes)[..., None] * np.array([0.040, 0.052, 0.066], np.float32)
+        _GAL['g'] = cv2.GaussianBlur(glow, (0, 0), 9)                                   # no hard edges anywhere
+        dens = np.clip(band * 1.6 * lanes + 0.02, 0, 1)
+        pts = (r.random((Hh, Ww)) < 0.022 * dens ** 1.5).astype(np.float32) * (0.30 + r.pareto(2.3, (Hh, Ww)).astype(np.float32) * 0.28)
+        tint = np.where(r.random((Hh, Ww, 1)) < 0.25, np.array([[[1.0, 0.86, 0.70]]], np.float32), np.array([[[0.86, 0.93, 1.0]]], np.float32)).astype(np.float32)
+        _GAL['s'] = np.clip(pts, 0, 1)[..., None] * tint; _GAL['ph'] = (r.random((Hh, Ww)) * 6.2832).astype(np.float32); _GAL['pr'] = (0.5 + r.random((Hh, Ww))).astype(np.float32)
+    g, st = _GAL['g'], _GAL['s']; Hh, Ww = g.shape[:2]
+    tw = (0.62 + 0.38 * np.sin(t * 1.25 * _GAL['pr'] + _GAL['ph']))[..., None]          # every star on its own slow rhythm
+    def place(img, z, dx, dy, rot):
+        M = cv2.getRotationMatrix2D((Ww / 2, Hh / 2), rot, z); M[0, 2] += W / 2 - Ww / 2 + dx; M[1, 2] += H / 2 - Hh / 2 + dy
+        return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
+    zg = zf ** 0.55                                                                      # the glow is farther than the stars, so it moves less
+    glow = place(g, zg, -3.0 * t, 1.2 * t, 0.22 * t)
+    stars = place(st * tw, zf ** 0.8, -6.5 * t, 2.6 * t, 0.30 * t)
+    return glow + cv2.GaussianBlur(stars, (0, 0), 0.6) * 1.25 + cv2.GaussianBlur(stars, (0, 0), 2.0) * 0.35
 def plate(t, fade=1.0):
-    f = t / DUR * (NS - 1); i = int(f); u = f - i                           # the 3.6 s of ship-free footage stretched over 6 s
-    a = cv2.imread(f'{SRC}/s_{i+1:04d}.jpg').astype(np.float32); b = cv2.imread(f'{SRC}/s_{min(NS, i+2):04d}.jpg').astype(np.float32)
-    img = (a * (1 - u) + b * u) / 255
+    if os.environ.get('OUT_LIVE', '1') == '1':                              # footage at its real speed, looped with a cross-fade, so the disk and its sparks keep moving
+        XF = 18; P = NS - 1 - XF; f = (t * 24.0) % P; i = int(f); u = f - i
+        rd = lambda k: cv2.imread(f'{SRC}/s_{k+1:04d}.jpg').astype(np.float32)
+        img = rd(i) * (1 - u) + rd(i + 1) * u
+        if f < XF:                                                          # the end of the last pass melts into the start of this one
+            w = f / XF; img = (rd(i + P) * (1 - u) + rd(min(NS - 1, i + P + 1)) * u) * (1 - w) + img * w
+        img = img / 255
+    else:
+        f = t / DUR * (NS - 1); i = int(f); u = f - i                       # the 3.6 s of ship-free footage stretched over the clip
+        a = cv2.imread(f'{SRC}/s_{i+1:04d}.jpg').astype(np.float32); b = cv2.imread(f'{SRC}/s_{min(NS, i+2):04d}.jpg').astype(np.float32)
+        img = (a * (1 - u) + b * u) / 255
     if REAL: return img, HX
     if WIDE:                                                      # the real hole, uncut and unmirrored; only its top and bottom edges melt into space
         fb = (1 - np.clip((np.arange(img.shape[0]) - 1620) / 520.0, 0, 1)) ** 2.2; ft = np.clip(np.arange(img.shape[0]) / 260.0, 0, 1)
@@ -65,13 +84,13 @@ def frame(t):
         zf = (Sc / S0) ** 0.10; st3 = np.zeros((H, W, 3), np.float32)
         TINT = [np.array([1.0, 0.96, 0.92], np.float32), np.array([1.0, 0.86, 0.72], np.float32), np.array([0.74, 0.86, 1.0], np.float32)]
         for sx, sy, br, tn in FAR:
-            px, py = W / 2 + sx * W * 0.95 * zf, H / 2 + sy * H * 0.95 * zf
+            px, py = W / 2 + sx * W * 1.05 * zf - 9.0 * t, H / 2 + sy * H * 1.05 * zf + 3.6 * t     # the nearest stars drift fastest: three depths of sky
             if 0 <= px < W - 1 and 0 <= py < H - 1:
-                tw = 0.85 + 0.15 * math.sin(t * 2.3 + sx * 40)               # the faintest shimmer
+                tw = 0.60 + 0.40 * math.sin(t * (0.9 + 1.3 * abs(sy)) + sx * 47.0)       # slow blinking, each star at its own pace
                 if br > 0.6: cv2.circle(st3, (int(px), int(py)), 1, (TINT[tn] * br * tw).tolist(), -1, cv2.LINE_AA)
                 else: st3[int(py), int(px)] = TINT[tn] * br * 1.6 * tw
         st3 = cv2.GaussianBlur(st3, (0, 0), 0.7) + cv2.GaussianBlur(st3, (0, 0), 2.4) * 0.35
-        if GALAXY: st3 = st3 + galaxy(zf) * np.array([1.14, 1.0, 0.90], np.float32)      # a touch of blue
+        if GALAXY: st3 = st3 + galaxy(zf, t) * np.array([1.14, 1.0, 0.90], np.float32)   # a touch of blue
         bg = bg + st3 * (1 - cover)[..., None] * sm(0.2, 2.0, t)
         bg = np.clip(bg + cv2.GaussianBlur(np.clip(bg - 0.55, 0, 1), (0, 0), max(6, 30 * Sc)) * 0.55 + cv2.GaussianBlur(np.clip(bg - 0.35, 0, 1), (0, 0), max(14, 90 * Sc)) * 0.16, 0, 1)   # light bleeding off the disk
     else:
