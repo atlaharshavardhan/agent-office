@@ -21,9 +21,10 @@ MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf'
 def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 # narration: 0-3.4 "a friend on Earth, both 25" | 3.4-6.4 "five hours near the black hole" | 6.4-9.6 "when you return... friend is 60" | 9.6+ "you're still 25"
-def prog(t): return smooth(3.5, 6.5, t)                             # three seconds of steady ageing, in step with the timer
+def prog(t):                                                        # four seconds at a nearly constant rate, eased only at the two ends
+    u = max(0.0, min(1.0, (t - 3.2) / 4.0)); return 0.78 * u + 0.22 * u * u * (3 - 2 * u)
 def age(t): return 25 + 35 * prog(t)
-REUNION = lambda t: smooth(6.6, 7.4, t)                             # the two worlds merge: he is back, standing next to his friend
+REUNION = lambda t: smooth(7.5, 8.3, t)                             # the two worlds merge: he is back, standing next to his friend
 def text(d, xy, s, font, fill, spacing=0):
     if fill[3] == 0: return                                          # PIL overwrites rather than blends, so invisible text must not be drawn
     if spacing:
@@ -35,12 +36,27 @@ def paste(dst, lay, cx, cy, s, rot=0.0, ycut=None):
     L = cv2.warpAffine(lay, M, (dst.shape[1], dst.shape[0]), flags=cv2.INTER_LINEAR if s > 1 else cv2.INTER_AREA, borderValue=0); a = np.clip(L[..., 3:4], 0, 1)
     if ycut: a = a * np.clip((ycut - np.arange(dst.shape[0])) / 70.0, 0, 1)[:, None, None]      # half-length framing: fades out below the waist
     return dst * (1 - a) + np.clip(L[..., :3], 0, 1) * a
+_IMG, _FLOW = {}, {}
+def key_img(k, size):
+    if (k, size) not in _IMG: _IMG[(k, size)] = cv2.resize(cv2.imread(f'{FRIEND}/age_{k}.png')[..., :3], (size, int(size * 1.25)), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return _IMG[(k, size)]
+def key_flow(ka, kb, size):
+    if (ka, kb, size) not in _FLOW:
+        ga, gb = [cv2.cvtColor((key_img(k, size) * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY) for k in (ka, kb)]
+        dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+        f1 = cv2.GaussianBlur(dis.calc(gb, ga, None), (0, 0), 9); f2 = cv2.GaussianBlur(dis.calc(ga, gb, None), (0, 0), 9)   # smooth, so only the broad shape moves
+        _FLOW[(ka, kb, size)] = (f1, f2)
+    return _FLOW[(ka, kb, size)]
 def friend_layer(a_years, size=420):
     """RGBA portrait of the friend at this age. Real portraits are cross-dissolved between the four ages; otherwise a labelled placeholder."""
     if FRIEND:
         ks = KEYS; j = max(0, min(len(ks) - 2, np.searchsorted(ks, a_years, side='right') - 1)); u = float(np.clip((a_years - ks[j]) / (ks[j + 1] - ks[j]), 0, 1))   # every portrait found is a keyframe
-        A, B = [cv2.resize(cv2.imread(f'{FRIEND}/age_{k}.png', -1), (size, int(size * 1.25))).astype(np.float32) / 255 for k in (ks[j], ks[j + 1])]
-        out = A * (1 - u) + B * u
+        A, B = [key_img(k, size) for k in (ks[j], ks[j + 1])]
+        fab, fba = key_flow(ks[j], ks[j + 1], size)                    # true morph: each face is moved part-way toward the other before they are mixed
+        hh_, ww_ = A.shape[:2]; gy, gx = np.mgrid[0:hh_, 0:ww_].astype(np.float32)
+        Aw = cv2.remap(A, gx - fab[..., 0] * u, gy - fab[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        Bw = cv2.remap(B, gx - fba[..., 0] * (1 - u), gy - fba[..., 1] * (1 - u), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        w_ = u * u * (3 - 2 * u); out = Aw * (1 - w_) + Bw * w_
         hh, ww = out.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
         m = np.clip((yy - 0) / (0.16 * hh), 0, 1) * np.clip(1.25 - np.abs(xx - ww / 2) / (0.42 * ww), 0, 1) ** 0.8      # soft top and sides so Earth shows around him
         return np.dstack([out[..., :3], m])
@@ -80,12 +96,13 @@ def frame(t):
         e2 = cv2.resize(cv2.imread(f'{EARTH}/e_0200.jpg').astype(np.float32) / 255, (1500, 1500), interpolation=cv2.INTER_AREA) * 0.75
         meet[520:H] = e2[20:20 + H - 520, 210:1290]                  # Earth rising behind both of them
         meet *= np.clip((1500 - np.arange(H)) / 300.0, 0, 1)[:, None, None]
-        fl = friend_layer(60, 640); fl[..., :3] = np.clip(fl[..., :3] * 1.10, 0, 1)
-        meet = paste(meet, fl, HW + HW / 2 - 20, 800, 1.0, ycut=1215)                               # both faces the same size, height and brightness
+        fl = friend_layer(60, 640); fl[..., :3] = np.clip(fl[..., :3] * 1.16, 0, 1)
+        meet = paste(meet, fl, HW + HW / 2 - 6, 790, 1.10, ycut=1215)                               # both faces the same size, height and brightness
         fr = cv2.imread(HELMETOFF or FRONT, -1).astype(np.float32) / 255; fr[..., :3] *= np.array([0.96, 0.99, 1.01], np.float32)
-        meet = paste(meet, fr, HW / 2 + 20, 1132 + bob, 1.68 * 960 / fr.shape[0], 0, ycut=1215)
+        fr[..., :3] *= 0.93
+        meet = paste(meet, fr, HW / 2 + 6, 1090 + bob, 1.56 * 960 / fr.shape[0], 0, ycut=1215)     # faces matched in size, eye line and brightness, barely overlapping
         img = img * (1 - r) + meet * r
-    fin = smooth(7.6, 8.2, t)
+    fin = smooth(8.4, 9.0, t)
     # ---------- 2D overlays ----------
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); A = lambda c, al: c + (int(255 * max(0, min(1, al))),)
     for x, c in ((HW - 2, BLUE), (HW + 1, GOLD)):
