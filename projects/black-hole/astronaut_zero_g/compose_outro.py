@@ -146,5 +146,6 @@ if MODE == 'still': cv2.imwrite(sys.argv[4], frame(float(sys.argv[5])))
 else:
     ff = subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-',
         '-c:v','libx264','-crf','14','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',sys.argv[4]], stdin=subprocess.PIPE)
-    for n in range(int(DUR * 30)): ff.stdin.write(np.ascontiguousarray(frame(n / 30)).tobytes())
+    T0, T1 = float(os.environ.get('OUT_T0', 0)), float(os.environ.get('OUT_T1', DUR))      # OUT_T0/T1 render just a stretch, e.g. an extra second of hold
+    for n in range(int(round(T0 * 30)), int(round(T1 * 30))): ff.stdin.write(np.ascontiguousarray(frame(n / 30)).tobytes())
     ff.stdin.close(); ff.wait()
