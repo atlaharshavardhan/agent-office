@@ -1,8 +1,8 @@
 """Scene 3 picture: the clean glass clip retimed so the beam fully exits, with a faint dotted line for the straight path the
-light would have taken; then the amber black-hole footage with the same idea: a thin beam bending around the hole, dotted
-straight path beside it. usage: lens_fx.py still OUT.png T | video OUT.mp4"""
+light would have taken; then the sphere turns into the amber black hole: a match dissolve with the hole
+sitting exactly where the glass was. usage: lens_fx.py still OUT.png T | video OUT.mp4"""
 import cv2, numpy as np, sys, subprocess, math
-W, H = 1080, 1920; GL, XF, NA = 3.0, 0.3, 4.65; DUR = GL + NA - XF
+W, H = 1080, 1920; GL, XF, NA = 3.0, 0.5, 4.85; DUR = GL + NA - XF
 def read(p):
     c = cv2.VideoCapture(p); fr = []
     while True:
@@ -20,26 +20,14 @@ def glass(t):
     k = min(len(G) - 1, t * 30 * 1.5); i = int(k); f = G[i].astype(np.float32)        # 1.5x: the beam is out of the glass by 1.6 s, then the result holds
     z = 1 + 0.035 * sm(1.4, GL, t)
     f = dotted(f, EX + 30, W, EY, EX + (W - EX) * sm(0.55, 1.5, t) + 1, (255, 215, 170), 0.85 * sm(0.5, 0.8, t))
-    M = cv2.getRotationMatrix2D((540, 760), 0, z); return cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR)
-# straight in from the left above the hole, then curving down around it: the same picture as the glass
-BY, BX = 548.0, 330.0; TH = math.radians(24); RAD = 520.0
-def path(s):
-    if s <= BX: return s, BY
-    arc = RAD * TH
-    if s - BX <= arc: a = (s - BX) / RAD; return BX + RAD * math.sin(a), BY + RAD * (1 - math.cos(a))
-    r = s - BX - arc; return BX + RAD * math.sin(TH) + r * math.cos(TH), BY + RAD * (1 - math.cos(TH)) + r * math.sin(TH)
-SMAX = 1400.0
+    M = cv2.getRotationMatrix2D((540, 874), 0, z); return cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR)
+# the black hole takes the sphere's place: it starts scaled so its bright ring sits on the glass rim, then eases back
+m = cv2.cvtColor(N[len(N) // 2], cv2.COLOR_BGR2GRAY)[650:1100, 300:780]; ys, xs = np.where(m < 28); keep = np.abs(xs - 240) < 200
+HX, HY = 300 + float(np.median(xs[keep])), 650 + float(np.median(ys[keep & (ys < 300)]))
+SX, SY, SR, RING = 540.0, 874.0, 385.0, 262.0
 def nasa(t):
-    f = N[min(len(N) - 1, int(t * 30))].astype(np.float32); z = 1.04 + 0.03 * t / NA
-    f = cv2.warpAffine(f, cv2.getRotationMatrix2D((540, 890), 0, z), (W, H), flags=cv2.INTER_LINEAR)
-    head = SMAX * sm(0.45, 2.0, t); a = sm(0.35, 0.6, t)
-    if head > 2:
-        ov = np.zeros((H, W, 3), np.float32); pts = np.array([path(s) for s in np.arange(0, head, 4.0)], np.float32)
-        cv2.polylines(ov, [pts.astype(np.int32).reshape(-1, 1, 2)], False, (255, 225, 190), 3, cv2.LINE_AA)
-        hx, hy = path(head); cv2.circle(ov, (int(hx), int(hy)), 7, (255, 245, 230), -1, cv2.LINE_AA)
-        f = np.clip(f + (ov * 1.0 + cv2.GaussianBlur(ov, (0, 0), 5) * 1.6 + cv2.GaussianBlur(ov, (0, 0), 18) * 1.2) * a, 0, 255)
-        f = dotted(f, BX + 30, W, BY, max(BX, min(W, head)), (255, 215, 170), 0.85 * a)
-    return f
+    f = N[min(len(N) - 1, int(t * 30))].astype(np.float32); z = 1.06 + (SR / RING - 1.06) * (1 - sm(0.0, 1.7, t)) + 0.02 * t / NA
+    M = np.float32([[z, 0, SX - HX * z], [0, z, SY - HY * z]]); return cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR)
 def frame(t):
     if t < GL - XF: return glass(t).astype(np.uint8)
     if t >= GL: return nasa(t - (GL - XF)).astype(np.uint8)
