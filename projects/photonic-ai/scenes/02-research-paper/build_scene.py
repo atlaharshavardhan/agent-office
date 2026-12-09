@@ -40,10 +40,11 @@ TEX_W, TEX_H = LAY["W"], LAY["H"]
 tb = LAY["title_box"]
 
 # --- look controls ------------------------------------------------------------
-VIEW_TILT = 40.0          # camera angle away from the page normal (deg); top of page recedes
-PAGE_ROLL = (12.0, 10.0)    # page rotation start -> end (deg), headline rises to the right
-DIST = [(1, 0.232), (15, 0.227), (45, 0.209), (F_END, 0.205)]   # camera distance to headline
-SHIFT = (-0.03, -0.24)  # lens shift: headline sits a little right of and above centre
+TILT = (35.0, 8.0)        # camera angle from the page normal: start -> end (ends almost frontal)
+PAGE_ROLL = (12.0, 10.0)  # page tilt start -> end (deg), headline rises to the right
+DIST = (0.236, 0.200)     # camera distance to the headline: start -> end
+MOVE = (12, 47)           # frames over which the push-in / swing happens (eased)
+SHIFT = (-0.01, -0.13)  # lens shift: headline sits a little right of and above centre
 LENS = 35
 LIGHT_SCALE = 0.16      # overall brightness of every light
 
@@ -177,16 +178,34 @@ aim = bpy.data.objects.new("Aim", None)
 scn.collection.objects.link(aim)
 aim.parent = rig
 aim.location = TITLE
-t = cam.constraints.new("TRACK_TO")
-t.target = aim
-t.track_axis = "TRACK_NEGATIVE_Z"
-t.up_axis = "UP_Y"
 
-th = math.radians(VIEW_TILT)
-view_dir = Vector((0.0, -math.sin(th), math.cos(th)))   # from headline towards camera
-for f, dist in DIST:
-    cam.location = TITLE + view_dir * dist
+def ease(f):
+    """0 -> 1 with a slow creep before/after the main move (smootherstep)."""
+    t = min(1.0, max(0.0, (f - MOVE[0]) / (MOVE[1] - MOVE[0])))
+    core = t * t * t * (t * (6 * t - 15) + 10)
+    return 0.04 * min(1.0, (f - 1) / (MOVE[0] - 1)) + 0.93 * core + 0.03 * max(0.0, (f - MOVE[1]) / (F_END - MOVE[1]))
+
+
+def view_dir_at(f):
+    th = math.radians(TILT[0] + (TILT[1] - TILT[0]) * ease(f))
+    return Vector((0.0, -math.sin(th), math.cos(th)))     # from headline towards camera
+
+
+# camera keys: placed relative to the (drifting) headline, "up" kept on the page's up axis so the
+# page tilt stays steady on screen (no camera roll swing)
+for f in sorted(set(list(range(1, F_END + 1, 3)) + [F_END])):
+    scn.frame_set(f)
+    aim_w = rig.matrix_world @ TITLE
+    k = ease(f)
+    loc = aim_w + view_dir_at(f) * (DIST[0] + (DIST[1] - DIST[0]) * k)
+    z_ax = (loc - aim_w).normalized()
+    x_ax = Vector((0.0, 1.0, 0.0)).cross(z_ax).normalized()
+    y_ax = z_ax.cross(x_ax)
+    rot = Matrix((x_ax, y_ax, z_ax)).transposed().to_euler("XYZ")
+    cam.location, cam.rotation_euler = loc, rot
     cam.keyframe_insert("location", frame=f)
+    cam.keyframe_insert("rotation_euler", frame=f)
+view_dir = view_dir_at(1)
 
 # depth of field: starts soft, focus lands on the headline by ~1.2 s; lower page stays soft
 cd.dof.use_dof = True
@@ -237,12 +256,12 @@ track(key, aim)
 
 BLUE = (0.10, 0.36, 1.0)
 lights = [(key, KEY_W)]
-lights.append((area("EdgeLeft", (-0.16, TITLE.y - 0.03, 0.004), 0.02, 0.40, BLUE, 3.5, centre), 3.5))
+lights.append((area("EdgeLeft", (-0.16, TITLE.y - 0.03, 0.004), 0.02, 0.40, BLUE, 2.2, centre), 2.2))
 lights.append((area("EdgeLeftRim", (-0.13, TITLE.y - 0.05, -0.004), 0.01, 0.45, (0.08, 0.35, 1.0), 2.5, centre), 2.5))
 lights.append((area("EdgeTopRim", (0.08, 0.20, -0.003), 0.30, 0.01, (0.12, 0.42, 1.0), 2.0, centre), 2.0))
 lights.append((area("EdgeTopRight", (0.16, 0.23, 0.02), 0.20, 0.02, (0.14, 0.45, 1.0), 3.0, centre), 3.0))
-lights.append((area("EdgeBottom", (0.04, -0.22, 0.008), 0.30, 0.02, BLUE, 1.2, centre), 1.2))
-lights.append((area("BlueFill", (0.10, -0.25, 0.45), 0.6, 0.6, (0.35, 0.55, 1.0), 0.8, centre), 0.8))
+lights.append((area("EdgeBottom", (0.04, -0.22, 0.008), 0.30, 0.02, BLUE, 0.6, centre), 0.6))
+lights.append((area("BlueFill", (0.10, -0.25, 0.45), 0.6, 0.6, (0.35, 0.55, 1.0), 0.45, centre), 0.45))
 
 ONLY = os.environ.get("ONLY_LIGHTS")
 if ONLY:
