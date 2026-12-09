@@ -3,7 +3,9 @@ rendered sphere: it bends at the entry surface, crosses the glass, bends again a
 usage: compose_refraction.py SPHERE.png still OUT.png T | SPHERE.png video OUT.mp4 [seconds=8]"""
 import cv2, numpy as np, sys, math, subprocess, os
 LABELED = os.environ.get('LABELED') == '1'      # explainer style: blue-tinted glass, glowing beam, callout labels at each stage
-LASER = os.environ.get('LASER') == '1' or LABELED        # thin sharp laser, fixed camera, no surface-reflection streak, glass highlights kept off the beam
+LASER = os.environ.get('LASER') == '1' or LABELED
+ANIM = os.environ.get('ANIM') == '1'            # the beam travels in: 0-1.5 s incoming, 1.5-3 enters, 3-4.5 crosses the glass, 4.5-6 exits and holds
+lin = lambda a, b, x: max(0.0, min(1.0, (x - a) / (b - a)))        # thin sharp laser, fixed camera, no surface-reflection streak, glass highlights kept off the beam
 SPH = cv2.imread(sys.argv[1]).astype(np.float32) / 255; MODE = sys.argv[2]
 W, H, SS = 1080, 1920, 2; N_GLASS = 1.5
 def refract(d, n, eta):
@@ -16,14 +18,18 @@ def trace(y0):                                                  # one ray, spher
     d2 = refract(d1, n2, N_GLASS); d2 /= np.linalg.norm(d2)
     rfl = np.array([1.0, 0.0]) - 2 * float(np.dot([1.0, 0.0], n1)) * n1          # weak surface reflection at entry
     return p1, p2, d2, rfl
-def labels(out, cx, cy, R, hmid):
+def labels(out, cx, cy, R, hmid, t=99.0):
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     p1, p2, d2, _ = trace(hmid); P = lambda v: (cx + v[0] * R, cy - v[1] * R)
     e, x = P(p1), P(p2); mid = ((e[0] + x[0]) / 2, (e[1] + x[1]) / 2); inc = (e[0] * 0.36, e[1])
     BLUE, GOLD, WHITE = (70, 170, 255), (255, 206, 90), (245, 248, 255)
     font = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Medium.otf' if os.path.exists('/usr/share/fonts/opentype/inter/Inter-Medium.otf') else '/usr/share/fonts/opentype/inter/Inter-Bold.otf', 32)
-    hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud)
-    def call(pt, box_c, lines, col, dot):
+    hud = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    def call(pt, box_c, lines, col, dot, t0=0.0):
+        nonlocal hud
+        al = lin(t0, t0 + 0.4, t) if ANIM else 1.0                   # each label fades in with its stage; all four are in place for the final hold
+        if al <= 0: return
+        lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
         tw = max(font.getlength(l) for l in lines) + 44; th = 40 * len(lines) + 26
         bx0, by0 = box_c[0] - tw / 2, box_c[1] - th / 2
         ax = min(max(pt[0], bx0 + 20), bx0 + tw - 20); ay = by0 + th if pt[1] > box_c[1] else by0
@@ -31,10 +37,12 @@ def labels(out, cx, cy, R, hmid):
         d.rounded_rectangle([bx0, by0, bx0 + tw, by0 + th], 16, fill=(4, 8, 16, 235), outline=col + (255,), width=3)
         for k, l in enumerate(lines): d.text((box_c[0], by0 + 13 + 20 + 40 * k), l, font=font, fill=(WHITE if col == BLUE else GOLD) + (255,), anchor='mm')
         r = 10; d.ellipse([pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r], fill=dot + (255,))
-    call(inc, (inc[0] + 40, inc[1] - 135), ['Incoming Light', '(Straight Path)'], BLUE, WHITE)
-    call(e, (e[0] + 130, e[1] - 200), ['Bends In', '(Refraction)'], GOLD, GOLD)
-    call(mid, (mid[0] - 30, mid[1] + 135), ['Bent Path', 'Inside Glass'], BLUE, WHITE)
-    call(x, (min(W - 120, x[0] + 95), x[1] - 150), ['Bends Out', '(Refraction)'], GOLD, GOLD)
+        if al < 1: lay.putalpha(lay.getchannel('A').point(lambda v: int(v * al)))
+        hud = Image.alpha_composite(hud, lay)
+    call(inc, (inc[0] + 40, inc[1] - 135), ['Incoming Light', '(Straight Path)'], BLUE, WHITE, 0.55)
+    call(e, (e[0] + 130, e[1] - 200), ['Bends In', '(Refraction)'], GOLD, GOLD, 1.5)
+    call(mid, (mid[0] - 30, mid[1] + 135), ['Bent Path', 'Inside Glass'], BLUE, WHITE, 3.6)
+    call(x, (min(W - 120, x[0] + 95), x[1] - 150), ['Bends Out', '(Refraction)'], GOLD, GOLD, 4.5)
     base = Image.fromarray(out[..., ::-1]).convert('RGBA')
     base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(7))), hud)
     return np.asarray(base.convert('RGB'))[..., ::-1].copy()
@@ -60,15 +68,24 @@ def frame(t, dur):
     for k in range(NR):
         f_ = (k / (NR - 1) - 0.5) if NR > 1 else 0.0; y = hmid + bw * f_; wgt = math.exp(-(f_ / 0.33) ** 2)       # one ray keeps an even width; a bundle converges like real light
         p1, p2, d2, rfl = trace(y)
-        cv2.line(core, (0, P(p1)[1]), P(p1), wgt, LW, cv2.LINE_AA)                 # incoming beam from the left edge
-        cv2.line(inner, P(p1), P(p2), wgt, LW, cv2.LINE_AA)                        # bent path inside the glass
-        cv2.line(core, P(p2), P(p2 + d2 * 9), wgt, LW, cv2.LINE_AA)                # bent again on leaving
+        q1, q2, q3 = (lin(0.0, 1.5, t), 0.22 * lin(1.5, 3.0, t) + 0.78 * lin(3.0, 4.5, t), lin(4.5, 5.5, t)) if ANIM else (1, 1, 1)
+        A0 = np.array([-cx / R, p1[1]]); L = lambda a, b, q: (P(a), P(a + (b - a) * q))
+        cv2.line(core, *L(A0, p1, q1), wgt, LW, cv2.LINE_AA)                       # incoming beam from the left edge
+        if q2 > 0: cv2.line(inner, *L(p1, p2, q2), wgt, LW, cv2.LINE_AA)           # bent path inside the glass
+        if q3 > 0: cv2.line(core, *L(p2, p2 + d2 * 2.2, q3), wgt, LW, cv2.LINE_AA) # bent again on leaving
+        if ANIM:                                                                    # entry and exit glints, and a bright head on the travelling beam
+            head = A0 + (p1 - A0) * q1 if q2 <= 0 else (p1 + (p2 - p1) * q2 if q3 <= 0 else p2 + d2 * 2.2 * q3)
+            g1 = lin(1.45, 1.75, t); g2 = lin(4.45, 4.75, t); hd = 1 - lin(5.3, 5.6, t)
+            cv2.circle(spots, P(p1), 3 * SS, g1 * (1.0 + 0.8 * (1 - lin(1.75, 2.6, t))), -1, cv2.LINE_AA)
+            cv2.circle(spots, P(p2), 3 * SS, g2 * (0.9 + 0.8 * (1 - lin(4.75, 5.4, t))), -1, cv2.LINE_AA)
+            cv2.circle(spots, P(head), 3 * SS, 0.9 * hd, -1, cv2.LINE_AA)
+            continue
         cv2.line(refl, P(p1), P(p1 + rfl * 6), wgt, SS, cv2.LINE_AA)
         cv2.circle(spots, P(p1), 2 * SS, wgt, -1, cv2.LINE_AA); cv2.circle(spots, P(p2), 2 * SS, wgt * 0.8, -1, cv2.LINE_AA)
     breathe = 1 + (0.0 if LASER else 0.04) * math.sin(2 * math.pi * t / 2.7)
     if LASER:
         path = cv2.GaussianBlur(np.maximum(core, inner), (0, 0), 26 * SS); path = np.clip(path / max(1e-6, path.max()) * 1.6, 0, 1)
-        img *= (1 - (0.45 if LABELED else 0.88) * path)[..., None]; refl[:] = 0; spots *= 0.55       # reflections fade near the beam so nothing hides the light path
+        img *= (1 - (0.45 if LABELED else 0.88) * path)[..., None]; refl[:] = 0; spots *= (1.0 if ANIM else 0.55)       # reflections fade near the beam so nothing hides the light path
     b = lambda m, sg: cv2.GaussianBlur(m, (0, 0), sg * SS)
     WHITE = np.array([1.0, 1.0, 1.0], np.float32); COOL = np.array([1.0, 0.80, 0.55], np.float32)               # BGR: cool blue-white
     if LASER:
@@ -85,7 +102,7 @@ def frame(t, dur):
     img += (b(spots, 2.5)[..., None] * 0.55 * WHITE + b(spots, 12)[..., None] * 0.22 * COOL + b(spots, 38)[..., None] * 0.07 * COOL) * breathe   # where the light meets the glass
     out = cv2.resize(np.clip(img, 0, 1), (W, H), interpolation=cv2.INTER_AREA)
     out = (out * 255).astype(np.uint8)
-    if LABELED: out = labels(out, cx / SS, cy / SS, R / SS, hmid)
+    if LABELED: out = labels(out, cx / SS, cy / SS, R / SS, hmid, t)
     return out
 if MODE == 'still': cv2.imwrite(sys.argv[3], frame(float(sys.argv[4]), 8.0))
 else:
