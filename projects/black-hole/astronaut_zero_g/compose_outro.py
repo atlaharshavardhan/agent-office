@@ -12,10 +12,30 @@ REAL = MODE_BG == 'real'; FULL = MODE_BG == 'full'; WIDE = MODE_BG == 'wide' or 
 S0, S1 = 1.105, float(os.environ.get('OUT_S1', 0.885 if REAL else (1080 / 3840 if FULL else (0.62 if WIDE else 0.40)))); Y0, Y1 = 683.0, (925.0 if REAL else (949.0 if FULL else (900.0 if WIDE else 800.0)))   # start matches the last frame of the Scene 1 video
 K = 0.388; xs = np.array([0.0, 0.12, 0.35, 0.62, 0.85, 1.0], np.float32)
 rng = np.random.default_rng(11); STARS = [(rng.uniform(-3000, 3000), rng.uniform(-4200, 4200), rng.uniform(0.25, 1.0), rng.choice([1, 1, 1, 2])) for _ in range(2600)]
+EARTH = os.environ.get('OUT_EARTH')              # dir of g_%04d.jpg (900x900, globe centred): a small Earth far away, slowly turning
+GALAXY = os.environ.get('OUT_GALAXY') == '1'     # a faint band of distant galaxy light across the sky
 FX = os.environ.get('OUT_FX') == '1'              # realism pass: distant stars that barely move, glow off the disk, fine grain, darker corners
 rngf = np.random.default_rng(23)
 FAR = [(rngf.uniform(-1.0, 1.0), rngf.uniform(-1.0, 1.0), min(1.0, 0.22 + rngf.pareto(2.0) * 0.26), rngf.choice([0, 0, 0, 1, 2])) for _ in range(2200)]
 sm = lambda a, b, x: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, (x - a) / (b - a))))
+_GAL = {}
+def galaxy(zf):
+    """A soft diagonal band of unresolved starlight with dark dust lanes, very faint; built once, then only drifts with the far stars."""
+    if 'g' not in _GAL:
+        r = np.random.default_rng(41); Hh, Ww = H + 400, W + 400
+        yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32); ang = math.radians(-58)
+        d = (xx - Ww * 0.50) * math.cos(ang) + (yy - Hh * 0.30) * math.sin(ang); along = -(xx - Ww * 0.5) * math.sin(ang) + (yy - Hh * 0.30) * math.cos(ang)
+        band = np.exp(-(d / 150.0) ** 2) * np.exp(-(along / 1500.0) ** 2); core = np.exp(-(d / 60.0) ** 2) * np.exp(-(along / 520.0) ** 2)
+        n1 = cv2.resize(r.normal(0, 1, (Hh // 60 + 2, Ww // 60 + 2)).astype(np.float32), (Ww, Hh), interpolation=cv2.INTER_CUBIC)
+        n2 = cv2.resize(r.normal(0, 1, (Hh // 18 + 2, Ww // 18 + 2)).astype(np.float32), (Ww, Hh), interpolation=cv2.INTER_CUBIC)
+        cloud = np.clip(0.75 + 0.45 * n1 + 0.25 * n2, 0, 1.6); lanes = np.clip(1 - 0.9 * np.exp(-((d + 18 + 40 * n1) / 26.0) ** 2), 0.15, 1)
+        dust = (r.random((Hh, Ww)) > 0.9925).astype(np.float32) * r.random((Hh, Ww)).astype(np.float32)
+        img = (band * cloud * lanes)[..., None] * np.array([0.085, 0.072, 0.066], np.float32) + (core * cloud * lanes)[..., None] * np.array([0.055, 0.075, 0.095], np.float32)
+        img = cv2.GaussianBlur(img, (0, 0), 5) + cv2.GaussianBlur(dust * (band * 2.2 + 0.0), (0, 0), 0.6)[..., None] * np.array([1.0, 0.95, 0.90], np.float32) * 0.8
+        _GAL['g'] = img
+    g = _GAL['g']; Hh, Ww = g.shape[:2]
+    M = np.float32([[zf, 0, W / 2 - Ww / 2 * zf], [0, zf, H / 2 - Hh / 2 * zf]])
+    return cv2.warpAffine(g, M, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
 def plate(t, fade=1.0):
     f = t / DUR * (NS - 1); i = int(f); u = f - i                           # the 3.6 s of ship-free footage stretched over 6 s
     a = cv2.imread(f'{SRC}/s_{i+1:04d}.jpg').astype(np.float32); b = cv2.imread(f'{SRC}/s_{min(NS, i+2):04d}.jpg').astype(np.float32)
@@ -31,7 +51,7 @@ def plate(t, fade=1.0):
     return np.concatenate([right[:, ::-1], right], 1), 1786.0                # mirrored about the hole: (2160, 3572, 3), hole centre at x = 1786
 def frame(t):
     e = sm(0.0, 4.0, t) if t < 4 else 1.0; e = 0.5 * e + 0.5 * (min(t, 4.0) / 4.0) if t < 4 else 1.0     # steady pullback, eased at both ends
-    Sc = S0 * (S1 / S0) ** e; hy = Y0 + (Y1 - Y0) * e; hx = W / 2 + ((HX * S1 - W / 2) * e if WIDE else 0)     # wide: the hole settles left, its disk sweeping right, as in the footage
+    Sc = S0 * (S1 / S0) ** e; hy = Y0 + (Y1 - Y0) * e; hx = min(W / 2, HX * Sc) if WIDE else W / 2             # wide: the footage's left edge stays pinned to the frame edge, so no gap ever opens beside the hole
     can, hxs = plate(t, 1.0); M = np.float32([[Sc, 0, hx - hxs * Sc], [0, Sc, hy - HY * Sc]])
     bg = cv2.warpAffine(can, M, (W, H), flags=cv2.INTER_AREA if Sc < 1 else cv2.INTER_LANCZOS4, borderValue=0)
     l_ = 0.114 * bg[..., 0] + 0.587 * bg[..., 1] + 0.299 * bg[..., 2]
@@ -51,6 +71,7 @@ def frame(t):
                 if br > 0.6: cv2.circle(st3, (int(px), int(py)), 1, (TINT[tn] * br * tw).tolist(), -1, cv2.LINE_AA)
                 else: st3[int(py), int(px)] = TINT[tn] * br * 1.6 * tw
         st3 = cv2.GaussianBlur(st3, (0, 0), 0.7) + cv2.GaussianBlur(st3, (0, 0), 2.4) * 0.35
+        if GALAXY: st3 = st3 + galaxy(zf)
         bg = bg + st3 * (1 - cover)[..., None] * sm(0.2, 2.0, t)
         bg = np.clip(bg + cv2.GaussianBlur(np.clip(bg - 0.55, 0, 1), (0, 0), max(6, 30 * Sc)) * 0.55 + cv2.GaussianBlur(np.clip(bg - 0.35, 0, 1), (0, 0), max(14, 90 * Sc)) * 0.16, 0, 1)   # light bleeding off the disk
     else:
@@ -73,6 +94,15 @@ def frame(t):
     shade = 1 - 0.16 * np.clip(dist / 42.0, 0, 1)
     rgb = rgb * K * shade * np.array([1.08, 1.0, 0.94], np.float32) + (rim + toprim) * np.array([0.30, 0.62, 1.0], np.float32)
     out = np.clip(bg * (1 - al) + rgb * al, 0, 1)
+    if EARTH:                                                                 # far-off Earth: tiny, turning slowly, arriving as the view widens
+        ea = sm(1.2, 3.4, t)
+        if ea > 0:
+            gi = min(246, 96 + int(t * 12)); g = cv2.imread(f'{EARTH}/g_{gi+1:04d}.jpg').astype(np.float32) / 255      # the daylit stretch of the clip, turning slowly
+            dpx = int(118 * (0.80 + 0.20 * ea)); g = cv2.resize(g, (dpx, dpx), interpolation=cv2.INTER_AREA)
+            yy_, xx_ = np.mgrid[0:dpx, 0:dpx].astype(np.float32); rr = np.sqrt((xx_ - dpx / 2) ** 2 + (yy_ - dpx / 2) ** 2) / (dpx * 0.466)
+            m = np.clip((1.0 - rr) * dpx * 0.2, 0, 1)[..., None] * ea
+            zf2 = (Sc / S0) ** 0.10; ex, ey = int(W / 2 + 300 * zf2 / (S1 / S0) ** 0.10 - dpx / 2), int(H / 2 - 430 * zf2 / (S1 / S0) ** 0.10 - dpx / 2)
+            out[ey:ey + dpx, ex:ex + dpx] = out[ey:ey + dpx, ex:ex + dpx] * (1 - m) + np.clip(g * 0.95, 0, 1) * m
     if FX:
         yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32); vg = np.clip(((xx_ - W / 2) / (W * 0.80)) ** 2 + ((yy_ - H / 2) / (H * 0.78)) ** 2, 0, 1) ** 1.6
         out = out * (1 - 0.34 * vg)[..., None]                                # a real lens darkens toward the corners
