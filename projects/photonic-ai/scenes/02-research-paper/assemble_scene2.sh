@@ -27,3 +27,13 @@ ffmpeg -v error -y -i "$T/a.mp4" -i "$T/b.mp4" -i "$T/c.mp4" -filter_complex "\
 [ab][c]xfade=transition=zoomin:duration=0.33:offset=3.80,trim=duration=6,format=yuv420p[v]" \
   -map "[v]" -an -r 30 -c:v libx264 -crf 16 -preset slow -movflags +faststart "$OUT"
 ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"
+
+# Hook + Scene 2 combined (11 s): full 7 s hook (ends on the photonic chip, so it replaces Part A),
+# dissolve into the paper insert at 7 s, then the push back into the chip.
+OUT2=render/hook_plus_scene2_11s_1080x1920_30fps.mp4
+ffmpeg -v error -y -i "$HOOK" -i "$T/b.mp4" -i "$T/c.mp4" -filter_complex "\
+[0]settb=1/30,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=0.14[a];[1]settb=1/30,setpts=PTS-STARTPTS[b];[2]settb=1/30,setpts=PTS-STARTPTS[c];\
+[a][b]xfade=transition=fadeblack:duration=0.27:offset=6.87[ab];\
+[ab][c]xfade=transition=zoomin:duration=0.33:offset=8.80,trim=duration=11,format=yuv420p[v]" \
+  -map "[v]" -an -r 30 -c:v libx264 -crf 16 -preset slow -movflags +faststart "$OUT2"
+ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT2"
