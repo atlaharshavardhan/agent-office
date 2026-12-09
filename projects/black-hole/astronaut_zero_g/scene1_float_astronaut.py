@@ -15,7 +15,7 @@ root = bpy.data.objects.new('root', None); bpy.context.scene.collection.objects.
 arm.parent = root
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('S1_SPP', 40))
 sc.cycles.use_denoising = True; sc.render.threads_mode = 'AUTO'
-sc.render.resolution_x = sc.render.resolution_y = 960; sc.render.film_transparent = True
+sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('S1_RES', 960)); sc.render.film_transparent = True
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
@@ -32,11 +32,20 @@ def light(name, loc, energy, col, size):
     if FRONT: loc = (loc[0], -loc[1], loc[2])
     o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, CZ)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-light('fill', (1.5, 6.5, 2.2), 420, (1.0, 0.97, 0.94), 5)          # soft neutral fill on his back
-light('disk', (0, -5.0, 0.4), 2600, (1.0, 0.74, 0.45), 9)           # gold disk glow from beyond him
-light('rimL', (3.6, -2.2, 1.6), 900, (1.0, 0.8, 0.55), 2.5)
-light('rimR', (-3.6, -2.2, 1.6), 900, (1.0, 0.8, 0.55), 2.5)
-light('ring', (0, -3.0, 4.5), 700, (1.0, 0.92, 0.82), 4)            # white photon ring from above
+if os.environ.get('S1_LOOK') == 'doc':                             # documentary look: suit readable, warm light from the hole behind him, cool bounce on the shadow side
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.70, 1.0, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.07
+    light('fill', (1.2, 6.5, 2.4), 120, (0.93, 0.96, 1.0), 6)            # soft, nearly neutral: fabric, backpack, gloves and boots stay visible
+    light('cool', (-4.2, 3.4, 0.9), 340, (0.30, 0.52, 1.0), 3.5)         # faint blue reflection on the shadow side
+    light('disk', (0, -5.0, 0.6), 2100, (1.0, 0.80, 0.56), 9)            # the black hole's warm light from beyond him
+    light('rimL', (3.4, -2.4, 1.7), 900, (1.0, 0.84, 0.62), 3.0)
+    light('rimR', (-3.4, -2.4, 1.7), 700, (1.0, 0.84, 0.62), 3.0)
+    light('ring', (0, -3.0, 4.6), 420, (1.0, 0.92, 0.82), 4)
+else:
+    light('fill', (1.5, 6.5, 2.2), 420, (1.0, 0.97, 0.94), 5)          # soft neutral fill on his back
+    light('disk', (0, -5.0, 0.4), 2600, (1.0, 0.74, 0.45), 9)           # gold disk glow from beyond him
+    light('rimL', (3.6, -2.2, 1.6), 900, (1.0, 0.8, 0.55), 2.5)
+    light('rimR', (-3.6, -2.2, 1.6), 900, (1.0, 0.8, 0.55), 2.5)
+    light('ring', (0, -3.0, 4.5), 700, (1.0, 0.92, 0.82), 4)            # white photon ring from above
 PB = arm.pose.bones
 def rot(name, axis, deg):
     pb = PB[name]; W = arm.matrix_world @ pb.matrix; h = W.to_translation()
