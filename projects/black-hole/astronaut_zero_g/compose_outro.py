@@ -69,8 +69,9 @@ def plate(t, fade=1.0):
     right = right * (1 - np.clip((np.arange(right.shape[1]) - 1500) / 286.0, 0, 1))[None, :, None]
     return np.concatenate([right[:, ::-1], right], 1), 1786.0                # mirrored about the hole: (2160, 3572, 3), hole centre at x = 1786
 def frame(t):
-    e = sm(0.0, 4.0, t) if t < 4 else 1.0; e = 0.5 * e + 0.5 * (min(t, 4.0) / 4.0) if t < 4 else 1.0     # steady pullback, eased at both ends
-    Sc = S0 * (S1 / S0) ** e; hy = Y0 + (Y1 - Y0) * e; hx = min(W / 2, HX * Sc) if WIDE else W / 2             # wide: the footage's left edge stays pinned to the frame edge, so no gap ever opens beside the hole
+    q = min(1.0, t / 4.3); e = q * q * q * (q * (6 * q - 15) + 10)                                       # a real camera move: it gathers speed gently and settles slowly
+    creep = 1 - 0.03 * sm(3.6, DUR, t)                                                                   # and never quite stops: a slow drift on through the hold and the text
+    Sc = S0 * (S1 / S0) ** e * creep; hy = Y0 + (Y1 - Y0) * e; hx = min(W / 2, HX * Sc) if WIDE else W / 2             # wide: the footage's left edge stays pinned to the frame edge, so no gap ever opens beside the hole
     can, hxs = plate(t, 1.0); M = np.float32([[Sc, 0, hx - hxs * Sc], [0, Sc, hy - HY * Sc]])
     bg = cv2.warpAffine(can, M, (W, H), flags=cv2.INTER_AREA if Sc < 1 else cv2.INTER_LANCZOS4, borderValue=0)
     l_ = 0.114 * bg[..., 0] + 0.587 * bg[..., 1] + 0.299 * bg[..., 2]
@@ -123,7 +124,10 @@ def frame(t):
             zf2 = (Sc / S0) ** 0.10; ex, ey = int(W / 2 + 300 * zf2 / (S1 / S0) ** 0.10 - dpx / 2), int(H / 2 - 430 * zf2 / (S1 / S0) ** 0.10 - dpx / 2)
             halo = np.exp(-((rr - 1.0) / 0.10) ** 2)[..., None] * (rr > 0.9)[..., None] * 0.10 * ea * np.array([1.0, 0.72, 0.45], np.float32)
             out[ey:ey + dpx, ex:ex + dpx] = out[ey:ey + dpx, ex:ex + dpx] * (1 - m) + np.clip(cv2.GaussianBlur(g, (0, 0), 0.6) * 0.72, 0, 1) * m + halo
-    if FX:
+    if FX:                                                                    # the camera floats: a few pixels of slow sway and a fraction of a degree of roll
+        amp = sm(0.0, 1.4, t); sx_ = (6 * math.sin(0.70 * t + 0.4) + 3 * math.sin(1.9 * t)) * amp; sy_ = (5 * math.sin(0.55 * t + 1.3) + 2 * math.sin(1.6 * t + 2.0)) * amp
+        Mc = cv2.getRotationMatrix2D((W / 2, H / 2), 0.32 * math.sin(0.45 * t + 0.8) * amp, 1 + 0.014 * amp); Mc[0, 2] += sx_; Mc[1, 2] += sy_
+        out = cv2.warpAffine(out, Mc, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32); vg = np.clip(((xx_ - W / 2) / (W * 0.80)) ** 2 + ((yy_ - H / 2) / (H * 0.78)) ** 2, 0, 1) ** 1.6
         out = out * (1 - 0.34 * vg)[..., None]                                # a real lens darkens toward the corners
         gr = np.random.default_rng(int(t * 30) + 5).normal(0, 1, (H // 2, W // 2)).astype(np.float32)
