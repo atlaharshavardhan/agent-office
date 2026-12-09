@@ -23,7 +23,7 @@ def trace(y0):                                                  # one ray, spher
 def labels(out, cx, cy, R, hmid, t=99.0):
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     p1, p2, d2, _ = trace(hmid); P = lambda v: (cx + v[0] * R, cy - v[1] * R)
-    e, x = P(p1), P(p2); mid = ((e[0] + x[0]) / 2, (e[1] + x[1]) / 2); inc = (e[0] * 0.36, e[1])
+    e, x = P(p1), P(p2); mid = ((e[0] + x[0]) / 2, (e[1] + x[1]) / 2); inc = (e[0] * 0.5, e[1])
     BLUE, GOLD, WHITE = (70, 170, 255), (255, 206, 90), (245, 248, 255)
     font = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-Medium.otf' if os.path.exists('/usr/share/fonts/opentype/inter/Inter-Medium.otf') else '/usr/share/fonts/opentype/inter/Inter-Bold.otf', 32)
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -41,21 +41,21 @@ def labels(out, cx, cy, R, hmid, t=99.0):
         r = 10; d.ellipse([pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r], fill=dot + (255,))
         if al < 1: lay.putalpha(lay.getchannel('A').point(lambda v: int(v * al)))
         hud = Image.alpha_composite(hud, lay)
-    call(inc, (inc[0] + 40, inc[1] - 135), ['Incoming Light', '(Straight Path)'], BLUE, WHITE, 0.55)
-    call(e, (e[0] + 130, e[1] - 200), ['Bends In', '(Refraction)'], GOLD, GOLD, 1.5)
-    call(mid, (mid[0] - 30, mid[1] + 135), ['Bent Path', 'Inside Glass'], BLUE, WHITE, 3.6)
-    call(x, (min(W - 120, x[0] + 95), x[1] - 150), ['Bends Out', '(Refraction)'], GOLD, GOLD, 4.5)
+    call(inc, (150, inc[1] - 150), ['Incoming Light', '(Straight Path)'], BLUE, WHITE, 0.55)
+    call(e, (e[0] + 175, e[1] - 250), ['Bends In', '(Refraction)'], GOLD, GOLD, 1.5)
+    call(mid, (mid[0] - 40, mid[1] + 160), ['Bent Path', 'Inside Glass'], BLUE, WHITE, 3.6)
+    call(x, (W - 170, x[1] - 215), ['Bends Out', '(Refraction)'], GOLD, GOLD, 4.5)
     base = Image.fromarray(out[..., ::-1]).convert('RGBA')
     base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(7))), hud)
     return np.asarray(base.convert('RGB'))[..., ::-1].copy()
 def frame(t, dur):
     t_real = t; t = t * SPEED if ANIM else t
     u = t / dur; e = u * u * (3 - 2 * u)
-    R = (335 if LASER else 385 + 85 * e) * SS; cx, cy = W * SS / 2, H * SS * (0.50 if LASER else 0.48)                 # slow push-in: the sphere grows, always fully in frame
+    R = ((385 if LABELED else 335) if LASER else 385 + 85 * e) * SS; cx, cy = W * SS / 2, H * SS * ((0.455 if LABELED else 0.50) if LASER else 0.48)                 # slow push-in: the sphere grows, always fully in frame
     Wc, Hc = W * SS, H * SS
     img = np.zeros((Hc, Wc, 3), np.float32)
     s = int(round(R / 0.40)); sp = cv2.resize(SPH, (s, s), interpolation=cv2.INTER_AREA) * (1.5 if LASER else 2.3)
-    if LABELED: sp = sp.mean(2, keepdims=True) * np.array([1.0, 0.78, 0.56], np.float32) * 3.2          # blue-tinted glass reflections
+    if LABELED: sp = sp[::-1].mean(2, keepdims=True) * np.array([1.0, 0.78, 0.56], np.float32) * 3.2    # blue-tinted reflections; flipped so the big highlight sits low, away from the beam
     x0, y0 = int(cx - s / 2), int(cy - s / 2); xa, ya = max(0, x0), max(0, y0); xb, yb = min(Wc, x0 + s), min(Hc, y0 + s)
     img[ya:yb, xa:xb] = sp[ya - y0:yb - y0, xa - x0:xb - x0]
     rim = np.zeros((Hc, Wc), np.float32); cv2.circle(rim, (int(cx), int(cy)), int(R), 1.0, 2 * SS, cv2.LINE_AA)
@@ -64,11 +64,13 @@ def frame(t, dur):
         yy, xx = np.mgrid[0:Hc, 0:Wc].astype(np.float32); rr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / R
         shell = np.clip((rr - 0.80) / 0.20, 0, 1) ** 2.2 * (rr <= 1.0)                                       # glass thickens toward the edge
         img += shell[..., None] * np.array([0.62, 0.36, 0.16], np.float32) * 0.55
+        body = (rr <= 1.0) * (0.035 + 0.085 * np.clip(rr, 0, 1) ** 2.5)                                     # a faint tint through the whole ball: solid glass, not a bubble
+        img += body[..., None] * np.array([1.0, 0.55, 0.24], np.float32)
         img += cv2.GaussianBlur(rim, (0, 0), 3 * SS)[..., None] * np.array([1.0, 0.72, 0.45], np.float32) * 1.3 + cv2.GaussianBlur(rim, (0, 0), 12 * SS)[..., None] * np.array([1.0, 0.55, 0.25], np.float32) * 0.5
     if POP:                                                  # a soft pool of light and a contact shadow under the sphere, so it sits in space
         yy2, xx2 = np.mgrid[0:Hc, 0:Wc].astype(np.float32); ex = (xx2 - cx) / (R * 1.05); ey = (yy2 - (cy + R * 1.13)) / (R * 0.16)
         pool = np.exp(-(ex ** 2 + ey ** 2) * 1.6); dark = np.exp(-((ex * 1.9) ** 2 + (ey * 1.5) ** 2) * 1.6)
-        img += (pool * 0.20 * (1 - 0.85 * dark))[..., None] * np.array([1.0, 0.60, 0.28], np.float32)
+        img += (pool * 0.42 * (1 - 0.85 * dark))[..., None] * np.array([1.0, 0.60, 0.28], np.float32)
     core = np.zeros((Hc, Wc), np.float32); inner = np.zeros((Hc, Wc), np.float32); spots = np.zeros((Hc, Wc), np.float32); refl = np.zeros((Hc, Wc), np.float32)
     P = lambda v: (int(round(cx + v[0] * R)), int(round(cy - v[1] * R))); STARS = []
     hmid, bw = (0.64, 0.026) if LASER else (0.66, 0.10); NR = (1 if LABELED else 9) if LASER else 21; LW = (5 * SS if LABELED else 2 * SS) if LASER else SS
@@ -94,7 +96,7 @@ def frame(t, dur):
     breathe = 1 + (0.0 if LASER else 0.04) * math.sin(2 * math.pi * t / 2.7)
     if LASER:
         path = cv2.GaussianBlur(np.maximum(core, inner), (0, 0), 26 * SS); path = np.clip(path / max(1e-6, path.max()) * 1.6, 0, 1)
-        img *= (1 - (0.45 if LABELED else 0.88) * path)[..., None]; refl[:] = 0; spots *= (1.0 if ANIM else 0.55)       # reflections fade near the beam so nothing hides the light path
+        img *= (1 - (0.80 if LABELED else 0.88) * path)[..., None]; refl[:] = 0; spots *= (1.0 if ANIM else 0.55)       # reflections fade near the beam so nothing hides the light path
     b = lambda m, sg: cv2.GaussianBlur(m, (0, 0), sg * SS)
     WHITE = np.array([1.0, 1.0, 1.0], np.float32); COOL = np.array([1.0, 0.80, 0.55], np.float32)               # BGR: cool blue-white
     if LASER:
@@ -113,7 +115,7 @@ def frame(t, dur):
             star = np.zeros((Hc, Wc), np.float32)
             for (px_, py_, a_) in STARS:
                 for ang in (0, 90, 45, 135):
-                    ln = (150 if ang in (0, 90) else 70) * SS * a_; dxy = (math.cos(math.radians(ang)) * ln, math.sin(math.radians(ang)) * ln)
+                    ln = (100 if ang in (0, 90) else 46) * SS * a_; dxy = (math.cos(math.radians(ang)) * ln, math.sin(math.radians(ang)) * ln)
                     cv2.line(star, (int(px_ - dxy[0]), int(py_ - dxy[1])), (int(px_ + dxy[0]), int(py_ + dxy[1])), a_, SS, cv2.LINE_AA)
             img += (b(star, 1.0)[..., None] * 0.55 + b(star, 5)[..., None] * 0.35) * np.array([1.0, 0.86, 0.66], np.float32)
         core[:] = 0; inner[:] = 0
