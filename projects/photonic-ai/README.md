@@ -28,4 +28,4 @@ AI computing with light instead of electrons.
 _Waiting for scene 1._
 
 ## Notes
-_Instructions given with "note it" are logged here._
+- Scene 1: no voiceover and no sound; add chip text "AI PROCESSOR" (orange) and "PHOTONIC AI CHIP" (blue) like the refs. See scenes/01-photonic-chip/NOTES.md.
