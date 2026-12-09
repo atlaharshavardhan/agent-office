@@ -1,6 +1,6 @@
 """Audio mix for the 45 s Short: narration dominant (-4 dB peaks), music -20 dB under speech / -16 dB in the gaps, effects -25..-18 dB."""
 import soundfile as sf, numpy as np
-SR = 48000; DUR = 45.0; N = int(DUR * SR); t = np.arange(N) / SR
+SR = 48000; DUR = 45.5; N = int(DUR * SR); t = np.arange(N) / SR
 db = lambda x: 10 ** (x / 20)
 def sm(a, b, x): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def load(n): a, sr = sf.read(f'au/{n}.wav'); assert sr == SR; return a
@@ -9,23 +9,22 @@ def put(dst, a, at, g=1.0):
     i = int(at * SR); a = a[max(0, -i):]; i = max(0, i); n = min(len(a), len(dst) - i)
     if n > 0: dst[i:i + n] += a[:n] * g
 S2, S3, S4, S5 = 9.0, 19.8, 26.6, 37.6
-VO = {'1a': 0.15, '1b': 2.40, '1c': 6.10, '2a': 9.20, '2b': 12.60, '2c': 16.45, '3a': 20.0, '3b': 22.6, '4a': 26.8, '4b': 31.05, '4c': 33.4, '5a': 38.0}
+VO = {'1a': 0.15, '1b': 2.85, '1c': 6.50, '2a': 9.55, '2b': 12.85, '2c': 16.60, '3a': 20.0, '3b': 22.6, '4a': 26.8, '4b': 31.05, '4c': 33.4, '5a': 38.0}
 vo = np.zeros((N, 2)); talk = np.zeros(N)
 for k, at in VO.items():
     a = norm(load(f'vo_{k}'), -4.0); put(vo, a, at); talk[int(at * SR):int((at + len(a) / SR) * SR)] = 1
     print(k, at, round(at + len(a) / SR, 2))
 # ---------- music: 45 s from 13 s in, so its big build arrives with Scene 4; dynamics evened out, then ducked under speech ----------
-m = load('music')[int(13.0 * SR):int(13.0 * SR) + N].copy()
-w = int(1.5 * SR); p = np.convolve((m.mean(1)) ** 2, np.ones(w) / w, 'same'); lv = 10 * np.log10(p + 1e-9)
-m *= db(-0.7 * (lv - lv.max()))[:, None]                              # quiet opening lifted toward the loud section (70% of the gap)
-m = norm(m, -16.0)
-k = int(0.35 * SR); duck = np.convolve(talk, np.hanning(k) / np.hanning(k).sum(), 'same')     # smooth 0.35 s ramps around each line
+M0 = 118.4 - 2.5; m = load('music')[int(M0 * SR):int(M0 * SR) + N].copy()      # the track's big lift (118.4 s) lands on the black-hole reveal (2.5 s)
+m = norm(m, -16.0); m *= db(3.0 * (1 - sm(2.2, 2.5, t)) + 2.5 * sm(2.4, 2.5, t) * (1 - sm(3.4, 4.4, t)))[:, None]   # quiet lead-in lifted a little; the hit itself pushed for a second
+k = int(0.18 * SR); duck = talk
+for _ in range(2): c = np.cumsum(np.concatenate([np.zeros(k), duck, np.zeros(k)])); duck = (c[2 * k:] - c[:-2 * k]) / (2 * k)     # two box blurs: smooth ~0.35 s ramps around each line
 gain = db(-4.0 * duck)
-gain *= sm(0, 0.6, t) * (1 - sm(42.9, 45.0, t))                       # in at the start, natural fade under the final text
+gain *= sm(0, 0.6, t) * (1 - sm(43.4, 45.5, t))                       # in at the start, natural fade under the final text
 m *= gain[:, None]
 # ---------- effects ----------
 fx = np.zeros((N, 2))
-put(fx, norm(load('softboom'), -18.0), 2.30 - 0.15)                   # Scene 1: soft low impact on the black-hole reveal
+put(fx, norm(load('softboom'), -18.0), 2.50 - 0.15)                   # Scene 1: soft low impact on the black-hole reveal
 wh = load('whoosh'); put(fx, norm(wh, -19.0), S3 + 0.90 - 0.32)       # Scene 3: whoosh as the beam bends through the glass
 r = load('rumble'); e = np.ones(len(r)); f = int(1.5 * SR); e[:f] = np.linspace(0, 1, f); e[-f:] = np.linspace(1, 0, f); r = r * e[:, None]
 bed = np.zeros((int(9.5 * SR), 2)); put(bed, r, 0); put(bed, r, 2.6)                               # two overlapping passes make one long bed
@@ -42,7 +41,7 @@ from numpy.fft import rfft, irfft
 def conv(x, h): n = len(x) + len(h) - 1; nf = 1 << (n - 1).bit_length(); return irfft(rfft(x, nf) * rfft(h, nf), nf)[:n]
 wet = np.stack([conv(b[:, c], ir[:, c]) for c in (0, 1)], 1); wet *= db(-24.0) / np.abs(wet).max()
 put(fx, b, S5 + 5.0 - 0.06); put(fx, wet, S5 + 5.0 - 0.06)
-fx *= (1 - sm(44.5, 45.0, t))[:, None]
+fx *= (1 - sm(45.0, 45.5, t))[:, None]
 mix = vo + m + fx; pk = np.abs(mix).max(); print('peaks dB  vo', round(20 * np.log10(np.abs(vo).max()), 1), 'music', round(20 * np.log10(np.abs(m).max()), 1),
       'fx', round(20 * np.log10(np.abs(fx).max()), 1), 'mix', round(20 * np.log10(pk), 1))
 if pk > db(-3.0): mix *= db(-3.0) / pk

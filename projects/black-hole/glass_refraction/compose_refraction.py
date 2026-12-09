@@ -125,7 +125,7 @@ def frame(t, dur):
     img += (b(spots, 2.5)[..., None] * 0.55 * WHITE + b(spots, 12)[..., None] * 0.22 * COOL + b(spots, 38)[..., None] * 0.07 * COOL) * breathe   # where the light meets the glass
     out = cv2.resize(np.clip(img, 0, 1), (W, H), interpolation=cv2.INTER_AREA)
     out = (out * 255).astype(np.uint8)
-    if LABELED: out = labels(out, cx / SS, cy / SS, R / SS, hmid, t)
+    if LABELED and os.environ.get('NOLABELS') != '1': out = labels(out, cx / SS, cy / SS, R / SS, hmid, t)     # NOLABELS=1 keeps the look, drops the callouts
     return out
 if MODE == 'still': cv2.imwrite(sys.argv[3], frame(float(sys.argv[4]), 8.0))
 else:

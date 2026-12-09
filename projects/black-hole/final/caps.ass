@@ -1,0 +1,65 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: C,Inter,66,&H00FAF4F0,&H00FAF4F0,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,6,3,5,20,20,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.15,0:00:00.90,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}CAN A BLACK HOLE
+Dialogue: 0,0:00:00.90,0:00:01.27,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}SEND YOU
+Dialogue: 0,0:00:01.27,0:00:02.06,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}INTO THE {\c&H40CEFF&}FUTURE?{\c&HFAF4F0&}
+Dialogue: 0,0:00:02.85,0:00:03.25,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}WHAT IF
+Dialogue: 0,0:00:03.25,0:00:03.98,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}JUST {\c&H40CEFF&}ONE HOUR{\c&HFAF4F0&}
+Dialogue: 0,0:00:03.98,0:00:04.66,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}FOR YOU…
+Dialogue: 0,0:00:04.66,0:00:05.29,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}MEANT {\c&H40CEFF&}YEARS{\c&HFAF4F0&}
+Dialogue: 0,0:00:05.29,0:00:06.25,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}FOR EVERYONE ELSE?
+Dialogue: 0,0:00:06.50,0:00:06.89,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}AND THE
+Dialogue: 0,0:00:06.89,0:00:07.91,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}STRANGEST PART?
+Dialogue: 0,0:00:07.91,0:00:08.41,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU MIGHT
+Dialogue: 0,0:00:08.41,0:00:09.26,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}NOT EVEN {\c&H40CEFF&}NOTICE.{\c&HFAF4F0&}
+Dialogue: 0,0:00:09.55,0:00:10.26,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BECAUSE NEAR
+Dialogue: 0,0:00:10.26,0:00:11.14,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}A BLACK HOLE,
+Dialogue: 0,0:00:11.14,0:00:11.79,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}TIME{\c&HFAF4F0&} ITSELF
+Dialogue: 0,0:00:11.79,0:00:12.56,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}CAN {\c&H40CEFF&}SLOW DOWN.{\c&HFAF4F0&}
+Dialogue: 0,0:00:12.85,0:00:13.40,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}NEAR THIS
+Dialogue: 0,0:00:13.40,0:00:14.64,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}MASSIVE{\c&HFAF4F0&} BLACK HOLE,
+Dialogue: 0,0:00:14.64,0:00:15.44,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}JUST {\c&H40CEFF&}ONE HOUR{\c&HFAF4F0&}
+Dialogue: 0,0:00:15.44,0:00:16.30,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}PASSES FOR YOU.
+Dialogue: 0,0:00:16.60,0:00:17.29,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BUT FAR AWAY
+Dialogue: 0,0:00:17.29,0:00:18.10,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}ON EARTH…
+Dialogue: 0,0:00:18.10,0:00:18.74,C,,0,0,0,,{\pos(540,420)\fad(50,0)}{\c&H40CEFF&}SEVEN YEARS{\c&HFAF4F0&}
+Dialogue: 0,0:00:18.74,0:00:19.37,C,,0,0,0,,{\pos(540,420)\fad(50,0)}HAVE PASSED.
+Dialogue: 0,0:00:20.00,0:00:20.41,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}WHY?{\c&HFAF4F0&}
+Dialogue: 0,0:00:20.41,0:00:21.29,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}GLASS BENDS LIGHT
+Dialogue: 0,0:00:21.29,0:00:21.90,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}AS IT PASSES
+Dialogue: 0,0:00:21.90,0:00:22.26,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}THROUGH.
+Dialogue: 0,0:00:22.60,0:00:23.32,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}A BLACK HOLE
+Dialogue: 0,0:00:23.32,0:00:24.10,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BENDS IT WITH
+Dialogue: 0,0:00:24.10,0:00:25.12,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}GRAVITY{\c&HFAF4F0&} ITSELF,
+Dialogue: 0,0:00:25.12,0:00:25.60,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}AND {\c&H40CEFF&}TIME{\c&HFAF4F0&}
+Dialogue: 0,0:00:25.60,0:00:26.38,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BENDS WITH IT.
+Dialogue: 0,0:00:26.80,0:00:27.44,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}NOW IMAGINE
+Dialogue: 0,0:00:27.44,0:00:28.44,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU HAVE A FRIEND
+Dialogue: 0,0:00:28.44,0:00:29.14,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}ON EARTH.
+Dialogue: 0,0:00:29.14,0:00:29.79,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BOTH OF YOU
+Dialogue: 0,0:00:29.79,0:00:30.67,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}ARE {\c&H40CEFF&}25.{\c&HFAF4F0&}
+Dialogue: 0,0:00:31.05,0:00:31.53,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU SPEND
+Dialogue: 0,0:00:31.53,0:00:32.06,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}FIVE HOURS{\c&HFAF4F0&}
+Dialogue: 0,0:00:32.06,0:00:32.49,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}NEAR THE
+Dialogue: 0,0:00:32.49,0:00:33.02,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BLACK HOLE.
+Dialogue: 0,0:00:33.40,0:00:33.80,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}BUT WHEN
+Dialogue: 0,0:00:33.80,0:00:34.46,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU RETURN,
+Dialogue: 0,0:00:34.46,0:00:35.01,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOUR FRIEND
+Dialogue: 0,0:00:35.01,0:00:35.61,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}IS {\c&H40CEFF&}60…{\c&HFAF4F0&}
+Dialogue: 0,0:00:35.61,0:00:36.12,C,,0,0,0,,{\pos(540,420)\fad(50,0)}AND YOU'RE
+Dialogue: 0,0:00:36.12,0:00:36.97,C,,0,0,0,,{\pos(540,420)\fad(50,0)}STILL {\c&H40CEFF&}25.{\c&HFAF4F0&}
+Dialogue: 0,0:00:38.00,0:00:38.51,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU DIDN'T
+Dialogue: 0,0:00:38.51,0:00:39.80,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}TRAVEL THROUGH {\c&H40CEFF&}TIME…{\c&HFAF4F0&}
+Dialogue: 0,0:00:39.80,0:00:40.37,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}YOU SIMPLY
+Dialogue: 0,0:00:40.37,0:00:41.16,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}EXPERIENCED IT
+Dialogue: 0,0:00:41.16,0:00:41.78,C,,0,0,0,,{\pos(540,1470)\fad(50,0)}{\c&H40CEFF&}DIFFERENTLY.{\c&HFAF4F0&}
