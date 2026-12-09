@@ -5,7 +5,9 @@ import cv2, numpy as np, sys, math, subprocess, os
 LABELED = os.environ.get('LABELED') == '1'      # explainer style: blue-tinted glass, glowing beam, callout labels at each stage
 LASER = os.environ.get('LASER') == '1' or LABELED
 ANIM = os.environ.get('ANIM') == '1'            # the beam travels in: 0-1.5 s incoming, 1.5-3 enters, 3-4.5 crosses the glass, 4.5-6 exits and holds
-lin = lambda a, b, x: max(0.0, min(1.0, (x - a) / (b - a)))        # thin sharp laser, fixed camera, no surface-reflection streak, glass highlights kept off the beam
+lin = lambda a, b, x: max(0.0, min(1.0, (x - a) / (b - a)))
+SPEED = float(os.environ.get('SPEED', 1.0))      # 2.0 plays the whole sequence in 3 s instead of 6
+POP = os.environ.get('POP') == '1'               # extra life: glass lights up along the beam, star glints, a pulse running down the beam, soft pool of light under the sphere        # thin sharp laser, fixed camera, no surface-reflection streak, glass highlights kept off the beam
 SPH = cv2.imread(sys.argv[1]).astype(np.float32) / 255; MODE = sys.argv[2]
 W, H, SS = 1080, 1920, 2; N_GLASS = 1.5
 def refract(d, n, eta):
@@ -47,6 +49,7 @@ def labels(out, cx, cy, R, hmid, t=99.0):
     base = Image.alpha_composite(Image.alpha_composite(base, hud.filter(ImageFilter.GaussianBlur(7))), hud)
     return np.asarray(base.convert('RGB'))[..., ::-1].copy()
 def frame(t, dur):
+    t_real = t; t = t * SPEED if ANIM else t
     u = t / dur; e = u * u * (3 - 2 * u)
     R = (335 if LASER else 385 + 85 * e) * SS; cx, cy = W * SS / 2, H * SS * (0.50 if LASER else 0.48)                 # slow push-in: the sphere grows, always fully in frame
     Wc, Hc = W * SS, H * SS
@@ -62,8 +65,12 @@ def frame(t, dur):
         shell = np.clip((rr - 0.80) / 0.20, 0, 1) ** 2.2 * (rr <= 1.0)                                       # glass thickens toward the edge
         img += shell[..., None] * np.array([0.62, 0.36, 0.16], np.float32) * 0.55
         img += cv2.GaussianBlur(rim, (0, 0), 3 * SS)[..., None] * np.array([1.0, 0.72, 0.45], np.float32) * 1.3 + cv2.GaussianBlur(rim, (0, 0), 12 * SS)[..., None] * np.array([1.0, 0.55, 0.25], np.float32) * 0.5
+    if POP:                                                  # a soft pool of light and a contact shadow under the sphere, so it sits in space
+        yy2, xx2 = np.mgrid[0:Hc, 0:Wc].astype(np.float32); ex = (xx2 - cx) / (R * 1.05); ey = (yy2 - (cy + R * 1.13)) / (R * 0.16)
+        pool = np.exp(-(ex ** 2 + ey ** 2) * 1.6); dark = np.exp(-((ex * 1.9) ** 2 + (ey * 1.5) ** 2) * 1.6)
+        img += (pool * 0.20 * (1 - 0.85 * dark))[..., None] * np.array([1.0, 0.60, 0.28], np.float32)
     core = np.zeros((Hc, Wc), np.float32); inner = np.zeros((Hc, Wc), np.float32); spots = np.zeros((Hc, Wc), np.float32); refl = np.zeros((Hc, Wc), np.float32)
-    P = lambda v: (int(round(cx + v[0] * R)), int(round(cy - v[1] * R)))
+    P = lambda v: (int(round(cx + v[0] * R)), int(round(cy - v[1] * R))); STARS = []
     hmid, bw = (0.64, 0.026) if LASER else (0.66, 0.10); NR = (1 if LABELED else 9) if LASER else 21; LW = (5 * SS if LABELED else 2 * SS) if LASER else SS
     for k in range(NR):
         f_ = (k / (NR - 1) - 0.5) if NR > 1 else 0.0; y = hmid + bw * f_; wgt = math.exp(-(f_ / 0.33) ** 2)       # one ray keeps an even width; a bundle converges like real light
@@ -79,6 +86,8 @@ def frame(t, dur):
             cv2.circle(spots, P(p1), 3 * SS, g1 * (1.0 + 0.8 * (1 - lin(1.75, 2.6, t))), -1, cv2.LINE_AA)
             cv2.circle(spots, P(p2), 3 * SS, g2 * (0.9 + 0.8 * (1 - lin(4.75, 5.4, t))), -1, cv2.LINE_AA)
             cv2.circle(spots, P(head), 3 * SS, 0.9 * hd, -1, cv2.LINE_AA)
+            if g1 > 0: STARS.append((*P(p1), g1 * (0.55 + 0.45 * (1 - lin(1.75, 2.6, t)))))
+            if g2 > 0: STARS.append((*P(p2), g2 * (0.55 + 0.45 * (1 - lin(4.75, 5.4, t)))))
             continue
         cv2.line(refl, P(p1), P(p1 + rfl * 6), wgt, SS, cv2.LINE_AA)
         cv2.circle(spots, P(p1), 2 * SS, wgt, -1, cv2.LINE_AA); cv2.circle(spots, P(p2), 2 * SS, wgt * 0.8, -1, cv2.LINE_AA)
@@ -95,6 +104,18 @@ def frame(t, dur):
         if LABELED:                                             # stronger blue glow around the beam
             BLUE = np.array([1.0, 0.55, 0.20], np.float32)
             img += (nrm(b(core, 7))[..., None] * 0.55 + nrm(b(core, 22))[..., None] * 0.22 + nrm(b(inner, 7))[..., None] * 0.50 + nrm(b(inner, 22))[..., None] * 0.20) * BLUE
+        if POP:
+            lit = nrm(b(inner, 60))[..., None] * 0.30 + nrm(b(inner, 120))[..., None] * 0.14             # the glass itself glows where the light runs through it
+            img += lit * np.array([1.0, 0.62, 0.30], np.float32)
+            ph = (t_real * 1.6) % 1.0                                                              # a brighter pulse travelling along the beam
+            gx = (np.arange(Wc, dtype=np.float32)[None, :] / Wc); pulse = np.exp(-((gx - ph * 1.3 + 0.15) / 0.07) ** 2)
+            img += (nrm(b(core, 1.6)) + nrm(b(inner, 1.6)))[..., None] * pulse[..., None] * 0.55
+            star = np.zeros((Hc, Wc), np.float32)
+            for (px_, py_, a_) in STARS:
+                for ang in (0, 90, 45, 135):
+                    ln = (150 if ang in (0, 90) else 70) * SS * a_; dxy = (math.cos(math.radians(ang)) * ln, math.sin(math.radians(ang)) * ln)
+                    cv2.line(star, (int(px_ - dxy[0]), int(py_ - dxy[1])), (int(px_ + dxy[0]), int(py_ + dxy[1])), a_, SS, cv2.LINE_AA)
+            img += (b(star, 1.0)[..., None] * 0.55 + b(star, 5)[..., None] * 0.35) * np.array([1.0, 0.86, 0.66], np.float32)
         core[:] = 0; inner[:] = 0
     img += (b(core, 0.9)[..., None] * 0.80 * WHITE + b(core, 4)[..., None] * 0.34 * COOL + b(core, 18)[..., None] * 0.11 * COOL) * breathe
     img += (b(inner, 0.9)[..., None] * 0.62 * WHITE + b(inner, 5)[..., None] * 0.32 * COOL + b(inner, 22)[..., None] * 0.10 * COOL) * breathe
