@@ -12,7 +12,8 @@ KEYS = sorted(int(re.search(r'age_(\d+)', f).group(1)) for f in glob.glob(f'{FRI
 HELMETOFF = os.environ.get('HELMETOFF')                             # RGBA still of the astronaut with the helmet under his arm (reunion)
 BGBLUR, BGDIM = float(os.environ.get('BG_BLUR', 0)), float(os.environ.get('BG_DIM', 1.0))
 BGS, BGY, BGX = float(os.environ.get('BG_SCALE', 0.8)), int(os.environ.get('BG_Y0', 250)), int(os.environ.get('BG_X', -6))   # how the black-hole clip sits in the left half
-W, H, FPS, DUR = 1080, 1920, 30, 12.5
+W, H, FPS, DUR = 1080, 1920, 30, float(os.environ.get('S4_DUR', 12.5))
+T0, TL, TR, TF = [float(x) for x in os.environ.get('S4_TIMES', '3.2,4.0,7.5,8.4').split(',')]   # ageing start, ageing length, reunion start, cards start
 HW = W // 2
 BLUE, GOLD, WHITE = (40, 165, 255), (255, 206, 64), (240, 244, 250)
 F = lambda n, s: ImageFont.truetype(n, s)
@@ -22,9 +23,9 @@ def smooth(a, b, x):
     x = max(0.0, min(1.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 # narration: 0-3.4 "a friend on Earth, both 25" | 3.4-6.4 "five hours near the black hole" | 6.4-9.6 "when you return... friend is 60" | 9.6+ "you're still 25"
 def prog(t):                                                        # four seconds at a nearly constant rate, eased only at the two ends
-    u = max(0.0, min(1.0, (t - 3.2) / 4.0)); return 0.78 * u + 0.22 * u * u * (3 - 2 * u)
+    u = max(0.0, min(1.0, (t - T0) / TL)); return 0.78 * u + 0.22 * u * u * (3 - 2 * u)
 def age(t): return 25 + 35 * prog(t)
-REUNION = lambda t: smooth(7.5, 8.3, t)                             # the two worlds merge: he is back, standing next to his friend
+REUNION = lambda t: smooth(TR, TR + 0.8, t)                             # the two worlds merge: he is back, standing next to his friend
 def text(d, xy, s, font, fill, spacing=0):
     if fill[3] == 0: return                                          # PIL overwrites rather than blends, so invisible text must not be drawn
     if spacing:
@@ -102,7 +103,7 @@ def frame(t):
         fr[..., :3] *= 0.93
         meet = paste(meet, fr, HW / 2 + 6, 1090 + bob, 1.56 * 960 / fr.shape[0], 0, ycut=1215)     # faces matched in size, eye line and brightness, barely overlapping
         img = img * (1 - r) + meet * r
-    fin = smooth(8.4, 9.0, t)
+    fin = smooth(TF, TF + 0.6, t)
     # ---------- 2D overlays ----------
     hud = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(hud); A = lambda c, al: c + (int(255 * max(0, min(1, al))),)
     for x, c in ((HW - 2, BLUE), (HW + 1, GOLD)):
@@ -136,6 +137,6 @@ def frame(t):
 if sys.argv[1] == 'still': cv2.imwrite(sys.argv[2], frame(float(sys.argv[3])))
 else:
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
-        '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', sys.argv[2]], stdin=subprocess.PIPE)
+        '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', sys.argv[2]], stdin=subprocess.PIPE)
     for k in range(int(DUR * FPS)): ff.stdin.write(np.ascontiguousarray(frame(k / FPS)).tobytes())
     ff.stdin.close(); ff.wait()
