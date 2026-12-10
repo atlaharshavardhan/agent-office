@@ -28,7 +28,7 @@ ap.add_argument("--samples", type=int, default=40)
 ap.add_argument("--pct", type=int, default=100)
 ap.add_argument("--out", default="render/frames")
 ap.add_argument("--save", default="")
-ap.add_argument("--color", type=float, default=0.0, help="0 = cyan-only tiles, 1 = tiles keep the photo colours")
+ap.add_argument("--color", type=float, default=0.85, help="0 = cyan-only tiles, 1 = tiles keep the photo colours")
 args = ap.parse_args(argv)
 
 FPS, F_END = 30, 240
@@ -180,6 +180,7 @@ photo = tex("photo_2k.png", "Cubic")
 nums = tex("tiles_numbers.png", "Cubic", "Non-Color")
 bins = tex("tiles_binary.png", "Cubic", "Non-Color")
 tilecol = tex("tile_colors_64.png", "Closest")
+tilehue = tex("tile_hue_64.png", "Closest")
 
 tile_mix = value("tile_mix", [(F_FRAME + 2, 0.0), (F_FRAME + 24, 1.0)])
 bin_prog = value("bin_progress", [(F_BIN0, 0.0), (F_BIN1, 1.0)])
@@ -223,9 +224,10 @@ nt.links.new(ramp.outputs["Color"], tint.inputs["A"])
 nt.links.new(tilecol.outputs["Color"], tint.inputs["B"])
 # optional: tiles keep the photo's own colour (saturated tile colour x glyph brightness)
 hsv = nt.nodes.new("ShaderNodeHueSaturation")
-hsv.inputs["Saturation"].default_value = 1.7
-hsv.inputs["Value"].default_value = 2.6
-nt.links.new(tilecol.outputs["Color"], hsv.inputs["Color"])
+hsv.inputs["Hue"].default_value = 0.535
+hsv.inputs["Saturation"].default_value = 1.4
+hsv.inputs["Value"].default_value = 1.9
+nt.links.new(tilehue.outputs["Color"], hsv.inputs["Color"])
 colglow = nt.nodes.new("ShaderNodeMix"); colglow.data_type = "RGBA"; colglow.blend_type = "MULTIPLY"
 colglow.inputs["Factor"].default_value = 1.0
 nt.links.new(hsv.outputs["Color"], colglow.inputs["A"])
@@ -233,9 +235,13 @@ lit_rgb = nt.nodes.new("ShaderNodeCombineColor")
 for k in range(3):
     nt.links.new(lit, lit_rgb.inputs[k])
 nt.links.new(lit_rgb.outputs[0], colglow.inputs["B"])
-cmix = nt.nodes.new("ShaderNodeMix"); cmix.data_type = "RGBA"
+# colour mode: keep some of the blue glow underneath and add the photo colour on top (numbers stay bright)
+dim = nt.nodes.new("ShaderNodeVectorMath"); dim.operation = "SCALE"
+dim.inputs["Scale"].default_value = 1.0 - 0.85 * args.color
+nt.links.new(tint.outputs["Result"], dim.inputs[0])
+cmix = nt.nodes.new("ShaderNodeMix"); cmix.data_type = "RGBA"; cmix.blend_type = "ADD"
 cmix.inputs["Factor"].default_value = args.color
-nt.links.new(tint.outputs["Result"], cmix.inputs["A"])
+nt.links.new(dim.outputs["Vector"], cmix.inputs["A"])
 nt.links.new(colglow.outputs["Result"], cmix.inputs["B"])
 glow_em = nt.nodes.new("ShaderNodeEmission")
 glow_em.inputs["Strength"].default_value = 2.0
@@ -354,7 +360,7 @@ KEYS = [  # frame, camera location, look-at target, roll (deg), lens, f-stop
     (F_SCAN1, (0.16, -2.75, 0.22), (0.16, 0, 0.22), 0, 50, 22),
     (F_FRAME, (0.0, -6.45, -0.38), (0.0, 0, -0.38), 0, 50, 22),          # square frame, straight on
     (F_FRAME + 4, (0.0, -6.45, -0.38), (0.0, 0, -0.38), 0, 50, 22),
-    (F_TILES, (0.10, -2.45, -1.55), (0.10, 0, 0.40), 0, 50, 22),         # low, looking up the wall
+    (F_TILES, (0.10, -1.95, -1.45), (0.10, 0, -0.15), 0, 50, 22),         # low, looking up the wall
     (F_CLOSE, tuple(CLOSE_T + Vector((0.07, -0.40, -0.56))), tuple(CLOSE_T), -3, 40, 5.6),      # close-up: numbers
     (F_BIN1,  tuple(CLOSE_T + Vector((0.09, -0.38, -0.50))), tuple(CLOSE_T + Vector((0.02, 0, 0.05))), -3, 40, 5.6),   # same angle: binary
     (F_PULL,  (2.0, -1.75, -1.6), (0.35, 0, 0.6), 30, 35, 22),             # diagonal slope against the sky

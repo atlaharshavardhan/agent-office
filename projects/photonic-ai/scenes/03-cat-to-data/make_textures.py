@@ -17,6 +17,9 @@ src = Image.open(os.path.join(HERE, "source", "cat_C_full_dark.png")).convert("R
 src.resize((2048, 2048), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2)).save(os.path.join(HERE, "textures", "photo_2k.png"))
 small = src.resize((N, N), Image.LANCZOS)
 small.save(os.path.join(HERE, "textures", "tile_colors_64.png"))
+# stronger-colour copy used only for the glowing tiles (keeps the cat's orange visible in the data wall)
+from PIL import ImageEnhance
+ImageEnhance.Color(small).enhance(2.6).save(os.path.join(HERE, "textures", "tile_hue_64.png"))
 lum = np.asarray(small.convert("L")).astype(np.int32)
 # stretch so the photo uses the full 0-255 range (still the photo's real relative brightness)
 lo, hi = np.percentile(lum, 1), np.percentile(lum, 99.7)
