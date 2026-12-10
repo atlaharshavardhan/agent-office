@@ -28,6 +28,7 @@ ap.add_argument("--samples", type=int, default=40)
 ap.add_argument("--pct", type=int, default=100)
 ap.add_argument("--out", default="render/frames")
 ap.add_argument("--save", default="")
+ap.add_argument("--color", type=float, default=0.0, help="0 = cyan-only tiles, 1 = tiles keep the photo colours")
 args = ap.parse_args(argv)
 
 FPS, F_END = 30, 240
@@ -220,17 +221,56 @@ tint = nt.nodes.new("ShaderNodeMix"); tint.data_type = "RGBA"; tint.blend_type =
 tint.inputs["Factor"].default_value = 0.07
 nt.links.new(ramp.outputs["Color"], tint.inputs["A"])
 nt.links.new(tilecol.outputs["Color"], tint.inputs["B"])
+# optional: tiles keep the photo's own colour (saturated tile colour x glyph brightness)
+hsv = nt.nodes.new("ShaderNodeHueSaturation")
+hsv.inputs["Saturation"].default_value = 1.7
+hsv.inputs["Value"].default_value = 2.6
+nt.links.new(tilecol.outputs["Color"], hsv.inputs["Color"])
+colglow = nt.nodes.new("ShaderNodeMix"); colglow.data_type = "RGBA"; colglow.blend_type = "MULTIPLY"
+colglow.inputs["Factor"].default_value = 1.0
+nt.links.new(hsv.outputs["Color"], colglow.inputs["A"])
+lit_rgb = nt.nodes.new("ShaderNodeCombineColor")
+for k in range(3):
+    nt.links.new(lit, lit_rgb.inputs[k])
+nt.links.new(lit_rgb.outputs[0], colglow.inputs["B"])
+cmix = nt.nodes.new("ShaderNodeMix"); cmix.data_type = "RGBA"
+cmix.inputs["Factor"].default_value = args.color
+nt.links.new(tint.outputs["Result"], cmix.inputs["A"])
+nt.links.new(colglow.outputs["Result"], cmix.inputs["B"])
 glow_em = nt.nodes.new("ShaderNodeEmission")
 glow_em.inputs["Strength"].default_value = 2.0
-nt.links.new(tint.outputs["Result"], glow_em.inputs["Color"])
+nt.links.new(cmix.outputs["Result"], glow_em.inputs["Color"])
 # photo stage: flat pixel colour blends from the sharp photo to one colour per tile, then to the glow look
 pix = nt.nodes.new("ShaderNodeMix"); pix.data_type = "RGBA"
 pm = math_node("MULTIPLY", tile_mix.outputs[0], 2.0); pm.node.use_clamp = True
 nt.links.new(pm, pix.inputs["Factor"])
 nt.links.new(photo.outputs["Color"], pix.inputs["A"])
 nt.links.new(tilecol.outputs["Color"], pix.inputs["B"])
+# --- scanner: glow band at the line; just-scanned area shows the cat's outlines and a faint pixel grid
+edges = tex("photo_edges.png", "Cubic", "Non-Color")
+scan_z = value("scan_z", [(F_SCAN0, WALL / 2 + 0.08), (F_SCAN1, -WALL / 2 - 0.08), (F_SCAN1 + 14, -WALL / 2 - 2.5)])
+raw = nt.nodes.new("ShaderNodeSeparateXYZ")
+nt.links.new(tc.outputs["Object"], raw.inputs[0])
+dz = math_node("SUBTRACT", raw.outputs["Z"], scan_z.outputs[0])            # > 0: already scanned
+band = math_node("POWER", 2.718, math_node("MULTIPLY", math_node("ABSOLUTE", dz), -38.0))
+above = math_node("GREATER_THAN", dz, 0.0)
+trail = math_node("MULTIPLY", above, math_node("POWER", 2.718, math_node("MULTIPLY", dz, -2.6)))
+gx = math_node("FRACT", math_node("DIVIDE", raw.outputs["X"], TS))
+gz = math_node("FRACT", math_node("DIVIDE", raw.outputs["Z"], TS))
+grid = math_node("MAXIMUM", math_node("LESS_THAN", math_node("MINIMUM", gx, math_node("SUBTRACT", 1.0, gx)), 0.05),
+                 math_node("LESS_THAN", math_node("MINIMUM", gz, math_node("SUBTRACT", 1.0, gz)), 0.05))
+detail = math_node("ADD", math_node("MULTIPLY", edges.outputs["Color"], 1.5), math_node("MULTIPLY", grid, 0.16))
+scan_amt = math_node("ADD", math_node("MULTIPLY", band, 0.9), math_node("MULTIPLY", trail, detail))
+scan_rgb = nt.nodes.new("ShaderNodeMix"); scan_rgb.data_type = "RGBA"
+scan_rgb.inputs["A"].default_value = (0, 0, 0, 1)
+scan_rgb.inputs["B"].default_value = (0.20, 0.85, 1.0, 1)
+nt.links.new(scan_amt, scan_rgb.inputs["Factor"])
+scanned = nt.nodes.new("ShaderNodeMix"); scanned.data_type = "RGBA"; scanned.blend_type = "ADD"
+scanned.inputs["Factor"].default_value = 1.0
+nt.links.new(pix.outputs["Result"], scanned.inputs["A"])
+nt.links.new(scan_rgb.outputs["Result"], scanned.inputs["B"])
 photo_em = nt.nodes.new("ShaderNodeEmission")
-nt.links.new(pix.outputs["Result"], photo_em.inputs["Color"])
+nt.links.new(scanned.outputs["Result"], photo_em.inputs["Color"])
 gm = math_node("MULTIPLY_ADD", tile_mix.outputs[0], 2.0, -1.0); gm.node.use_clamp = True
 mixs = nt.nodes.new("ShaderNodeMixShader")
 nt.links.new(gm, mixs.inputs[0])
@@ -285,34 +325,9 @@ for nm, loc, sx, sz in [("T", (0, -DEPTH - 0.004, E), WALL + 0.036, 0.012), ("B"
     strip("Frame" + nm, loc, sx, sz, fm)
 
 # scan line: bright cyan bar sweeping top -> bottom with a soft trailing glow
-sm = emissive("ScanLine", (0.25, 0.85, 1.0), 0.0, [(F_SCAN0 - 3, 0.0), (F_SCAN0, 9.0), (F_SCAN1, 9.0), (F_SCAN1 + 4, 0.0)])
-bar = strip("ScanBar", (0, -DEPTH - 0.02, 0), WALL * 1.02, 0.018, sm)
-tm = bpy.data.materials.new("ScanTrail")
-tm.use_nodes = True
-ntt = tm.node_tree
-for nd in list(ntt.nodes):
-    ntt.nodes.remove(nd)
-o = ntt.nodes.new("ShaderNodeOutputMaterial")
-tcn = ntt.nodes.new("ShaderNodeTexCoord")
-sp = ntt.nodes.new("ShaderNodeSeparateXYZ"); ntt.links.new(tcn.outputs["UV"], sp.inputs[0])
-pw = ntt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 3.0
-flip = ntt.nodes.new("ShaderNodeMath"); flip.operation = "SUBTRACT"; flip.inputs[0].default_value = 1.0
-ntt.links.new(sp.outputs["Y"], flip.inputs[1]); ntt.links.new(flip.outputs[0], pw.inputs[0])
-tem = ntt.nodes.new("ShaderNodeEmission"); tem.inputs["Color"].default_value = (0.1, 0.7, 1.0, 1)
-for f, s in [(F_SCAN0 - 3, 0.0), (F_SCAN0, 1.3), (F_SCAN1, 1.3), (F_SCAN1 + 4, 0.0)]:
-    tem.inputs["Strength"].default_value = s
-    tem.inputs["Strength"].keyframe_insert("default_value", frame=f)
-ttr = ntt.nodes.new("ShaderNodeBsdfTransparent")
-tmx = ntt.nodes.new("ShaderNodeMixShader")
-sc = ntt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = 0.30
-ntt.links.new(pw.outputs[0], sc.inputs[0]); ntt.links.new(sc.outputs[0], tmx.inputs[0])
-ntt.links.new(ttr.outputs[0], tmx.inputs[1]); ntt.links.new(tem.outputs[0], tmx.inputs[2])
-ntt.links.new(tmx.outputs[0], o.inputs["Surface"])
-trail = strip("ScanTrail", (0, -DEPTH - 0.018, 0.3), WALL * 1.02, 0.36, tm)
-trail.parent = bar
-trail.location = (0, 0.5 + 0.18 / 0.018, 0.0)             # sits above the bar (in the bar's local, scaled space)
-trail.scale = (1, 0.36 / 0.018, 1)
-for f, z in [(F_SCAN0, WALL / 2 + 0.05), (F_SCAN1, -WALL / 2 - 0.05)]:
+sm = emissive("ScanLine", (0.25, 0.85, 1.0), 0.0, [(F_SCAN0 - 3, 0.0), (F_SCAN0, 14.0), (F_SCAN1, 14.0), (F_SCAN1 + 4, 0.0)])
+bar = strip("ScanBar", (0, -DEPTH - 0.02, 0), WALL * 1.02, 0.007, sm)
+for f, z in [(F_SCAN0, WALL / 2 + 0.08), (F_SCAN1, -WALL / 2 - 0.08)]:
     bar.location.z = z
     bar.keyframe_insert("location", frame=f)
 
@@ -370,6 +385,23 @@ for f in range(1, F_END + 1):
     cd.dof.keyframe_insert("focus_distance", frame=f)
     cd.dof.aperture_fstop = fstop
     cd.dof.keyframe_insert("aperture_fstop", frame=f)
+
+# scan bar and shader scan position move linearly, in lock step
+def _fcurves(idb):
+    ad = getattr(idb, "animation_data", None)
+    if not ad or not ad.action:
+        return []
+    act = ad.action
+    if hasattr(act, "fcurves"):
+        return list(act.fcurves)
+    return [fc for layer in act.layers for st in layer.strips for bag in st.channelbags for fc in bag.fcurves]
+
+
+for idb in (bar, m.node_tree):
+    for fc in _fcurves(idb):
+        if "location" in fc.data_path or "scan_z" in fc.data_path:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
 
 # ------------------------------------------------------------------ output
 outdir = os.path.join(HERE, args.out)
