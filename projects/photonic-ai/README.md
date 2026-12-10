@@ -10,6 +10,7 @@ AI computing with light instead of electrons.
 - Show still images for approval before rendering any video. Short replies.
 - "note it" = record the instruction only; render only on "render".
 - Prefer free local tools (Blender, OpenCV/ffmpeg compositing).
+- **Never generate on Higgsfield without explicit permission for that specific generation.** Show the budget and cost, then wait for a yes. A prompt or brief alone is not permission.
 - Higgsfield only when asked: run `invisitech-credit-budget` first, show the budget, report actual cost after.
 - Commit and push as we go; no PRs unless asked.
 
