@@ -12,7 +12,7 @@ import subprocess, sys
 CLIPS, OUT = sys.argv[1], sys.argv[2]
 # (clip, start, end, transition INTO this segment in seconds)
 EDL = [
-    (1, 0.40, 9.00, 0.0),     # lab: man + alien, push in to the photonic chip
+    (1, 0.00, 10.04, 0.0),    # lab (kept in full): man + alien, push in to the photonic chip
     (2, 0.20, 10.00, 0.15),   # alien summons the cat, laser scan
     (3, 0.00, 9.95, 0.12),    # cat -> pixels -> R/G/B numbers -> light beams -> dive into the chip
     (4, 0.30, 10.00, 0.15),   # reaction, RGB values as light intensity, merge into one pixel colour
@@ -37,6 +37,6 @@ for k in range(1, len(EDL)):
 fc.append(f"[{pv}]unsharp=5:5:0.5[vout]")
 fc.append(f"[{pa}]afade=t=in:d=0.15,afade=t=out:st={t - 0.5:.3f}:d=0.5[aout]")
 cmd += ["-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]", "-r", "30",
-        "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
+        "-c:v", "libx264", "-crf", "21", "-preset", "slow", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
 subprocess.run(cmd, check=True)
 print(f"expected length {t:.2f}s")
