@@ -19,8 +19,7 @@ EDL = [
     # v5 dropped: repeats v4's RGB panel and has stray text on screen
     (6, 3.20, 8.30, 0.30),    # inside the chip: light racing through waveguides (v6 0-3.2 repeats v3's end)
     (7, 8.30, 12.00, 0.30),   # two light waves meet: interference, 1 + 1 = 2 (v7 0-8.3 repeats v6)
-    (8, 0.00, 3.70, 0.30),    # "The Complete Flow" overview
-    (8, 7.80, 16.00, 0.30),   # photonic calculation -> electronic processing -> AI result: Cat (skips garbled label)
+    (8, 0.00, 16.04, 0.30),   # "The Complete Flow" -> photonic calculation -> electronic processing -> AI result: Cat (kept in full)
 ]
 cmd = ["ffmpeg", "-v", "error", "-y"]
 fc = []
