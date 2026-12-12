@@ -22,7 +22,7 @@ for k, (a, b, sp) in enumerate(SEG):
     while r < 0.5:
         at.append("atempo=0.5"); r /= 0.5
     at.append(f"atempo={r:.4f}")
-    fc += f"[t{k}]atrim={a}:{b},asetpts=PTS-STARTPTS,{','.join(at)}[a{k}];"
+    fc += f"[t{k}]atrim={a}:{b},asetpts=PTS-STARTPTS,{','.join(at)},apad,atrim=duration={(b - a) / sp:.4f}[a{k}];"
     total += (b - a) / sp
 n = len(SEG)
 fc += "".join(f"[v{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=0,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4,format=yuv420p[v];"
