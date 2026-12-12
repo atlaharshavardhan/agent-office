@@ -15,7 +15,7 @@ EDL = [
     (1, 0.00, 10.04, 0.0),    # lab (kept in full): man + alien, push in to the photonic chip
     (9, 0.00, 3.85, 0.20),    # transition: chip -> pull back -> alien: "Let me show you how it works" (v9 = transition_chip_to_room_with_voice.mp4)
     (2, 0.20, 10.00, 0.15),   # alien summons the cat, laser scan
-    (3, 0.00, 9.95, 0.12),    # cat -> pixels -> R/G/B numbers -> light beams -> dive into the chip
+    (10, 0.00, 13.80, 0.12),  # cat -> pixels -> RGB -> beams -> chip, with the ethereal alien narration (v10 = clip3_with_alien_narration.mp4)
     (4, 0.30, 10.00, 0.15),   # reaction, RGB values as light intensity, merge into one pixel colour
     # v5 dropped: repeats v4's RGB panel and has stray text on screen
     (6, 3.20, 8.30, 0.30),    # inside the chip: light racing through waveguides (v6 0-3.2 repeats v3's end)

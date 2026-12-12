@@ -18,8 +18,10 @@ for s in "${SEG[@]}"; do set -- $s; a=$1; b=$2; d=$3
   k=$((k+1))
 done
 fc+="[v0][v1][v2][v3]concat=n=4:v=1:a=0,unsharp=5:5:0.4,tpad=stop_mode=clone:stop_duration=1,trim=duration=13.84[v];"
-fc+="[o0][o1][o2][o3]concat=n=4:v=0:a=1,volume=-15dB[amb];"
-fc+="[1:a]atempo=$T,adelay=150|150,volume=0dB[vo];"
-fc+="[amb][vo]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.8,afade=t=out:st=13.4:d=0.4[a]"
+# background: the clip's own music/effects at near full level, dipping ~5 dB only while the alien speaks
+fc+="[o0][o1][o2][o3]concat=n=4:v=0:a=1,volume=-2dB[amb];"
+fc+="[1:a]atempo=$T,adelay=150|150,apad=whole_dur=13.84,asplit=2[vo][sc];"
+fc+="[amb][sc]sidechaincompress=threshold=0.03:ratio=3:attack=40:release=350[duck];"
+fc+="[duck][vo]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.8,afade=t=out:st=13.4:d=0.4[a]"
 ffmpeg -v error -y -i "$CLIP" -i "$VO" -filter_complex "$fc" -map "[v]" -map "[a]" -t 13.86 -r 30 \
   -c:v libx264 -crf 18 -preset slow -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
