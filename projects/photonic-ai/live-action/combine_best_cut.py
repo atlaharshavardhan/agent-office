@@ -2,7 +2,7 @@
 Keeps one continuous story, removes repeated beats, upscales to 1080x1920 @ 30 fps, evens out loudness.
 
 Usage: python3 combine_best_cut.py CLIPS_DIR OUT.mp4
-CLIPS_DIR holds v1.mp4 .. v8.mp4 in upload order:
+CLIPS_DIR holds v1.mp4 .. v8.mp4 in upload order, plus v9.mp4 = transition_chip_to_room_with_voice.mp4:
   v1 lab intro -> chip        v2 cat appears, scan         v3 cat -> pixels -> RGB -> beams -> chip
   v4 RGB values explained     v5 (repeat of v4, dropped)    v6 into the chip waveguides
   v7 photonic chip + 1+1=2    v8 the complete flow -> AI result: cat
@@ -13,6 +13,7 @@ CLIPS, OUT = sys.argv[1], sys.argv[2]
 # (clip, start, end, transition INTO this segment in seconds)
 EDL = [
     (1, 0.00, 10.04, 0.0),    # lab (kept in full): man + alien, push in to the photonic chip
+    (9, 0.00, 3.85, 0.20),    # transition: chip -> pull back -> alien: "Let me show you how it works" (v9 = transition_chip_to_room_with_voice.mp4)
     (2, 0.20, 10.00, 0.15),   # alien summons the cat, laser scan
     (3, 0.00, 9.95, 0.12),    # cat -> pixels -> R/G/B numbers -> light beams -> dive into the chip
     (4, 0.30, 10.00, 0.15),   # reaction, RGB values as light intensity, merge into one pixel colour
