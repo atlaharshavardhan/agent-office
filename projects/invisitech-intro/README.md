@@ -32,20 +32,18 @@ Never swap voices: Chris is always the human, Sarah Robo is always JARVIS.
 Sarah's lengths include a 0.3 s tail for the robot echo. All lines fit their windows at natural speed; nothing was sped up.
 `00_FULL_INTRO_DIALOGUE_17s.wav` is all six placed on the 17 s timeline.
 
-## Timeline (as placed in `invisitech_intro_17s.mp4`)
+## Timeline (as placed in `invisitech_intro_17s.mp4` and `00_FULL_INTRO_DIALOGUE_17s.wav`)
 
-| Time | Picture | Audio |
-|---|---|---|
-| 0.0-2.0 s | Chris working at the bench | 0.50 s: clip 1 "JARVIS!" |
-| 2.0-4.0 s | Robot floats in, name label appears | no dialogue |
-| 4.0-7.5 s | Robot faces Chris, eyes light up | 4.80 s: clip 2 (ends 6.70) |
-| 7.5-9.8 s | Chris turns to the robot | 7.60 s: clip 3 (ends 8.51) |
-| 9.8-13.0 s | Robot, playful eye animation | 9.90 s: clip 4 (ends 12.15) |
-| 13.0-14.0 s | Chris | 13.10 s: clip 5 (ends 13.98) |
-| 14.0-15.0 s | Robot projects the beam | 14.10 s: clip 6 (ends 15.32) |
-| 15.0-17.0 s | Holographic globe forms | no dialogue |
+| Target window | Line | Placed | Words end |
+|---|---|---|---|
+| 0.4-1.3 s | 1 Chris "JARVIS!" | 0.40 s | 0.89 s |
+| 2.5-5.5 s | 2 Sarah Robo "Yes, boss. What can I do for you?" | 2.55 s | 4.12 s |
+| 7.7-9.5 s | 3 Chris "What are we exploring today?" | 7.70 s | 8.56 s |
+| 10.2-12.8 s | 4 Sarah Robo "I've got something interesting for you, boss." | 10.20 s | 12.11 s |
+| 13.1-13.9 s | 5 Chris "Alright. Show me." | 13.05 s | 13.88 s |
+| 14.1-15.0 s | 6 Sarah Robo "Right away, boss." | 14.10 s | 14.98 s |
 
-Pauses between lines are 0.9-1.4 s, which reads as a natural back-and-forth.
+No overlaps. Sarah's robot echo fades about 0.3 s after her words. 15-17 s is free for the globe reveal.
 
 ## Syncing mouth and eyes
 
