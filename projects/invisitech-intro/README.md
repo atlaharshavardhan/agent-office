@@ -47,8 +47,8 @@ No overlaps. Sarah's robot echo fades about 0.3 s after her words. 15-17 s is fr
 
 ## Syncing mouth and eyes
 
-- Chris faces away from camera for most of the clip, so exact lip sync is not needed. Keep his head turns on his own lines (7.6 s and 13.1 s).
-- The robot "speaks" with its eyes: trigger an eye pulse or smile change on the first word of each Sarah line (4.80, 9.90, 14.10 s), and a small blink or squint on "boss".
+- Chris faces away from camera for most of the clip, so exact lip sync is not needed. Keep his head turns on his own lines (7.7 s and 13.05 s).
+- The robot "speaks" with its eyes: trigger an eye pulse or smile change on the first word of each Sarah line (2.55, 10.20, 14.10 s), and a small blink or squint on "boss".
 - If a future cut moves a shot, slide the whole line, never stretch the audio. Up to about ±0.3 s of drift is invisible.
 
 ## If a regenerated line runs long
