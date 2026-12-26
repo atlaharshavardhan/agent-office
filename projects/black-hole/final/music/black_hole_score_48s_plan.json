@@ -1,0 +1,21 @@
+{"model_id": "music_v1",
+ "composition_plan": {
+  "positive_global_styles": ["cinematic science documentary score", "emotional orchestral ambient", "deep space atmosphere", "mysterious science fiction", "instrumental", "sparse arrangement leaving room for voice-over narration", "smooth transitions", "professional film score mix", "D minor", "slow tempo 70 bpm"],
+  "negative_global_styles": ["vocals", "choir singing words", "dialogue", "drums", "trailer hits", "sound effects", "EDM", "pop", "rock", "busy melody", "famous movie theme"],
+  "sections": [
+   {"section_name": "Mystery", "duration_ms": 9000, "lines": [],
+    "positive_local_styles": ["dark atmospheric synthesizer drones", "deep cinematic bass texture", "subtle shimmering high-frequency space ambience", "slow tension rise", "curiosity"],
+    "negative_local_styles": ["piano", "loud strings", "melody"]},
+   {"section_name": "Time slows", "duration_ms": 12000, "lines": [],
+    "positive_local_styles": ["emotional sparse piano notes enter", "slowly rising orchestral strings", "drones continue underneath", "wonder and mystery", "gentle build"],
+    "negative_local_styles": ["percussion", "big climax"]},
+   {"section_name": "Weightless lensing", "duration_ms": 6000, "lines": [],
+    "positive_local_styles": ["weightless floating atmosphere", "airy shimmering pads", "suspended high strings", "mysterious", "thinner texture"],
+    "negative_local_styles": ["bass hits", "piano chords", "build"]},
+   {"section_name": "The friend ages", "duration_ms": 10000, "lines": [],
+    "positive_local_styles": ["warm emotional piano", "orchestral strings building intensity", "bittersweet", "growing emotion", "rising harmony"],
+    "negative_local_styles": ["percussion", "brass fanfare"]},
+   {"section_name": "Resolution", "duration_ms": 11000, "lines": [],
+    "positive_local_styles": ["beautiful powerful but controlled orchestral swell", "strings expand", "emotional resolution", "then gradually fades into a soft atmospheric ending", "final notes dissolve into space ambience"],
+    "negative_local_styles": ["abrupt ending", "drums", "loud brass stabs"]}
+  ]}}
