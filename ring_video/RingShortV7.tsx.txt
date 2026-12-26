@@ -1,0 +1,527 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate, Easing, spring, useVideoConfig } from "remotion";
+import words from "./words7.json";
+import { IMGS, VidCtx, TimeCtx } from "./RingBoard";
+import BR from "./bed2_ring.json";
+import WR from "./walkm3_ring.json";
+import pos from "./pos.json";
+import apos from "./apos.json";
+import * as THREE from "three";
+import { InsideFinger, proj, LED, PD, AY, AR, pulse } from "./InsideFinger6";
+const W = 1080, H = 1920, CY = "#50dcff", WH = "#f0f4f8";
+const P = pos as Record<string, Record<string, number[]>>;
+const AP = apos as unknown as Record<string, Record<string, number[]>[]> & { n: Record<string, number> };
+const N = (apos as unknown as { n: Record<string, number> }).n;
+const PE = AP["explode"];
+/* per-frame screen positions from Blender (rendered at 15 fps, played at 30) */
+const at = (k: string, f: number) => { const a = AP[k]; const x = Math.max(0, Math.min(a.length - 1, f / 2)); const i = Math.floor(x), j = Math.min(a.length - 1, i + 1), t = x - i;
+  const o: Record<string, number[]> = {}; for (const key of Object.keys(a[i])) o[key] = [a[i][key][0] * (1 - t) + a[j][key][0] * t, a[i][key][1] * (1 - t) + a[j][key][1] * t]; return o; };
+const Seq: React.FC<{ dir: string; n: number; f: number }> = ({ dir, n, f }) => (
+  <Img src={staticFile(`anim/${dir}30/f_${String(Math.max(1, Math.min(n, Math.round(f) + 1))).padStart(4, "0")}.png`)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} />
+);
+const ez = Easing.bezier(0.45, 0, 0.2, 1);
+const lerp = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ez });
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const fontCss = `
+@font-face{font-family:I;font-weight:500;src:url(${staticFile("Inter-Medium.otf")})}
+@font-face{font-family:I;font-weight:600;src:url(${staticFile("Inter-SemiBold.otf")})}
+@font-face{font-family:I;font-weight:700;src:url(${staticFile("Inter-Bold.otf")})}
+@font-face{font-family:I;font-weight:800;src:url(${staticFile("Inter-ExtraBold.otf")})}`;
+
+/* ---------- camera: scale/rotate about a focus point, pull focus toward centre, handheld shake ---------- */
+type Cam = { t: number[]; s: number[]; fx: number[]; fy: number[]; k?: number[]; r?: number[] };
+const Camera: React.FC<{ f: number; cam: Cam; shake?: number; pulse?: number; children: React.ReactNode }> = ({ f, cam, shake = 1, pulse = 0, children }) => {
+  const s = lerp(f, cam.t, cam.s) * (1 + pulse), fx = lerp(f, cam.t, cam.fx), fy = lerp(f, cam.t, cam.fy);
+  const k = cam.k ? lerp(f, cam.t, cam.k) : 0, r = cam.r ? lerp(f, cam.t, cam.r) : 0;
+  const sx = shake * (3.2 * Math.sin(f * 0.11) + 1.8 * Math.sin(f * 0.27 + 1)), sy = shake * (2.6 * Math.sin(f * 0.09 + 2) + 1.6 * Math.sin(f * 0.23));
+  const tx = k * (W / 2 - fx) + sx, ty = k * (H / 2 - fy) + sy, rr = r + shake * 0.25 * Math.sin(f * 0.07);
+  return (
+    <AbsoluteFill style={{ transformOrigin: `${fx}px ${fy}px`, transform: `translate(${tx}px,${ty}px) scale(${s}) rotate(${rr}deg)` }}>{children}</AbsoluteFill>
+  );
+};
+const Still: React.FC<{ src: string; dx?: number }> = ({ src, dx = 0 }) => (
+  <Img src={staticFile(src)} style={{ position: "absolute", left: dx, top: 0, width: W, height: H, objectFit: "cover" }} />
+);
+
+/* ---------- scene wrapper with in/out transitions ---------- */
+type Tr = "cut" | "whip" | "zoom" | "fade" | "punch";
+const Scene: React.FC<{ a: number; b: number; tin?: Tr; tout?: Tr; T?: number; children: (f: number) => React.ReactNode }> = ({ a, b, tin = "cut", tout = "cut", T = 9, children }) => {
+  const g = useCurrentFrame();
+  const pre = tin === "whip" || tin === "zoom" || tin === "fade" ? T : 0;
+  if (g < a - pre || g >= b) return null;
+  const f = g - a;
+  let x = 0, sc = 1, op = 1, blur = 0;
+  if (f < 0) {
+    const p = ez((f + pre) / pre);
+    if (tin === "whip") { x = (1 - p) * W * 1.15; blur = (1 - p) * 46; }
+    if (tin === "zoom") { sc = 1.6 - 0.6 * p; op = p; blur = (1 - p) * 20; }
+    if (tin === "fade") { op = p; }
+  }
+  if (tin === "punch" && f < 10) sc = 1 + 0.18 * (1 - ez(f / 10));
+  const qT = b - T;
+  if (g >= qT && tout !== "cut") {
+    const q = ez((g - qT) / T);
+    if (tout === "whip") { x = -q * W * 1.15; blur = q * 46; }
+    if (tout === "zoom") { sc = 1 + q * q * 2.2; op = 1 - q * 0.9; blur = q * 16; }
+    if (tout === "fade") { op = 1 - q; }
+  }
+  return (
+    <AbsoluteFill style={{ transform: `translateX(${x}px) scale(${sc})`, opacity: op, filter: blur > 0.5 ? (x !== 0 ? `url(#hb${Math.round(blur / 6)})` : `blur(${blur}px)`) : undefined, overflow: "hidden" }}>
+      {children(f)}
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- HUD pieces ---------- */
+const glass = (col: string, bg: string): React.CSSProperties => ({ position: "absolute", borderRadius: 34, border: `4px solid ${col}`, background: bg, boxShadow: `0 0 34px ${col}aa, inset 0 0 24px ${col}33` });
+const pop = (f: number, fps: number, d = 0) => spring({ frame: f - d, fps, config: { damping: 13, stiffness: 160, mass: 0.7 } });
+const Label: React.FC<{ f: number; d: number; at: number[]; box: number[]; text: string; sub?: string }> = ({ f, d, at, box, text, sub }) => {
+  const { fps } = useVideoConfig(); const p = pop(f, fps, d); if (f < d) return null;
+  const line = clamp01((f - d) / 8);
+  const cx = box[0] > at[0] ? box[0] : box[0] + 260; const cy = box[1] + (sub ? 50 : 32);
+  return (<>
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+      <line x1={at[0]} y1={at[1]} x2={at[0] + (cx - at[0]) * line} y2={at[1] + (cy - at[1]) * line} stroke={WH} strokeWidth={3} />
+      <circle cx={at[0]} cy={at[1]} r={9 * p} fill="none" stroke={WH} strokeWidth={3} />
+    </svg>
+    <div style={{ position: "absolute", left: box[0], top: box[1], transform: `scale(${p})`, transformOrigin: "left center", padding: "12px 22px", borderRadius: 16, background: "rgba(8,14,22,.8)", border: "2px solid #c8d2dc", color: WH, font: "500 36px I" }}>
+      {text}{sub ? <div style={{ font: "500 28px I", color: "#bcc6d0", marginTop: 4 }}>{sub}</div> : null}
+    </div>
+  </>);
+};
+const SideLabel: React.FC<{ f: number; d: number; at: number[]; x: number; ly: number; text: string; sub?: string[] }> = ({ f, d, at, x, ly, text, sub }) => {
+  const { fps } = useVideoConfig(); if (f < d) return null; const p = pop(f, fps, d), l = clamp01((f - d) / 8);
+  const ex = x - 70, pts = [[at[0], at[1]], [ex, ly], [x - 16, ly]]; const L1 = Math.hypot(ex - at[0], ly - at[1]), L2 = x - 16 - ex, D = (L1 + L2) * l;
+  const e1 = D < L1 ? [at[0] + (ex - at[0]) * D / L1, at[1] + (ly - at[1]) * D / L1] : [ex, ly]; const e2x = D > L1 ? ex + (D - L1) : ex;
+  return (<>
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0, filter: "drop-shadow(0 0 4px rgba(80,220,255,.8))" }}>
+      <polyline points={`${pts[0][0]},${pts[0][1]} ${e1[0]},${e1[1]}${D > L1 ? ` ${e2x},${ly}` : ""}`} fill="none" stroke={CY} strokeWidth={3} strokeLinejoin="round" />
+      <circle cx={at[0]} cy={at[1]} r={13 * p} fill="none" stroke={CY} strokeWidth={2.5} opacity={0.8} />
+      <circle cx={at[0]} cy={at[1]} r={6 * p} fill={CY} />
+    </svg>
+    <div style={{ position: "absolute", left: x, top: ly - 30, opacity: p * clamp01((D - L1) / 30 + 0.2), transform: `translateX(${(1 - p) * 40}px)`, color: WH }}>
+      <div style={{ font: "700 42px I", textShadow: "0 2px 8px #000" }}>{text}</div>
+      {sub?.map((s_, i) => <div key={i} style={{ font: "500 30px I", color: "#b9c3cd" }}>{s_}</div>)}
+    </div>
+  </>);
+};
+const Beam: React.FC<{ a: number[]; b: number[]; op: number; w1?: number }> = ({ a, b, op, w1 = 120 }) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, w0 = 12;
+  const pts = [[a[0] + nx * w0, a[1] + ny * w0], [b[0] + nx * w1, b[1] + ny * w1], [b[0] - nx * w1, b[1] - ny * w1], [a[0] - nx * w0, a[1] - ny * w0]].map((p) => p.join(",")).join(" ");
+  const id = `g${Math.round(a[0])}`;
+  return (<g opacity={op}>
+    <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}><stop offset="0" stopColor="#7dffa0" stopOpacity={0.95} /><stop offset="1" stopColor="#3cff78" stopOpacity={0} /></linearGradient></defs>
+    <polygon points={pts} fill={`url(#${id})`} filter="url(#soft)" />
+    <circle cx={a[0]} cy={a[1]} r={30} fill="#46ff82" filter="url(#glow)" /><circle cx={a[0]} cy={a[1]} r={11} fill="#ecfff0" />
+  </g>);
+};
+
+/* ---------- captions ---------- */
+const Captions: React.FC = () => {
+  const f = useCurrentFrame(), t = f / 30; const ws = words as { w: string; s: number; e: number; hl: boolean }[];
+  let i = ws.findIndex((w) => w.e > t); if (i < 0) i = ws.length - 1;
+  if (t > ws[ws.length - 1].e + 0.6) return null;
+  // chunks of up to 4 words, breaking after punctuation
+  const chunks: number[][] = []; let cur: number[] = [];
+  ws.forEach((w, k) => { cur.push(k); if (cur.length === 4 || /[.,?!]$/.test(w.w)) { chunks.push(cur); cur = []; } }); if (cur.length) chunks.push(cur);
+  const ch = chunks.find((c) => c.includes(i))!; const st = ws[ch[0]].s;
+  return (
+    <div style={{ position: "absolute", left: 60, right: 60, top: NEWW.some(([a, b]) => f >= a && f < b) ? 230 : 1470, textAlign: "center", font: "800 76px I", lineHeight: 1.15, letterSpacing: -0.5 }}>
+      {ch.map((k) => { const w = ws[k]; const on = t >= w.s - 0.03; const p = clamp01((t - w.s + 0.03) / 0.12);
+        return <span key={k} style={{ display: "inline-block", margin: "0 10px", color: w.hl ? CY : WH, opacity: on ? 1 : 0.0, transform: `translateY(${(1 - p) * 18}px) scale(${0.85 + 0.15 * p})`, textShadow: "0 4px 14px rgba(0,0,0,.85), 0 0 2px #000" }}>{w.w}</span>; })}
+    </div>
+  );
+};
+
+/* ---------- v3 helpers: time-remapped sequences and fast cuts ---------- */
+const lin = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+// a hard cut [a,b) with a punch-in zoom at its first frames
+const Cut: React.FC<{ a: number; b: number; punch?: number; children: (f: number) => React.ReactNode }> = ({ a, b, punch = 0.14, children }) => {
+  const g = useCurrentFrame(); if (g < a || g >= b) return null; const f = g - a;
+  const s = 1 + punch * (1 - ez(clamp01(f / 9)));
+  return <AbsoluteFill style={{ transform: `scale(${s})`, overflow: "hidden" }}>{children(f)}</AbsoluteFill>;
+};
+const HeartBeams: React.FC<{ q: Record<string, number[]>; op: number }> = ({ q, op }) => { const ri = q.ring_in, ve = q.vessel, rg = q.ring;
+  return (<svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+    {[-0.35, 0.05].map((o) => { const sx = ri[0] + (ri[0] - rg[0]) * o * 2 + o * 160, sy = ri[1] - 14; const dx = ve[0] - rg[0], dy = ve[1] - rg[1]; const L = Math.hypot(dx, dy) || 1;
+      return <Beam key={o} a={[sx, sy]} b={[sx + dx / L * 380, sy + dy / L * 380]} op={op} w1={110} />; })}
+  </svg>); };
+const Tag: React.FC<{ f: number; d: number; e?: number; at: number[]; dx: number; dy: number; text: string; col?: string }> = ({ f, d, e = 9999, at, dx, dy, text, col = WH }) => {
+  const { fps } = useVideoConfig(); if (f < d || f > e) return null; const p = pop(f, fps, d) * (1 - clamp01((f - e + 6) / 6)); const l = clamp01((f - d) / 7);
+  const bx = Math.max(30, Math.min(W - 420, at[0] + dx)), by = Math.max(120, Math.min(1380, at[1] + dy));
+  return (<>
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0, opacity: p }}>
+      <line x1={at[0]} y1={at[1]} x2={at[0] + (bx + 20 - at[0]) * l} y2={at[1] + (by + 30 - at[1]) * l} stroke={col} strokeWidth={3} />
+      <circle cx={at[0]} cy={at[1]} r={10 * p} fill="none" stroke={col} strokeWidth={3} />
+    </svg>
+    <div style={{ position: "absolute", left: bx, top: by, transform: `scale(${p})`, transformOrigin: "left top", padding: "12px 22px", borderRadius: 16, background: "rgba(8,6,10,.82)", border: `2px solid ${col}`, color: WH, font: "600 38px I", whiteSpace: "nowrap" }}>{text}</div>
+  </>); };
+
+
+/* ======================= v4: continuous camera, snap zooms, synced to the voice ======================= */
+// snap zoom: each keyword adds a zoom step with a springy overshoot
+const snaps = (g: number, fps: number, hits: [number, number][]) => hits.reduce((s, [t, a]) => s * (1 + a * spring({ frame: g - t, fps, config: { damping: 10, stiffness: 210, mass: 0.6 } })), 1);
+// constant 3D drift: slight tilt/orbit of the whole plate
+const Tilt: React.FC<{ g: number; rx?: number[]; ry?: number[]; t?: number[]; children: React.ReactNode }> = ({ g, rx = [3, -3], ry = [-5, 5], t = [0, 1200], children }) => (
+  <AbsoluteFill style={{ perspective: 2200 }}><AbsoluteFill style={{ transform: `rotateX(${lin(g, t, rx)}deg) rotateY(${lin(g, t, ry)}deg) scale(1.03)` }}>{children}</AbsoluteFill></AbsoluteFill>
+);
+const Frames: React.FC<{ dir: string; n: number; f: number; pad?: number }> = ({ dir, n, f, pad = 2 }) => (
+  <Img src={staticFile(`anim/${dir}/f_${String(Math.max(1, Math.min(n, Math.round(f) + 1))).padStart(pad, "0")}.png`)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} />
+);
+/* icons */
+const IMoon: React.FC<{ s: number; c: string }> = ({ s, c }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill={c} /></svg>;
+const IHeart: React.FC<{ s: number; c: string }> = ({ s, c }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill={c} /></svg>;
+const ITemp: React.FC<{ s: number; c: string }> = ({ s, c }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.3a4 4 0 1 1-4 0z" fill="none" stroke={c} strokeWidth={2.2} /><circle cx={12} cy={17} r={2.4} fill={c} /><path d="M12 8v8" stroke={c} strokeWidth={2.2} /></svg>;
+const IRun: React.FC<{ s: number; c: string }> = ({ s, c }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><circle cx={14.5} cy={4} r={1.8} fill={c} stroke="none" /><path d="M6 11l4-3 4 1 2 4M10 8l-2 6 5 3v4M8 14l-3 4" /></svg>;
+const IPulse: React.FC<{ s: number; c: string }> = ({ s, c }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2.2} strokeLinejoin="round"><path d="M2 12h5l2-5 3 10 2-5h8" /></svg>;
+const Chip: React.FC<{ f: number; d: number; y: number; icon: React.ReactNode; text: string; col: string }> = ({ f, d, y, icon, text, col }) => {
+  const { fps } = useVideoConfig(); if (f < d) return null; const p = pop(f, fps, d);
+  return (<div style={{ ...glass(col, "rgba(6,10,18,.78)"), left: 560, top: y, width: 430, height: 112, borderRadius: 28, borderWidth: 3, opacity: clamp01(p * 1.4), transform: `translateX(${(1 - p) * 140}px) scale(${0.8 + 0.2 * p})`, transformOrigin: "left center", display: "flex", alignItems: "center", gap: 24, paddingLeft: 32, font: "600 46px I", color: WH }}>
+    {icon}{text}</div>);
+};
+const Card: React.FC<{ f: number; d?: number; col: string; bg: string; box: number[]; origin?: string; children: React.ReactNode }> = ({ f, d = 0, col, bg, box, origin = "top center", children }) => {
+  const { fps } = useVideoConfig(); if (f < d) return null; const p = pop(f, fps, d);
+  return <div style={{ ...glass(col, bg), left: box[0], top: box[1], width: box[2], height: box[3], transform: `scale(${p})`, transformOrigin: origin, overflow: "hidden" }}>{children}</div>;
+};
+const SleepGraph: React.FC<{ f: number; w: number }> = ({ f, w }) => {
+  const st: [string, number][] = [["A", 1], ["L", 4], ["D", 3], ["L", 2], ["R", 2], ["L", 3], ["D", 2], ["L", 2], ["R", 3], ["L", 2], ["R", 3], ["A", 1]];
+  const col: Record<string, string> = { A: "#eb8c5a", R: "#aa78ff", L: "#5aaaff", D: "#285ae6" }, lv: Record<string, number> = { A: 0, R: 1, L: 2, D: 3 };
+  const tot = st.reduce((s, x) => s + x[1], 0); let x = 0; const grow = lerp(f, [0, 40], [0, 1]);
+  return (<>{st.map(([s, n], i) => { const ww = w * n / tot, x0 = x; x += ww; const vis = clamp01((grow * w - x0) / ww);
+    return <div key={i} style={{ position: "absolute", left: 46 + x0, top: 130 + lv[s] * 40, width: Math.max(0, ww * vis - 4), height: 32, borderRadius: 8, background: col[s], boxShadow: s === "D" ? "0 0 14px #285ae6" : undefined }} />; })}
+    <div style={{ position: "absolute", left: 46, top: 312, display: "flex", gap: 44, font: "500 32px I", color: WH }}>
+      {[["D", "Deep"], ["L", "Light"], ["R", "REM"], ["A", "Awake"]].map(([k, n]) => <span key={k}><span style={{ color: col[k] }}>● </span>{n}</span>)}</div></>);
+};
+
+
+
+/* ======================= v6: premium cut, ~44 s ======================= */
+const V = { s2: 150, away: 164, exp: 188, bk: 219, s3: 237, h2: 268, ins: 300, back: 392, s4: 422, w1: 465, w2: 515, w3: 563, s5: 610,
+  b2: 660, b3: 700, b4: 750, b5: 820, b6: 932, s6: 968, t2: 1040, s7: 1110, end: 1227, out: 1320 };
+const G: React.CSSProperties = { filter: "url(#grade)" }, G2: React.CSSProperties = { filter: "url(#crush)" };
+// walk: 30 real frames per stride played in 25; jolts (back-swing) at 498, 523, 548, 573, 598
+const wl = (g: number) => { const u = (g - 535.5) / 25; return (u - Math.floor(u)) * 30; };
+const jolt = (g: number) => { const u = (g - 548) / 25; const d = (u - Math.round(u)) * 25; return d >= 0 ? Math.exp(-d / 3) : 0; };
+const steps = (g: number) => 8428 + (g >= 498 ? Math.min(5, Math.floor((g - 498) / 25) + 1) : 0);
+/* sleep signals over global frames */
+const stg = (g: number) => (g < 722 ? -1 : g < 756 ? 0 : g < 840 ? 1 : 2); // -1 measuring, 0 awake, 1 deep, 2 rem
+const rate = (g: number) => { const t = g / 30; const rem = 68 + 6 * Math.sin(t * 2.3) + 4 * Math.sin(t * 5.1);
+  const k = (a: number, b: number, x0: number, x1: number) => a + (b - a) * clamp01((g - x0) / (x1 - x0));
+  const awake = 76 + 3 * Math.sin(t * 3.1) + 2 * Math.sin(t * 7.3);
+  if (g < 722) return 64; if (g < 756) return k(64, awake, 722, 732); if (g < 840) return k(awake, 52, 756, 776); return k(52, rem, 840, 858); };
+const mov = (g: number) => (g < 700 ? 0.45 : g < 756 ? 1 : g < 840 ? Math.max(0.04, 1 - (g - 756) / 14) : 0.07);
+const PHS: number[] = (() => { const a = [0]; for (let g = 1; g < 1400; g++) a.push(a[g - 1] + rate(g) / 60 / 30); return a; })();
+const BEATS = PHS.map((v, i) => (i > 0 && Math.floor(v) > Math.floor(PHS[i - 1]) ? i : -1)).filter((i) => i >= 650 && i < 960);
+const ecg = (ph: number) => { const x = ph - Math.floor(ph); return Math.exp(-((x - 0.12) ** 2) / 0.0012) - 0.28 * Math.exp(-((x - 0.2) ** 2) / 0.002) + 0.12 * Math.exp(-((x - 0.45) ** 2) / 0.01); };
+const SC = [["Awake", "#ffc890"], ["Deep sleep", "#9cbcff"], ["REM · dreaming", "#d4b8ff"]];
+/* moving glint across the metal */
+const Glint: React.FC<{ g: number; at: number[]; every?: number; s?: number }> = ({ g, at, every = 54, s = 1 }) => { const p = (g % every) / 14; if (p > 1) return null;
+  const x = at[0] - 90 * s + 180 * s * p; return <AbsoluteFill style={{ mixBlendMode: "screen", pointerEvents: "none" }}><div style={{ position: "absolute", left: x - 70 * s, top: at[1] - 90 * s, width: 140 * s, height: 180 * s, transform: "rotate(-24deg)", background: "radial-gradient(ellipse 22% 50% at center, rgba(255,255,255,.55), rgba(190,220,255,.12) 55%, transparent 72%)", opacity: Math.sin(Math.PI * p) }} /></AbsoluteFill>; };
+/* floating step counter, no panel */
+const Steps: React.FC<{ g: number }> = ({ g }) => { let d = ""; for (let x = 0; x <= 560; x += 4) { const gg = g - (560 - x) / 3; const v = jolt(gg); d += `${x === 0 ? "M" : "L"}${x},${60 - 50 * v + 3 * Math.sin(gg / 2)} `; }
+  const k = jolt(g);
+  return (<><AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 20%, transparent 36%)" }} /><div style={{ position: "absolute", left: 0, right: 0, top: 200, textAlign: "center" }}>
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 18, font: "600 36px I", color: "#9fdcef", letterSpacing: 3 }}><IRun s={40} c="#50dcff" />STEPS</div>
+    <div style={{ font: "800 150px I", color: WH, lineHeight: 1.05, transform: `scale(${1 + 0.08 * k})`, textShadow: `0 0 ${20 + 50 * k}px rgba(80,220,255,.7)` }}>{steps(g).toLocaleString("en-US")}</div>
+    <svg width={560} height={110} style={{ marginTop: 6 }}><path d={d} fill="none" stroke="#50dcff" strokeWidth={4} strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 8px #50dcff)" }} /></svg></div></>); };
+/* sleep HUD: live movement + heart traces, stage label that morphs; no boxes */
+const SleepHUD: React.FC<{ g: number }> = ({ g }) => { if (g < 640 || g >= V.b6 + 1) return null; const op = clamp01((g - 640) / 10) * (1 - clamp01((g - V.b6 + 5) / 5));
+  let dm = "", dh = ""; for (let x = 0; x <= 1000; x += 5) { const gg = g - (1000 - x) / 6; const a = mov(gg);
+    dm += `${x === 0 ? "M" : "L"}${x},${40 + a * 30 * (Math.sin(gg * 0.9 + x / 30) * 0.6 + Math.sin(gg * 2.3 + x / 11) * 0.4)} `;
+    dh += `${x === 0 ? "M" : "L"}${x},${80 - 66 * ecg(PHS[Math.max(0, Math.floor(gg))])} `; }
+  const st = stg(g); const last = BEATS.filter((b) => b <= g).pop() ?? -99; const pu = Math.exp(-(g - last) / 4);
+  return (<AbsoluteFill style={{ opacity: op }}>
+    <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 20%, transparent 36%)" }} />
+    <div style={{ position: "absolute", left: 40, top: 1050, font: "600 28px I", color: "#8fdcf0", letterSpacing: 2 }}>MOVEMENT</div>
+    <svg width={1000} height={90} style={{ position: "absolute", left: 40, top: 1080 }}><path d={dm} fill="none" stroke="#50dcff" strokeWidth={4} style={{ filter: "drop-shadow(0 0 6px #50dcff)" }} /></svg>
+    <div style={{ position: "absolute", left: 40, top: 1180, display: "flex", gap: 10, alignItems: "center", font: "600 28px I", color: "#ffb0b6", letterSpacing: 2 }}><span style={{ display: "inline-flex", transform: `scale(${1 + 0.4 * pu})` }}><IHeart s={30} c="#ff5a64" /></span>HEART RATE</div>
+    <div style={{ position: "absolute", right: 40, top: 1150, font: "800 72px I", color: WH, textShadow: "0 0 20px rgba(255,80,90,.6)" }}>{Math.round(rate(g))}<span style={{ font: "600 30px I", color: "#ffb0b6" }}> bpm</span></div>
+    <svg width={1000} height={110} style={{ position: "absolute", left: 40, top: 1220 }}><path d={dh} fill="none" stroke="#ff5a64" strokeWidth={4} strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 8px #ff5a64)" }} /></svg>
+    {SC.map(([n, c], i) => { const on = clamp01(1 - Math.abs(st - i) * 2) * clamp01((g - [722, 756, 840][i]) / 8);
+      return <div key={n} style={{ position: "absolute", left: 0, right: 0, top: 230, textAlign: "center", opacity: on, transform: `translateY(${(1 - on) * 30}px) scale(${0.92 + 0.08 * on})` }}>
+        <div style={{ font: "600 30px I", color: "#c8d2e0", letterSpacing: 4 }}>ESTIMATED STAGE</div>
+        <div style={{ font: "800 104px I", color: c, textShadow: `0 0 30px ${c}, 0 2px 12px rgba(0,0,0,.8)` }}>{n}</div></div>; })}
+  </AbsoluteFill>); };
+/* stage colour grade that flows between stages */
+const tintAt = (g: number) => { const st = stg(g); return st === 0 ? "rgba(255,150,80,.10)" : st === 1 ? "rgba(40,80,255,.16)" : st === 2 ? "rgba(150,90,255,.14)" : "rgba(40,70,160,.06)"; };
+/* hypnogram drawn as glowing steps across the frame */
+const Hypno: React.FC<{ f: number }> = ({ f }) => { const st: [number, number][] = [[0, 1], [2, 4], [3, 3], [2, 2], [1, 2], [2, 3], [3, 2], [2, 2], [1, 3], [2, 2], [1, 3], [0, 1]];
+  const col = ["#ffb070", "#b48cff", "#5aaaff", "#3a6cff"]; const tot = st.reduce((s, x) => s + x[1], 0); const w = 900, grow = lerp(f, [0, 30], [0, 1]); let x = 0;
+  return (<div style={{ position: "absolute", left: 90, top: 260, width: 900, opacity: clamp01(f / 6) }}>
+    <div style={{ font: "600 30px I", color: "#c8d2e0", letterSpacing: 4 }}>YOUR NIGHT · ESTIMATED</div>
+    <div style={{ font: "800 84px I", color: WH }}>{`${Math.floor(lerp(f, [2, 30], [0, 7]))}h ${Math.round(lerp(f, [2, 30], [0, 24]))}m`}</div>
+    <svg width={w} height={220} style={{ marginTop: 10, overflow: "visible" }}>{st.map(([l, n], i) => { const ww = w * n / tot, x0 = x; x += ww; const vis = clamp01((grow * w - x0) / ww); if (vis <= 0) return null;
+      return <rect key={i} x={x0} y={20 + l * 48} width={Math.max(0, ww * vis - 3)} height={30} rx={8} fill={col[l]} style={{ filter: `drop-shadow(0 0 10px ${col[l]})` }} />; })}</svg>
+    <div style={{ display: "flex", gap: 40, font: "500 30px I", color: WH }}>{["Awake", "REM", "Light", "Deep"].map((n, i) => <span key={n}><span style={{ color: col[i] }}>● </span>{n}</span>)}</div></div>); };
+
+const P4 = (n: number) => String(n).padStart(4, "0");
+/* the ring's own edge glows (masked by a ring-only matte render), a light sweeps around the band, thin signal waves leave the ring on each trigger */
+const RingGlow: React.FC<{ src: string; x: number; y: number; g: number; trig: number[]; s?: number }> = ({ src, x, y, g, trig, s = 1 }) => {
+  const last = trig.filter((b) => b <= g).pop() ?? -99; const pu = Math.exp(-(g - last) / 6); const sw = (g * 7) % 360;
+  const waves = trig.filter((b) => g - b >= 0 && g - b < 26); const tint = "sepia(1) saturate(8) hue-rotate(155deg)";
+  const im = (st: React.CSSProperties) => <Img src={staticFile(src)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, mixBlendMode: "screen", ...st }} />;
+  const tw = 0.5 + 0.5 * Math.sin(g / 5 + sw / 60);
+  return (<>
+    {im({ opacity: 0.45 + 0.12 * tw + 0.25 * pu })}
+    {im({ filter: `blur(${6 + 5 * pu}px)`, opacity: 0.15 + 0.35 * pu })}
+    {waves.flatMap((b) => [0, 8].map((dl) => { const k = (g - b - dl) / 20; if (k < 0 || k > 1) return null;
+      return <AbsoluteFill key={b + "_" + dl} style={{ transformOrigin: `${x}px ${y}px`, transform: `scale(${1 + 0.55 * k})` }}>{im({ opacity: 0.7 * (1 - k) * (1 - k), filter: `blur(${1 + 3 * k}px)` })}</AbsoluteFill>; }))}
+  </>); };
+const Body: React.FC<{ part: "A" | "B" }> = ({ part }) => {
+  const g = useCurrentFrame(); const { fps } = useVideoConfig();
+  if (part === "B" && g < V.s3) return null;
+  const beat = (f: number) => { const ph = (f % 25) / 25; return Math.exp(-ph * 9); };
+  const exFrame = (fr: number, lift = false) => <Img src={staticFile(`anim/explode/f_${String(Math.max(0, Math.min(155, Math.round(fr))) + 1).padStart(4, "0")}.png`)} style={{ position: "absolute", left: -110, top: 0, width: W, height: H, filter: lift ? "url(#lift)" : "url(#crush)" }} />;
+  const F = (dir: string, n: number, f: number) => <div style={G}><Frames dir={dir} n={n} f={f} pad={4} /></div>;
+  return (
+    <AbsoluteFill style={{ background: "#000", fontFamily: "I" }}>
+      <style>{fontCss}</style>
+      <svg width={0} height={0} style={{ position: "absolute" }}><defs>
+        <filter id="grade" colorInterpolationFilters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.22 0 -0.22 1.88 -0.22 0 -0.22 0" preserveAlpha="true" />
+          <feComponentTransfer><feFuncR type="linear" slope="1.08" intercept="-0.025" /><feFuncG type="linear" slope="1.08" intercept="-0.025" /><feFuncB type="linear" slope="1.08" intercept="-0.025" /></feComponentTransfer></filter>
+        <filter id="lift" colorInterpolationFilters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.2 0 -0.2 1.8 -0.2 0 -0.2 0" preserveAlpha="true" />
+          <feComponentTransfer><feFuncR type="linear" slope="1.22" intercept="-0.09" /><feFuncG type="linear" slope="1.22" intercept="-0.1" /><feFuncB type="linear" slope="1.25" intercept="-0.14" /></feComponentTransfer>
+          <feComponentTransfer><feFuncR type="gamma" amplitude="1.12" exponent="0.62" /><feFuncG type="gamma" amplitude="1.12" exponent="0.62" /><feFuncB type="gamma" amplitude="1.15" exponent="0.6" /></feComponentTransfer></filter>
+        <filter id="crush" colorInterpolationFilters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.2 0 -0.2 1.8 -0.2 0 -0.2 0" preserveAlpha="true" />
+          <feComponentTransfer><feFuncR type="linear" slope="1.22" intercept="-0.09" /><feFuncG type="linear" slope="1.22" intercept="-0.1" /><feFuncB type="linear" slope="1.25" intercept="-0.14" /></feComponentTransfer></filter>
+      </defs></svg>
+
+      {/* 1 HOOK 0–5s: six fast cuts, whip-in with motion blur, then a hard push */}
+      {(() => { const cuts: [number, number, number, React.ReactNode | ((f: number) => React.ReactNode), number[], number[], number[], number[]][] = [
+          // a, b, whip dir, plate, scale [start, end], focus [x, y], roll [start, end], tilt-y [start, end]
+          [0, 24, 1, (f: number) => <Seq dir="hook" n={N.hook} f={lin(f, [0, 24], [0, 70])} />, [1.22, 1.04], [540, 900], [-7, -1], [-10, -2]],
+          [24, 52, -1, (f: number) => <Seq dir="end" n={N.end} f={lin(f, [0, 28], [40, 90])} />, [1.0, 1.12], [540, 940], [5, -2], [9, -6]],
+          [52, 70, 1, (f: number) => <Frames dir="bm2b" n={34} f={lin(f, [0, 18], [4, 30])} pad={4} />, [1.14, 1.02], [540, 860], [-4, 1], [-8, 4]],
+          [70, 92, -1, (f: number) => <Frames dir="walkm3" n={30} f={wl(70 + f)} pad={4} />, [1.0, 1.08], [700, 1250], [0, 0], [4, -3]],
+          [92, 132, 1, (f: number) => <Seq dir="heart" n={N.heart} f={lin(f, [0, 40], [40, 120])} />, [1.0, 1.16], [560, 860], [-5, 2], [-10, 6]],
+          [132, 150, -1, (f: number) => <Frames dir="bm1b" n={34} f={lin(f, [0, 18], [6, 30])} pad={4} />, [1.12, 1.02], [540, 960], [4, -1], [8, -3]]];
+        return cuts.map(([a0, b0, dir, plate, sc, fo, rr, ty]) => <Cut key={a0} a={a0} b={b0} punch={0}>{(f) => { const n = b0 - a0;
+          const w = clamp01(f / 5), wi = 1 - ez(w); const push = 1 - Math.exp(-f / 5); const s0 = sc[0] + (sc[1] - sc[0]) * (0.7 * push + 0.3 * f / n);
+          return (<Tilt g={f} t={[0, n]} rx={a0 === 70 ? [0, 0] : [dir * 3, -dir * 2]} ry={ty}>
+            <AbsoluteFill style={{ transformOrigin: `${fo[0]}px ${fo[1]}px`, transform: `translateX(${dir * 190 * wi}px) scale(${s0 * (1 + 0.05 * wi)}) rotate(${lin(f, [0, n], rr)}deg)`, filter: `blur(${14 * wi}px)` }}>
+              <div style={G}>{(plate as (f: number) => React.ReactNode)(f)}</div></AbsoluteFill>
+            {a0 === 132 && <AbsoluteFill style={{ mixBlendMode: "screen", background: `radial-gradient(circle at 540px 960px, rgba(255,140,60,${0.3 * clamp01(f / 6)}) 0, transparent 360px)` }} />}
+            {a0 === 92 && <AbsoluteFill style={{ mixBlendMode: "screen", background: `radial-gradient(circle at 560px 880px, rgba(60,255,120,${0.22 * clamp01((f - 6) / 10)}) 0, transparent 420px)` }} />}
+          </Tilt>); }}</Cut>); })()}
+      {g < V.s2 && <AbsoluteFill style={{ transform: `translateX(${-14 * Math.sin(g / 9)}px)` }}>
+        <Chip f={g} d={56} y={300} icon={<IMoon s={48} c="#5a9bff" />} text="Sleep" col="#5a9bff" />
+        <Chip f={g} d={71} y={440} icon={<IRun s={50} c="#50dcff" />} text="Steps" col="#50dcff" />
+        <Chip f={g} d={93} y={580} icon={<IPulse s={50} c="#ff5a64" />} text="Heart rate" col="#ff5a64" />
+        <Chip f={g} d={135} y={720} icon={<ITemp s={50} c="#ff8c3c" />} text="Body temp" col="#ff8c3c" />
+      </AbsoluteFill>}
+
+      {/* 2 TEARDOWN 5–7.9s */}
+      {/* one continuous move: slide off the fingertip, fall and tumble, land closed, burst open */}
+      <Cut a={V.s2} b={V.exp + 6} punch={0}>{(f) => { const n = V.exp - V.s2;
+        const plate = f < 14 ? F("off2", 46, lin(f, [0, 14], [0, 45])) : F("fall", 24, Math.min(23, f - 14));
+        return (<Tilt g={f} t={[0, n]} rx={[3, 0]} ry={[6, 0]}><Camera f={f} shake={0.35 * (1 - f / n)} cam={{ t: [0, n], s: [1.0, 1.0], fx: [540, 540], fy: [960, 960], r: [-2, 0] }}>{plate}</Camera></Tilt>); }}</Cut>
+
+      {/* 3 HEART: two fast angles into the sensor, slow motion under the skin, pull back */}
+      <Cut a={V.s3} b={V.h2} punch={0.03}>{(f) => { const s = lin(f, [0, 31], [20, 70]); const q = at("heart", s);
+        return (<Tilt g={f} t={[0, 31]} rx={[5, 0]} ry={[-9, -2]}><AbsoluteFill style={{ transformOrigin: `${q.ring[0]}px ${q.ring[1]}px`, transform: `scale(${lerp(f, [0, 31], [1.0, 1.1])}) rotate(${lerp(f, [0, 31], [-3, 0])}deg)` }}>
+          <div style={G}><Seq dir="heart" n={N.heart} f={s} /></div><Glint g={f + 20} at={q.ring} every={60} /></AbsoluteFill></Tilt>); }}</Cut>
+      <Cut a={V.h2} b={V.ins} punch={0.04}>{(f) => { const s = lin(f, [0, 32], [80, 120]); const q = at("heart", s);
+        const z = lerp(f, [0, 32], [1.08, 1.3]);
+        return (<Tilt g={f} t={[0, 32]} rx={[-3, 2]} ry={[7, 2]}><AbsoluteFill style={{ transformOrigin: `${q.ring_in[0]}px ${q.ring_in[1]}px`, transform: `scale(${z}) rotate(${lerp(f, [0, 32], [2, -1])}deg)` }}>
+          <div style={G}><Seq dir="heart" n={N.heart} f={s} /></div><HeartBeams q={q} op={0.55 * clamp01(f / 6)} />
+          <AbsoluteFill style={{ background: `radial-gradient(circle at ${q.ring_in[0]}px ${q.ring_in[1]}px, rgba(70,255,130,${0.35 * clamp01((f - 18) / 14)}) 0, transparent 600px)`, mixBlendMode: "screen" }} />
+        </AbsoluteFill>
+        <Tag f={f} d={2} e={30} at={[q.ring_in[0] - 30, q.ring_in[1] - 10]} dx={-420} dy={260} text="Green light → finger" col="#5cff8a" /></Tilt>); }}</Cut>
+      {(() => { const fi = lin(g, [V.ins, V.ins + 26, V.back], [105, 166, 198]);
+        return (<>
+          <Sequence from={V.ins} durationInFrames={V.back - V.ins}><AbsoluteFill><InsideFinger f={fi} g0={0} /></AbsoluteFill></Sequence>
+          {g >= V.ins && g < V.back && (() => { const f = fi;
+            const art = proj(f, new THREE.Vector3(-1.4, AY + AR, 0.3)), hit = proj(f, new THREE.Vector3(0.4, AY + AR, 0)), mid = proj(f, new THREE.Vector3(0.2, 3.1, 0.2));
+            return (<AbsoluteFill>
+              <Tag f={f} d={120} e={166} at={art} dx={40} dy={-300} text="Blood vessel" col="#ff6a6a" />
+              <Tag f={f} d={170} e={199} at={hit} dx={-380} dy={200} text="Blood absorbs light" col="#ff6a6a" />
+              <Tag f={f} d={180} e={199} at={mid} dx={70} dy={-250} text="Reflected → sensor" col="#5cff8a" />
+            </AbsoluteFill>); })()}</>); })()}
+      <Cut a={V.back} b={V.s4} punch={0}>{(f) => { const s = lin(f, [0, 30], [150, 190]); const q = at("heart", s);
+        let d = ""; for (let x = 0; x <= 600; x += 4) { const gg = g - (600 - x) / 4; d += `${x === 0 ? "M" : "L"}${x},${30 + 90 * pulse(gg)} `; }
+        return (<Tilt g={f} t={[0, 30]} rx={[0, 4]} ry={[4, -6]}><AbsoluteFill style={{ transformOrigin: `${q.ring[0]}px ${q.ring[1]}px`, transform: `scale(${lerp(f, [0, 10, 30], [1.32, 1.06, 1.0]) * (1 + 0.015 * beat(g))})` }}>
+          <div style={G}><Seq dir="heart" n={N.heart} f={s} /></div><HeartBeams q={q} op={0.5} /><Glint g={f} at={q.ring} every={40} /></AbsoluteFill>
+          <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 20%, transparent 36%)" }} />
+          <div style={{ position: "absolute", left: 0, right: 0, top: 190, textAlign: "center", opacity: clamp01(f / 5) }}>
+            <div style={{ display: "inline-flex", gap: 14, alignItems: "center", font: "600 34px I", color: "#bfe8cc", letterSpacing: 3 }}><span style={{ display: "inline-flex", transform: `scale(${1 + 0.3 * pulse(g)})` }}><IHeart s={40} c="#ff5a64" /></span>HEART RATE</div>
+            <div style={{ font: "800 150px I", color: WH, lineHeight: 1.05, textShadow: "0 0 30px rgba(60,230,120,.55)" }}>{Math.round(lin(f, [2, 16], [60, 72]))}<span style={{ font: "600 50px I" }}> bpm</span></div>
+            <svg width={600} height={150}><path d={d} fill="none" stroke="#5cff96" strokeWidth={5} strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 8px #5cff96)" }} /></svg></div>
+        </Tilt>); }}</Cut>
+
+      {/* 4 STEPS: accelerometer chip, then close tracking shots of the swinging hand */}
+      <Cut a={V.s4} b={V.w1} punch={0.04}>{(f) => { const q = (PE as Record<string, number[]>[])[104]; const k = lerp(f, [0, 43], [1.0, 1.08]); const DX = 170; const bx = q.board[0] - 110 + DX, by = q.board[1];
+        const ar = (dx: number, dy: number, c: string, t: string, d: number) => { const p = clamp01((f - d) / 7); const ex = bx + dx * p, ey = by + dy * p;
+          return (<g key={t} opacity={p}><line x1={bx} y1={by} x2={ex} y2={ey} stroke={c} strokeWidth={7} strokeLinecap="round" /><circle cx={ex} cy={ey} r={11} fill={c} />
+            <text x={ex + (dx > 0 ? 18 : -54)} y={ey + (dy > 0 ? 48 : -18)} fill={c} style={{ font: "800 50px I" }}>{t}</text></g>); };
+        return (<Tilt g={f} t={[0, 43]} rx={[4, -4]} ry={[-9, 8]}>
+          <AbsoluteFill style={{ transformOrigin: `${bx}px ${by}px`, transform: `scale(${k}) translateX(${DX}px) rotate(${lin(f, [0, 43], [-3, 2])}deg)` }}>{exFrame(104)}</AbsoluteFill>
+          <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+            <circle cx={bx} cy={by} r={44 + 12 * Math.sin(f / 3)} fill="none" stroke="#50dcff" strokeWidth={4} opacity={0.8} />
+            {ar(70, -40, "#ff6e78", "X", 8)}{ar(0, -230, "#5cff96", "Y", 13)}{ar(90, 170, "#50dcff", "Z", 18)}</svg>
+          <Tag f={f} d={3} e={43} at={[bx, by]} dx={-380} dy={-520} text="Accelerometer" col="#50dcff" />
+        </Tilt>); }}</Cut>
+      {([[V.w1, V.w2, [1.0, 1.05], [540, 540], [1300, 1340], [0, 0], [3, -2]], [V.w2, V.w3, [1.06, 1.1], [520, 560], [1360, 1380], [0, 0], [-3, 2]], [V.w3, V.s5, [1.03, 1.08], [560, 520], [1320, 1360], [0, 0], [2, -3]]] as [number, number, number[], number[], number[], number[], number[]][]).map(([a, b, s, fx, fy, r, ry]) =>
+        <Cut key={a} a={a} b={b} punch={0.03}>{(f) => { const n = b - a;
+          return (<Tilt g={f} t={[0, n]} rx={[0, 0]} ry={ry}><Camera f={f} shake={0.25} cam={{ t: [0, n], s, fx, fy, r }}>
+            <AbsoluteFill style={{ transform: `translateY(${-6 * Math.abs(Math.sin(Math.PI * wl(g) / 15))}px)` }}>{F("walkm3", 30, wl(g))}
+              {(() => { const x = wl(g), i = Math.round(x) % 30; const p = (WR as number[][])[i];
+                return <RingGlow src={`anim/emwalkm3/f_${P4(i + 1)}.png`} x={p[0]} y={p[1]} g={g} trig={[498, 523, 548, 573, 598]} s={0.5} />; })()}</AbsoluteFill></Camera>
+            <AbsoluteFill style={{ background: "linear-gradient(#000 0, rgba(0,0,0,.85) 6%, transparent 22%)" }} />
+            <Steps g={g} /></Tilt>); }}</Cut>)}
+
+      {/* 5 SLEEP: six angles, live signals, stages flow into each other */}
+      <Cut a={V.s5} b={V.b2} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 50]} rx={[3, -2]} ry={[-7, 5]}><Camera f={f} shake={0.25} cam={{ t: [0, 50], s: [1.0, 1.06], fx: [600, 640], fy: [960, 1000], r: [-1.5, 1] }}>{F("bed2b", 72, lin(f, [0, 50], [0, 40]))}{(() => { const i = Math.max(0, Math.min(23, Math.floor(lin(f, [0, 50], [0, 40]) / 3))); const p = (BR as number[][])[i]; return <RingGlow src={`anim/embed2/f_${P4(i + 1)}.png`} x={p[0]} y={p[1]} g={g} trig={BEATS} />; })()}</Camera></Tilt>)}</Cut>
+      <Cut a={660} b={700} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 40]} rx={[-2, 2]} ry={[6, -4]}><Camera f={f} shake={0.2} cam={{ t: [0, 40], s: [1.0, 1.05], fx: [540, 560], fy: [900, 880], r: [1, -1] }}>{F("bm2b", 34, lin(f, [0, 40], [0, 33]))}<RingGlow src={`anim/embm2b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 40], [0, 33])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera><Glint g={f + 10} at={[560, 640]} every={40} s={1.3} /></Tilt>)}</Cut>
+      <Cut a={700} b={722} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 22]} rx={[2, -2]} ry={[-6, 6]}><Camera f={f} shake={0.25} cam={{ t: [0, 22], s: [1.0, 1.04], fx: [520, 540], fy: [880, 900], r: [-1, 1] }}>{F("bm1b", 34, lin(f, [0, 22], [0, 14]))}<RingGlow src={`anim/embm1b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 22], [0, 14])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera></Tilt>)}</Cut>
+      <Cut a={722} b={756} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 34]} rx={[-6, 3]} ry={[12, -8]}><Camera f={f} shake={0.6} cam={{ t: [0, 34], s: [1.16, 1.05], fx: [600, 520], fy: [1040, 940], r: [4, -2] }}>{F("bm3b", 34, lin(f, [0, 34], [33, 8]))}<RingGlow src={`anim/embm3b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 34], [33, 8])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera></Tilt>)}</Cut>
+      <Cut a={756} b={800} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 44]} rx={[-2, 2]} ry={[6, -5]}>
+          <AbsoluteFill style={{ transformOrigin: "700px 940px", transform: `scale(${lerp(f, [0, 44], [1.02, 1.1])}) translateX(${lerp(f, [0, 44], [20, -30])}px) rotate(${lerp(f, [0, 44], [1.5, -1])}deg)` }}><div style={G}><Still src="v5/bed_a.png" /></div><RingGlow src="v5/bed_a_m_e.png" x={710} y={998} g={g} trig={BEATS} s={0.8} />
+            <AbsoluteFill style={{ background: `radial-gradient(circle at 700px 960px, rgba(255,40,50,${0.08 + 0.1 * beat(g)}) 0, transparent 240px)`, mixBlendMode: "screen" }} /></AbsoluteFill></Tilt>)}</Cut>
+      <Cut a={800} b={840} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 40]} rx={[5, 3]} ry={[-3, -1]}><Camera f={f} shake={0.05} cam={{ t: [0, 40], s: [1.02, 1.1], fx: [540, 540], fy: [940, 960], r: [-0.5, 0] }}>{F("bm1b", 34, lin(f, [0, 40], [14, 33]))}<RingGlow src={`anim/embm1b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 40], [14, 33])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera></Tilt>)}</Cut>
+      <Cut a={840} b={886} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 46]} rx={[-3, 2]} ry={[-10, 8]}><Camera f={f} shake={0.2} cam={{ t: [0, 46], s: [1.08, 1.0], fx: [480, 600], fy: [900, 980], r: [-2, 2] }}>{F("bm3b", 34, lin(f, [0, 46], [0, 28]))}<RingGlow src={`anim/embm3b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 46], [0, 28])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera></Tilt>)}</Cut>
+      <Cut a={886} b={932} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 46]} rx={[3, -3]} ry={[10, -10]}><Camera f={f} shake={0.2} cam={{ t: [0, 46], s: [1.0, 1.1], fx: [620, 500], fy: [1000, 900], r: [2.5, -1.5] }}>{F("bm2b", 34, lin(f, [0, 46], [33, 6]))}<RingGlow src={`anim/embm2b/f_${P4(Math.max(1, Math.min(34, Math.round(lin(f, [0, 46], [33, 6])) + 1)))}.png`} x={540} y={960} g={g} trig={BEATS} s={0.9} /></Camera></Tilt>)}</Cut>
+      <Cut a={V.b6} b={V.s6} punch={0.03}>{(f) => (<Tilt g={f} t={[0, 36]} rx={[2, -2]} ry={[5, -6]}><Camera f={f} shake={0.2} cam={{ t: [0, 36], s: [1.06, 1.0], fx: [640, 600], fy: [1000, 960] }}>{F("bed2b", 72, lin(f, [0, 36], [71, 40]))}{(() => { const i = Math.max(0, Math.min(23, Math.floor(lin(f, [0, 36], [71, 40]) / 3))); const p = (BR as number[][])[i]; return <RingGlow src={`anim/embed2/f_${P4(i + 1)}.png`} x={p[0]} y={p[1]} g={g} trig={BEATS} />; })()}</Camera>
+          <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.7) 0, rgba(0,0,0,.35) 40%, transparent 60%)" }} /><Hypno f={f - 1} /></Tilt>)}</Cut>
+      {g >= V.s5 && g < V.s6 && <AbsoluteFill style={{ background: tintAt(g), mixBlendMode: "soft-light", transition: "none" }} />}
+      {g >= 640 && g < V.b6 && <AbsoluteFill style={{ background: "linear-gradient(transparent 45%, rgba(0,0,0,.55) 60%, rgba(0,0,0,.2) 75%)" }} />}
+      <SleepHUD g={g} />
+
+      {/* 6 TEMPERATURE: two angles, gentle thermal map */}
+      {([[V.s6, V.t2, [0, 100], [1.04, 1.12], [120, -10], [-8, 2]], [V.t2, V.s7, [100, 176], [1.14, 1.2], [-20, -50], [5, -4]]] as [number, number, number[], number[], number[], number[]][]).map(([a, b, ss, zz, txs, ry], j) =>
+        <Cut key={a} a={a} b={b} punch={0.03}>{(f) => { const n = b - a; const s = lin(f, [0, n], ss); const q = at("temp", s); const G0 = a - V.s6 + f;
+          const sweep = lin(G0, [16, 52], [-5, 105]); const tx = lerp(f, [0, n], txs); const z = lerp(f, [0, n], zz);
+          const plate = <div style={G}><Seq dir="temp" n={N.temp} f={s} /></div>;
+          return (<Tilt g={f} t={[0, n]} rx={[2, -2]} ry={ry}>
+            <AbsoluteFill style={{ transformOrigin: `${q.ring[0]}px ${q.ring[1]}px`, transform: `translateX(${tx}px) scale(${z})` }}>
+              {plate}
+              <AbsoluteFill style={{ clipPath: `inset(0 ${100 - sweep}% 0 0)` }}>
+                <div style={{ position: "absolute", inset: 0, filter: "grayscale(.6) brightness(.8)" }}>{plate}</div>
+                <AbsoluteFill style={{ opacity: lin(G0, [16, 100], [0.3, 0.48]), mixBlendMode: "color", background: `radial-gradient(circle at ${q.ring[0]}px ${q.ring[1]}px, #f6d9a0 0, #e8a070 ${lin(G0, [20, 130], [90, 200])}px, #c0606a ${lin(G0, [20, 130], [240, 380])}px, #5a4a8a 600px, #1c2040 820px)` }} />
+              </AbsoluteFill>
+              <Glint g={f} at={q.ring} every={46} />
+            </AbsoluteFill>
+            {j === 0 && sweep > 0 && sweep < 100 && <div style={{ position: "absolute", top: 0, bottom: 0, left: `${sweep}%`, width: 3, background: "rgba(255,240,220,.85)", boxShadow: "0 0 24px #ffb070" }} />}
+            {j === 0 && <Tag f={G0} d={12} e={68} at={[q.ring_in[0] + tx * 0.2, q.ring_in[1]]} dx={-470} dy={220} text="Temperature sensor" col="#ff9c5c" />}
+            {G0 >= 60 && <AbsoluteFill style={{ opacity: clamp01((G0 - 60) / 6), background: "linear-gradient(rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 20%, transparent 36%)" }} />}
+            {G0 >= 60 && <div style={{ position: "absolute", left: 0, right: 0, top: 210, textAlign: "center", opacity: clamp01((G0 - 60) / 6), transform: `translateY(${(1 - clamp01((G0 - 60) / 8)) * 30}px)` }}>
+              <div style={{ font: "600 32px I", color: "#f0c8b0", letterSpacing: 3 }}>SKIN TEMPERATURE</div>
+              <div style={{ font: "800 150px I", color: WH, lineHeight: 1.05, textShadow: "0 0 30px rgba(255,140,60,.55)" }}>+{lerp(G0 - 60, [4, 36], [0, 0.6]).toFixed(1)} °C</div>
+              <div style={{ font: "500 34px I", color: "#e6cdbf" }}>vs your usual baseline</div>
+              <div style={{ font: "500 26px I", color: "#a8948a", marginTop: 8 }}>Illustrative · a change, not a diagnosis</div></div>}
+          </Tilt>); }}</Cut>)}
+
+      {/* 7 AI: phone, Energy Score */}
+      <Scene a={V.s7} b={V.end} tin="fade" tout="fade" T={5}>{(f) => { const p = pop(f, fps); const sc = clamp01((f - 10) / 36); const score = Math.round(85 * ez(sc));
+        const rows: [React.ReactNode, string][] = [[<IHeart s={40} c="#ff6e78" />, "Heart rate"], [<IMoon s={40} c="#78aaff" />, "Sleep"], [<ITemp s={40} c="#ff8c5a" />, "Temperature"], [<IRun s={40} c="#5adcff" />, "Activity"]];
+        const R = 190, C = 2 * Math.PI * R, arc = 0.75 * C; const zp = 1 + 0.07 * Math.max(0, 1 - Math.abs(f - 52) / 9);
+        return (<AbsoluteFill>
+          <Camera f={f} shake={0.6} cam={{ t: [0, 117], s: [1.12, 1.02], fx: [540, 600], fy: [960, 900], r: [-4, 3] }}><Img src={staticFile("hr/7_hero.png")} style={{ width: W, height: H, filter: "blur(18px) brightness(.4)" }} /></Camera>
+          <AbsoluteFill style={{ perspective: 1800, transform: `scale(${lerp(f, [0, 22, 117], [0.88, 1.0, 1.1]) * zp})` }}>
+            <div style={{ position: "absolute", left: 210, top: 190, width: 660, height: 1140, borderRadius: 84, background: "#0e1014", border: "6px solid #7a7f88", boxShadow: "0 0 80px rgba(80,200,255,.4)",
+              transform: `translateY(${(1 - p) * 900}px) rotateY(${lerp(f, [0, 20, 117], [-70, -12, 12])}deg) rotateX(${lerp(f, [0, 117], [14, 3])}deg) rotateZ(${lerp(f, [0, 117], [-9, 2])}deg)` }}>
+              <div style={{ position: "absolute", inset: 18, borderRadius: 68, background: "#060a10", overflow: "hidden" }}>
+                <div style={{ position: "absolute", top: 90, width: "100%", textAlign: "center", font: "600 44px I", color: WH }}>Today</div>
+                <svg width={624} height={480} style={{ position: "absolute", top: 160 }}>
+                  <defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stopColor="#3ceb78" /><stop offset="1" stopColor="#50dcff" /></linearGradient></defs>
+                  <circle cx={312} cy={240} r={R} fill="none" stroke="#28303a" strokeWidth={30} strokeDasharray={`${arc} ${C}`} transform="rotate(135 312 240)" strokeLinecap="round" />
+                  <circle cx={312} cy={240} r={R} fill="none" stroke="url(#ga)" strokeWidth={30} strokeDasharray={`${arc * 0.85 * ez(sc)} ${C}`} transform="rotate(135 312 240)" strokeLinecap="round" />
+                </svg>
+                <div style={{ position: "absolute", top: 300, width: "100%", textAlign: "center", font: "800 150px I", color: WH }}>{score}</div>
+                <div style={{ position: "absolute", top: 470, width: "100%", textAlign: "center", font: "500 38px I", color: "#c8d2dc" }}>Energy Score</div>
+                {rows.map(([ic, n], i) => { const q = pop(f, fps, 22 + i * 7); const tick = clamp01((f - 29 - i * 7) / 6);
+                  return <div key={n} style={{ position: "absolute", left: 42, top: 650 + i * 108, width: 540, height: 90, borderRadius: 24, background: "#121a24", opacity: q, transform: `translateX(${(1 - q) * 80}px)`, display: "flex", alignItems: "center", gap: 22, paddingLeft: 30, font: "500 40px I", color: WH }}>
+                    <span style={{ width: 44, display: "inline-flex", justifyContent: "center" }}>{ic}</span>{n}<span style={{ position: "absolute", right: 30, color: "#46e678", font: "800 46px I", transform: `scale(${tick})` }}>✓</span></div>; })}
+              </div>
+            </div>
+          </AbsoluteFill>
+        </AbsoluteFill>); }}</Scene>
+
+      {/* 8 END */}
+      <Cut a={V.end} b={V.out} punch={0.04}>{(f) => { const t1 = pop(f, fps, 22), t2 = pop(f, fps, 30); const q = at("end", f * 1.4);
+        return (<Tilt g={f} t={[0, 93]} rx={[4, -2]} ry={[-9, 7]}>
+          <Camera f={f} shake={0.3} cam={{ t: [0, 93], s: [1.06, 1.0], fx: [540, 540], fy: [900, 960], r: [-1.5, 1] }}><div style={G}><Seq dir="end" n={N.end} f={f * 1.4} /></div>
+            {(() => { const u = clamp01((f - 12) / 24); if (u <= 0 || u >= 1) return null; const bx = q.ring[0] - 420 + 840 * ez(u); const fi = P4(Math.max(1, Math.min(N.end, Math.round(f * 1.4) + 1)));
+              const band = `linear-gradient(112deg, #000 ${bx - 90}px, #8fa3b5 ${bx - 30}px, #fff ${bx}px, #8fa3b5 ${bx + 30}px, #000 ${bx + 90}px)`;
+              return <AbsoluteFill style={{ mixBlendMode: "screen", opacity: Math.sin(Math.PI * u) }}><AbsoluteFill style={{ isolation: "isolate", background: "#000" }}>
+                <Img src={staticFile(`anim/mend30/f_${fi}.png`)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, opacity: 0.85 }} />
+                <Img src={staticFile(`anim/emend30/f_${fi}.png`)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} />
+                <AbsoluteFill style={{ background: band, mixBlendMode: "multiply" }} /></AbsoluteFill></AbsoluteFill>; })()}</Camera>
+          <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.7) 0, transparent 34%)" }} />
+          <div style={{ position: "absolute", left: 0, right: 0, top: 230, textAlign: "center", color: WH, opacity: t1, transform: `translateY(${(1 - t1) * 40}px)` }}>
+            <div style={{ position: "relative", display: "inline-block", font: "800 150px I", lineHeight: 1, transform: `scale(${0.9 + 0.1 * t2})`, textShadow: "0 0 30px rgba(120,180,255,.25)" }}>Ring
+              <span style={{ position: "absolute", left: 0, top: 0, color: "transparent", textShadow: "none", backgroundImage: `linear-gradient(110deg, transparent ${lin(f, [26, 52], [-40, 140]) - 18}%, rgba(255,255,255,.95) ${lin(f, [26, 52], [-40, 140])}%, transparent ${lin(f, [26, 52], [-40, 140]) + 18}%), linear-gradient(180deg, #ffffff 0%, #c9d3dc 55%, #8e9aa6 100%)`, WebkitBackgroundClip: "text", backgroundClip: "text" }}>Ring</span></div></div>
+          <AbsoluteFill style={{ background: "#000", opacity: clamp01((f - 80) / 13) }} />
+        </Tilt>); }}</Cut>
+
+      {part === "A" && <>
+      <Cut a={V.exp} b={V.s3 + HOLD} punch={0}>{(f) => { const n = V.s3 + HOLD - V.exp; const fr = lin(f, [0, 14], [0, 104]); const q = (PE as Record<string, number[]>[])[Math.max(0, Math.min(N.explode - 1, Math.round(fr)))];
+        const m = 1 - ez(clamp01(f / 12)); const mx = 172 * m, my = 95 * m;
+        const k = lin(f, [0, n], [1.0, 1.09]); const rot = lin(f, [0, n], [0, 6]) * Math.PI / 180; const zz = (p: number[]) => { const X = (p[0] - 110 + mx - 540) * k, Y = (p[1] + my - 860) * k; return [540 + X * Math.cos(rot) - Y * Math.sin(rot), 860 + X * Math.sin(rot) + Y * Math.cos(rot)]; };
+        const A = (part: string, dx: number, dy: number) => zz([q[part][0] + dx, q[part][1] + dy]); const led = zz(q.sensors); const pu = 0.6 + 0.4 * Math.sin(f / 2);
+        return (<AbsoluteFill style={{ opacity: clamp01((f + 1) / 5), background: f >= 5 ? "#000" : undefined }}><Tilt g={f} t={[0, n]} rx={[0, 6]} ry={[0, -16]}>
+          <AbsoluteFill style={{ transformOrigin: "540px 860px", transform: `scale(${k}) rotate(${lin(f, [0, n], [0, 6])}deg)` }}><AbsoluteFill style={{ transform: `translate(${mx}px,${my}px)`, filter: `brightness(${1 + 0.9 * (1 - ez(clamp01(f / 12)))})` }}>{exFrame(fr, true)}</AbsoluteFill></AbsoluteFill>
+          <AbsoluteFill style={{ mixBlendMode: "screen", opacity: clamp01((f - 6) / 6), background: `radial-gradient(circle at ${led[0]}px ${led[1]}px, rgba(60,255,120,${0.28 * pu}) 0, transparent 120px), radial-gradient(circle at ${led[0] + 70}px ${led[1]}px, rgba(255,60,60,${0.2 * pu}) 0, transparent 90px)` }} />
+          {f >= 4 && f < n && <AbsoluteFill style={{ opacity: 1 - clamp01((f - n + 5) / 5) }}>
+            <SideLabel f={f} d={4} at={A("sensors", TA[0], TA[1])} x={720} ly={600} text="Temperature" sub={["sensor"]} />
+            <SideLabel f={f} d={7} at={A("sensors", OA[0], OA[1])} x={720} ly={790} text="Optical sensor" sub={["green light"]} />
+            <SideLabel f={f} d={10} at={A("board", BA[0], BA[1])} x={720} ly={1000} text="Accelerometer" sub={["movement"]} />
+            <SideLabel f={f} d={16} at={A("battery", CA[0], CA[1])} x={720} ly={1230} text="Battery" sub={["all-day power"]} />
+          </AbsoluteFill>}</Tilt></AbsoluteFill>); }}</Cut>
+      </>}
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(transparent 68%, rgba(0,0,0,.75) 86%)" }} />
+      <div style={{ position: "absolute", left: 44, bottom: 40, font: "500 30px I", color: "#a0aab4" }}>@InvisiTech</div>
+      <div style={{ position: "absolute", right: 44, bottom: 42, font: "500 24px I", color: "#808a94" }}>Illustrative · not to scale</div>
+
+      {part === "B" && <Sequence from={V.s5} durationInFrames={V.s6 - V.s5}><Audio src={staticFile("el/night.mp3")} loop volume={(f) => 0.4 * interpolate(f, [0, 20, 330, 358], [0, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>}
+      {([["hook_hit", 0, 0.22, 75], ["snap", 23, 0.22, 15], ["snap", 91, 0.22, 15], ["pop", 56, 0.35, 15], ["pop", 71, 0.35, 15], ["pop", 93, 0.35, 15], ["pop", 135, 0.35, 15],
+        ["tick", V.s2 + 16, 0.3, 15], ["split", V.exp + 2, 0.55, 25], ["pop", V.exp + 4, 0.25, 15], ["pop", V.exp + 7, 0.25, 15], ["pop", V.exp + 10, 0.25, 15], ["snap", V.s3 - 4, 0.45, 18],
+        ["scan", V.h2, 0.32, 45], ["confirm", V.back + 12, 0.4, 32], ["blip", V.s4 + 3, 0.4, 22],
+        ...[498, 523, 548, 573, 598].map((x) => ["tick", x, 0.55, 15]),
+        ["blip", 722, 0.4, 22], ["blip", 756, 0.4, 22], ["blip", 840, 0.4, 22], ["pop", V.b6 + 2, 0.35, 15],
+        ["scan", V.s6 + 16, 0.32, 45], ["confirm", V.s6 + 62, 0.4, 32],
+        ["data", V.s7 + 6, 0.4, 50], ["pop", V.s7 + 22, 0.25, 15], ["pop", V.s7 + 29, 0.25, 15], ["pop", V.s7 + 36, 0.25, 15], ["pop", V.s7 + 43, 0.25, 15],
+        ["logo", V.end + 22, 0.35, 70]] as [string, number, number, number][]).filter(([, s]) => (part === "A" ? s < V.s3 - 10 : s >= V.s3 - 10)).map(([n, s, v, d], i) =>
+        <Sequence key={i} from={s} durationInFrames={d}><Audio src={staticFile(`el/${n}.mp3`)} volume={v} /></Sequence>)}
+      {part === "B" && [305, 335, 365].map((s) => <Sequence key={s} from={s} durationInFrames={30}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.5} /></Sequence>)}
+      {part === "B" && [392, 417].map((s) => <Sequence key={s} from={s} durationInFrames={25}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.45} /></Sequence>)}
+      {part === "B" && BEATS.map((b) => <Sequence key={"sb" + b} from={b} durationInFrames={22}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.26} /></Sequence>)}
+    </AbsoluteFill>
+  );
+};
+
+const HOLD = 30;
+/* new storyboard scenes laid over v6h: [from, to (global frames), board index, camera scale, x drift, tilt] */
+const NEWW: [number, number, number, number[], number[], number[], number[]][] = [
+  [330, 381, 5, [1.08, 1.02], [0, 0], [2, -1], [540, 1000]],      // blood vessels: slice across the finger
+  [381, 422, 6, [1.02, 1.08], [20, -15], [0, 0], [540, 760]],     // blood vessel: side view, light bouncing back
+  [495, 572, 9, [1.03, 1.08], [-30, 10], [0, 0], [451, 1149]],    // walking
+  [572, 640, 10, [1.07, 1.02], [0, 0], [0, 0], [468, 978]],       // counting steps
+  [640, 692, 11, [1.02, 1.08], [0, 0], [0, 0], [294, 999]],       // asleep in bed (watch + ring)
+];
+const NewScene: React.FC = () => { const g = useCurrentFrame(); const T = 9;
+  return (<>{NEWW.map(([a, b, i, sc, dx, ry, o], k) => { if (g < a - T / 2 || g >= b + T / 2) return null; const f = g - a, n = b - a, C = IMGS[i];
+    const inn = clamp01((g - (a - T / 2)) / T), out = clamp01((g - (b - T / 2)) / T);
+    const prevAdj = k > 0 && NEWW[k - 1][1] === a, op = prevAdj ? (f < 0 ? 0 : 1) : inn; const q = ez(clamp01((f + T / 2) / (n + T)));
+    const bl = (prevAdj ? 0 : (1 - inn) * 14) + out * 14;
+    const css = Array.from({ length: 23 }, (_, j) => { const kk = j + 2, dl = Math.min(24, j * 2.5), p = ez(clamp01((f - 3 - dl) / 12));
+      return `.nw${k} > div:nth-child(${kk}):not(.keep){opacity:${p.toFixed(3)};transform:translateY(${((1 - p) * 22).toFixed(1)}px)} .nw${k} > svg:nth-child(${kk}){opacity:${Math.min(1, p * 1.6).toFixed(3)};clip-path:inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)}`; }).join("\n");
+    const s0 = sc[0] + (sc[1] - sc[0]) * q, x0 = dx[0] + (dx[1] - dx[0]) * q, r0 = ry[0] + (ry[1] - ry[0]) * q;
+    return (<AbsoluteFill key={k} style={{ opacity: op * (1 - (NEWW[k + 1] && NEWW[k + 1][0] === b ? 0 : out)), filter: `blur(${bl.toFixed(1)}px)`, perspective: 2200, overflow: "hidden", background: "#000" }}>
+      <style>{css}</style>
+      <TimeCtx.Provider value={Math.max(0, f) / 30}><VidCtx.Provider value={true}>
+        <div className={`nw${k}`} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: `${o[0]}px ${o[1]}px`, transform: `translateX(${x0}px) scale(${s0}) rotateY(${r0}deg)` }}><C /></div>
+      </VidCtx.Provider></TimeCtx.Provider></AbsoluteFill>); })}</>); };
+/* label anchor offsets from the tracked part centres (raw explode px), and the y where the top-shell lift fades */
+const TA = [-511, -72], OA = [-186, 70], BA = [-115, 59], CA = [-78, 46];
+export const RingShortV7: React.FC = () => (
+  <AbsoluteFill style={{ background: "#000", fontFamily: "I" }}>
+    <style>{fontCss}</style>
+    <Sequence from={0} durationInFrames={V.s3 + HOLD}><Body part="A" /></Sequence>
+    <Sequence from={HOLD}><Body part="B" /></Sequence>
+    <NewScene />
+    <Captions />
+    <Audio src={staticFile("vo7.mp3")} />
+    <Audio src={staticFile("el/music.mp3")} volume={(f) => 0.38 * interpolate(f, [0, 10, 1310, 1350], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />
+  </AbsoluteFill>
+);
