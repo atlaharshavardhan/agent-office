@@ -1,0 +1,238 @@
+import { ACCEL, ACCEL_SPIKES } from "./accel_pts";
+import React from "react";
+import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
+import BP from "./board_pos.json";
+
+/* storyboard stills: frame N-1 = image N. Blender plates + clean pop-ups with connector lines. */
+const W = 1080, H = 1920, WH = "#f4f7fa", CY = "#5fd6ff";
+const P = BP as unknown as Record<string, Record<string, number[]>>;
+const fontCss = `
+@font-face{font-family:I;font-weight:500;src:url(${staticFile("Inter-Medium.otf")})}
+@font-face{font-family:I;font-weight:600;src:url(${staticFile("Inter-SemiBold.otf")})}
+@font-face{font-family:I;font-weight:700;src:url(${staticFile("Inter-Bold.otf")})}
+@font-face{font-family:I;font-weight:800;src:url(${staticFile("Inter-ExtraBold.otf")})}`;
+const pt = (k: string, n: string, d: number[]) => (P[k] && P[k][n]) || d;
+
+const Plate: React.FC<{ n: string; style?: React.CSSProperties }> = ({ n, style }) => <Img src={staticFile(`board/p${n}.png`)} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, ...style }} />;
+const NumCtx = React.createContext<string | null>(null);
+const Top: React.FC<{ k: string; title: string; sub?: string }> = ({ k: k0, title, sub }) => { const n = React.useContext(NumCtx); const k = n ? k0.replace(/^\d+/, n) : k0; return (<>
+  <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.78) 0, rgba(0,0,0,.35) 15%, transparent 24%)" }} />
+  <div style={{ position: "absolute", left: 70, top: 120, right: 70, color: WH }}>
+    <div style={{ font: "600 26px I", letterSpacing: 5, color: "#8fa0b0" }}>{k}</div>
+    <div style={{ font: "800 64px I", lineHeight: 1.08, marginTop: 10 }}>{title}</div>
+    {sub && <div style={{ font: "500 32px I", color: "#b8c4cf", marginTop: 12, lineHeight: 1.3 }}>{sub}</div>}
+  </div></>); };
+const Foot: React.FC = () => (<>
+  <AbsoluteFill style={{ background: "linear-gradient(transparent 84%, rgba(0,0,0,.65) 100%)" }} />
+  <div style={{ position: "absolute", left: 50, bottom: 50, font: "500 30px I", color: "#c9d2da" }}>@InvisiTech</div>
+  <div style={{ position: "absolute", right: 50, bottom: 52, font: "500 24px I", color: "#9aa6b1" }}>Illustrative · not to scale</div></>);
+
+/* a dot on the part, an elbow line, then a label */
+const Callout: React.FC<{ at: number[]; to: number[]; title: string; sub?: string; col?: string; align?: "l" | "r" }> = ({ at, to, title, sub, col = CY, align = "r" }) => {
+  const ex = align === "r" ? to[0] - 50 : to[0] + 50;
+  return (<>
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+      <polyline points={`${at[0]},${at[1]} ${ex},${to[1]} ${to[0]},${to[1]}`} fill="none" stroke={col} strokeWidth={2.6} strokeLinejoin="round" />
+      <circle cx={at[0]} cy={at[1]} r={13} fill="none" stroke={col} strokeWidth={2} opacity={0.75} /><circle cx={at[0]} cy={at[1]} r={5.5} fill={col} />
+    </svg>
+    <div style={{ position: "absolute", top: to[1] - 34, ...(align === "r" ? { left: to[0] + 6 } : { right: W - to[0] + 6, textAlign: "right" as const }), color: WH, padding: "12px 22px 14px", borderRadius: 16, background: "rgba(8,11,16,.8)", borderLeft: align === "r" ? `4px solid ${col}` : undefined, borderRight: align === "l" ? `4px solid ${col}` : undefined }}>
+      <div style={{ font: "700 38px I" }}>{title}</div>
+      {sub && <div style={{ font: "500 26px I", color: "#b7c2cc", marginTop: 2 }}>{sub}</div>}
+    </div></>);
+};
+
+/* faint glow around a ring + small see-through ripples above and below it */
+const RingGlow: React.FC<{ at: number[]; rx: number; ry: number; sw?: number }> = ({ at, rx, ry, sw }) => { const [x, y] = at, id = `og${Math.round(x)}${Math.round(y)}`;
+  const arc = (k: number, a0: number, a1: number) => { const r = Math.PI / 180, p = (a: number) => `${x + rx * k * Math.cos(a * r)},${y + ry * k * Math.sin(a * r)}`; return `M${p(a0)} A${rx * k},${ry * k} 0 0 1 ${p(a1)}`; };
+  return (<svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+    <defs><radialGradient id={id}><stop offset=".55" stopColor="#ffa24a" stopOpacity="0" /><stop offset=".75" stopColor="#ffa24a" stopOpacity=".2" /><stop offset="1" stopColor="#ffa24a" stopOpacity="0" /></radialGradient></defs>
+    <ellipse cx={x} cy={y} rx={rx * 1.35} ry={ry * 1.35} fill={`url(#${id})`} />
+    {[[1.25, .38], [1.5, .24], [1.75, .12]].map(([k, o]) => <g key={k} fill="none" stroke="#ffb060" strokeWidth={sw ?? Math.max(1.5, rx / 14)} strokeLinecap="round" opacity={o}>
+      <path d={arc(k, -140, -40)} /><path d={arc(k, 40, 140)} /></g>)}
+  </svg>); };
+/* glass pop-up card */
+const Card: React.FC<{ x: number; y: number; w?: number; col: string; icon: React.ReactNode; label: string; value?: string; unit?: string }> = ({ x, y, w = 400, col, icon, label, value, unit }) => (
+  <div style={{ position: "absolute", left: x, top: y, width: w, padding: "22px 26px", borderRadius: 22, background: "rgba(12,16,22,.78)", border: `2px solid ${col}`, boxShadow: `0 10px 30px rgba(0,0,0,.5)`, display: "flex", alignItems: "center", gap: 20, color: WH }}>
+    <div style={{ width: 56, height: 56, borderRadius: 16, background: `${col}22`, display: "flex", alignItems: "center", justifyContent: "center" }}>{icon}</div>
+    <div><div style={{ font: "600 28px I", color: "#b9c4ce" }}>{label}</div>{value && <div style={{ font: "800 46px I", lineHeight: 1.05 }}>{value}<span style={{ font: "600 26px I", color: "#b9c4ce" }}>{unit ? " " + unit : ""}</span></div>}</div>
+  </div>);
+const Link: React.FC<{ a: number[]; b: number[]; col: string }> = ({ a, b, col }) => (
+  <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={2.4} opacity={0.9} /><circle cx={a[0]} cy={a[1]} r={6} fill={col} /></svg>);
+
+const IHeart = ({ c = "#ff6e78", s = 34 }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill={c} /></svg>;
+const IMoon = ({ c = "#8fb4ff", s = 34 }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill={c} /></svg>;
+const ITemp = ({ c = "#ffa060", s = 34 }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M10 3.5a2 2 0 0 1 4 0v9.6a4.5 4.5 0 1 1-4 0z" fill="none" stroke={c} strokeWidth={2} /><circle cx={12} cy={17} r={2.4} fill={c} /></svg>;
+const IRun = ({ c = "#5adcff", s = 34 }) => <svg width={s} height={s} viewBox="0 0 24 24"><circle cx={14} cy={4} r={2} fill={c} /><path d="M8 21l3-6 3 2v4M11 15l1-5 4 3 3-1M12 10l-4 1-2 3" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" /></svg>;
+const IBolt = ({ c = "#ffd25a", s = 34 }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill={c} /></svg>;
+
+/* waveforms */
+const ppg = (x: number) => { const t = (x % 140) / 140; return Math.exp(-((t - 0.18) ** 2) / 0.004) + 0.35 * Math.exp(-((t - 0.42) ** 2) / 0.006) - 0.25 * t; };
+const pathOf = (w: number, h: number, fn: (x: number) => number, step = 3) => { let d = ""; for (let x = 0; x <= w; x += step) d += `${x === 0 ? "M" : "L"}${x},${(h / 2 - fn(x) * h * 0.42).toFixed(1)} `; return d; };
+const ecg = (x: number, per = 120) => { const t = (x % per) / per; return 0.12 * Math.exp(-((t - 0.15) ** 2) / 0.002) - 0.15 * Math.exp(-((t - 0.3) ** 2) / 0.0004) + Math.exp(-((t - 0.33) ** 2) / 0.0003) - 0.25 * Math.exp(-((t - 0.36) ** 2) / 0.0004) + 0.22 * Math.exp(-((t - 0.6) ** 2) / 0.004); };
+const Trace: React.FC<{ x: number; y: number; w: number; h: number; d: string; col: string; label?: string; value?: string }> = ({ x, y, w, h, d, col, label, value }) => (
+  <div style={{ position: "relative", marginLeft: x, marginTop: y, width: w }}>
+    {label && <div style={{ display: "flex", justifyContent: "space-between", font: "600 26px I", letterSpacing: 2, color: col, marginBottom: 6 }}><span>{label}</span><span style={{ font: "800 44px I", color: WH, letterSpacing: 0 }}>{value}</span></div>}
+    <svg width={w} height={h}><path d={d} fill="none" stroke={col} strokeWidth={4} strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 3px ${col})` }} /></svg></div>);
+
+const Img01 = () => { const r = [433, 620]; return (<><Plate n="01" /><Top k="01 · MACRO" title="A ring that reads your body" sub="Titanium shell, sensors on the inside" />
+  <Callout at={r} to={[560, 1380]} title="Titanium shell" sub="from 2.3 g · 10ATM water resistant" /><Foot /></>); };
+
+const Img02 = () => { const r = [490, 975]; return (<><Plate n="02" /><Top k="02 · WHAT IT TRACKS" title="Sleep, heart and temperature" sub="All from one ring" />
+  <Link a={r} b={[640, 560]} col="#8fb4ff" /><Link a={r} b={[640, 720]} col="#ff6e78" /><Link a={r} b={[640, 880]} col="#ffa060" />
+  <Card x={600} y={500} w={420} col="#8fb4ff" icon={<IMoon />} label="Sleep" value="7h 24m" />
+  <Card x={600} y={660} w={420} col="#ff6e78" icon={<IHeart />} label="Heart rate" value="62" unit="bpm" />
+  <Card x={600} y={820} w={420} col="#ffa060" icon={<ITemp />} label="Skin temp" value="+0.1" unit="°C" /><Foot /></>); };
+
+const Img03 = () => { const g = [370, 1223], d = [447, 1257], t = [620, 1317]; return (<><Plate n="03b" /><Top k="03 · INSIDE THE RING" title="Sensors face your skin" sub="Turn the ring over and they appear" />
+  <Callout at={g} to={[640, 1380]} title="Green + red LEDs" sub="light for heart rate" col="#6dff9a" />
+  <Callout at={d} to={[640, 1500]} title="Photodiode" sub="catches the light that returns" />
+  <Callout at={t} to={[640, 1620]} title="Temperature sensor" sub="touches the skin" col="#ffa060" /><Foot /></>); };
+
+const Img04 = () => { const g = (x: number, y: number) => [(x - 540) * 0.82 + 540 - 152, (y - 960) * 0.82 + 990]; return (<><Plate n="04" style={{ filter: "url(#lift)", transform: "translate(-152px,30px) scale(.82)" }} /><Top k="04 · TEARDOWN" title="Four layers, one ring" />
+  <Callout at={g(830, 433)} to={[700, g(0, 433)[1]]} title="Titanium shell" sub="outer case" />
+  <Callout at={g(805, 760)} to={[700, g(0, 760)[1]]} title="Sensor band" sub="LEDs · photodiode · temp" col="#6dff9a" />
+  <Callout at={g(830, 990)} to={[700, g(0, 990)[1]]} title="Main board" sub="accelerometer · chip" />
+  <Callout at={g(830, 1330)} to={[700, g(0, 1330)[1]]} title="Battery" sub="curved, all-day power" col="#ffd25a" /><Foot /></>); };
+
+const Img05 = () => (<><Plate n="05" /><Top k="05 · OPTICAL SENSOR" title="Green light goes into your finger" sub="Blood absorbs green light" />
+  <Callout at={[505, 820]} to={[560, 1300]} title="Green light" sub="from the LEDs inside the ring" col="#6dff9a" />
+  <Callout at={[640, 1560]} to={[560, 1700]} title="Blood vessels" sub="more blood, less light back" col="#ff6e78" /><Foot /></>);
+
+const Img06 = () => { const a = [420, 960], v = [470, 1330], d = [760, 950];
+  return (<><Plate n="06" /><Top k="06 · READING THE PULSE" title="Light bounces back to a detector" sub="Each heartbeat changes how much returns" />
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6dff9a" /></marker><marker id="ah2" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill={CY} /></marker></defs>
+      <path d={`M${a[0]},${a[1]} Q${(a[0] + v[0]) / 2 - 40},${(a[1] + v[1]) / 2} ${v[0]},${v[1]}`} fill="none" stroke="#6dff9a" strokeWidth={4} markerEnd="url(#ah)" strokeDasharray="14 10" />
+      <path d={`M${v[0] + 10},${v[1] + 6} Q${(v[0] + d[0]) / 2 + 50},${(v[1] + d[1]) / 2} ${d[0]},${d[1] - 12}`} fill="none" stroke={CY} strokeWidth={4} markerEnd="url(#ah2)" strokeDasharray="14 10" /></svg>
+    <Callout at={d} to={[560, 520]} title="Photodetector" sub="measures returning light" />
+    <div style={{ position: "absolute", left: 60, right: 60, top: 1430, padding: "26px 30px", borderRadius: 24, background: "rgba(10,14,20,.8)", border: "2px solid rgba(255,110,120,.6)" }}>
+      <Trace x={0} y={0} w={900} h={150} d={pathOf(900, 150, (x) => ppg(x + 20))} col="#ff6e78" label="PULSE WAVE" value="64 bpm" /></div><Foot /></>); };
+
+const Img07 = () => { const c = [548, 850]; const o7 = [540, 960], dv = (p: number[]) => [c[0] + p[0] - o7[0], c[1] + p[1] - o7[1]]; const ax = [["X", dv([144, 1081]), "#ff6b6b"], ["Y", dv([206, 671]), "#6dff9a"], ["Z", dv([610, 548]), "#6fb6ff"]] as [string, number[], string][];
+  return (<><Plate n="07" /><Top k="07 · ACCELEROMETER" title="It feels every movement" sub="Three axes: side, up-down, forward" />
+    <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}><defs>{ax.map(([n, , col]) => <marker key={n} id={"m" + n} markerWidth="12" markerHeight="12" refX="7" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill={col} /></marker>)}</defs>
+      {ax.map(([n, p, col]) => { const dx = p[0] - c[0], dy = p[1] - c[1], L = Math.hypot(dx, dy), k = 260 / Math.max(L, 1); const e = [c[0] + dx * k, c[1] + dy * k];
+        return <g key={n}><line x1={c[0]} y1={c[1]} x2={e[0]} y2={e[1]} stroke={col} strokeWidth={6} markerEnd={`url(#m${n})`} />
+          <text x={e[0] + dx / L * 40} y={e[1] + dy / L * 40 + 14} fill={col} style={{ font: "800 44px I" }} textAnchor="middle">{n}</text></g>; })}
+      <circle cx={c[0]} cy={c[1]} r={10} fill={WH} /></svg>
+    <div style={{ position: "absolute", left: 60, right: 60, top: 1400, padding: "24px 30px", borderRadius: 24, background: "rgba(10,14,20,.8)", border: "2px solid rgba(95,214,255,.5)" }}>
+      {([["X", "#ff6b6b", 0.6, 37], ["Y", "#6dff9a", 1, 61], ["Z", "#6fb6ff", 0.45, 23]] as [string, string, number, number][]).map(([n, col, a, ph]) => (
+        <div key={n} style={{ display: "flex", alignItems: "center", gap: 16 }}><div style={{ width: 40, font: "800 34px I", color: col }}>{n}</div>
+          <svg width={820} height={62}><path d={pathOf(820, 62, (x) => a * Math.sin((x + ph) / 34) * (0.5 + 0.5 * Math.sin((x + ph) / 140)) + 0.25 * a * Math.sin((x + ph) / 9))} fill="none" stroke={col} strokeWidth={3.5} /></svg></div>))}</div><Foot /></>); };
+
+const Img08 = () => { const R = [315, 985], GR = "#4ee07a", BL = "#5aa9ff";
+  const sine = pathOf(860, 60, (x) => 0.8 * Math.sin(x / 70), 2), mov = pathOf(860, 40, (x) => (Math.abs((x % 260) - 130) < 4 ? -0.9 : 0), 2);
+  return (<><Plate n="08r" /><Top k="12 · AT NIGHT" title="It keeps tracking while you sleep" />
+  <RingGlow at={R} rx={9} ry={6} sw={1.4} />
+  <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}><defs>
+    <linearGradient id="ti2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#15171b" /><stop offset=".32" stopColor="#7d848f" /><stop offset=".48" stopColor="#e9edf2" /><stop offset=".64" stopColor="#474d56" /><stop offset="1" stopColor="#101115" /></linearGradient></defs>
+    <path d={`M${R[0] - 7},${R[1] - 2.6} Q${R[0]},${R[1] - 4.6} ${R[0] + 7},${R[1] - 2.6} L${R[0] + 7},${R[1] + 2.6} Q${R[0]},${R[1] + 4.6} ${R[0] - 7},${R[1] + 2.6} Z`} fill="url(#ti2)" stroke="#0a0b0e" strokeWidth={0.8} />
+    <path d={`M${R[0] - 6},${R[1] - 2.2} Q${R[0]},${R[1] - 4} ${R[0] + 6},${R[1] - 2.2}`} fill="none" stroke="#fff" strokeWidth={0.9} opacity={0.85} /></svg>
+  <Callout at={[338, 978]} to={[430, 1110]} title="Ring on, lights off" sub="still reading your heart" />
+  <div style={{ position: "absolute", left: 50, right: 50, top: 1290, padding: "26px 32px 22px", borderRadius: 22, background: "rgba(8,10,16,.88)", border: "1px solid rgba(255,255,255,.08)", color: WH }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><span style={{ font: "800 64px I" }}>53</span><span style={{ font: "700 22px I", color: "#aab3bd" }}>BPM</span>
+      <span style={{ font: "800 64px I", marginLeft: 34 }}>14.0</span><span style={{ font: "700 22px I", color: "#aab3bd" }}>BREATHS / MIN</span></div>
+    {[["HEART", pathOf(860, 60, (x) => 0.5 * ecg(x + 30, 120), 2), GR], ["BREATHING", sine, BL], ["MOVEMENT", mov, "#d6dbe1"]].map(([l, d, c]) => (
+      <div key={l as string} style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
+        <div style={{ width: 150, font: "700 18px I", letterSpacing: 2, color: "#8a949e" }}>{l}</div>
+        <svg width={790} height={60}><path d={d as string} transform="scale(0.92,1)" fill="none" stroke={c as string} strokeWidth={2.5} style={{ filter: `drop-shadow(0 0 4px ${c})` }} /></svg></div>))}
+    <div style={{ display: "flex", gap: 16, marginTop: 12, alignItems: "center" }}>
+      <span style={{ padding: "6px 16px", borderRadius: 9, background: "#b48cff", color: "#14101e", font: "800 22px I", letterSpacing: 2 }}>DEEP SLEEP</span>
+      <span style={{ marginLeft: "auto", font: "500 20px I", color: "#7f8a95" }}>values illustrative</span></div></div>
+  <Foot /></>); };
+
+const Img09 = () => (<><Plate n="10" /><RingGlow at={[706, 985]} rx={42} ry={85} /><Top k="09 · SLEEP SIGNALS" title="How still you are, how your heart changes" />
+  <Callout at={[778, 928]} to={[600, 620]} title="Sensing all night" />
+  <div style={{ position: "absolute", left: 50, right: 50, top: 1300, padding: "24px 30px", borderRadius: 24, background: "rgba(8,11,18,.78)", border: "1px solid rgba(143,180,255,.35)" }}>
+    <Trace x={0} y={0} w={920} h={70} d={pathOf(920, 70, (x) => (x < 260 ? 0.9 : 0.08) * Math.sin(x / 7) * Math.sin(x / 23))} col={CY} label="MOVEMENT" value="still" />
+    <div style={{ height: 24 }} />
+    <Trace x={0} y={0} w={920} h={110} d={pathOf(920, 110, (x) => ecg(x, 150))} col="#ff6e78" label="HEART RATE" value="54 bpm" /></div><Foot /></>);
+
+const Img10 = () => { const st: [number, number][] = [[0, 2], [2, 5], [3, 6], [2, 3], [1, 3], [2, 4], [3, 3], [2, 3], [1, 5], [0, 1], [2, 3], [1, 5], [0, 2]];
+  const col = ["#ffb070", "#b48cff", "#5aaaff", "#3a6cff"], nm = ["Awake", "REM", "Light", "Deep"], tot = st.reduce((s, x) => s + x[1], 0), w = 900; let x = 0;
+  return (<><Plate n="09" style={{ filter: "brightness(.8)" }} /><Top k="10 · YOUR NIGHT" title="Estimated sleep stages" sub="Built from movement and heart rate" />
+    <div style={{ position: "absolute", left: 50, right: 50, top: 1120, padding: "30px 40px", borderRadius: 26, background: "rgba(8,11,18,.82)", border: "1px solid rgba(143,180,255,.3)", color: WH }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div style={{ font: "800 72px I" }}>7h 24m</div><div style={{ font: "600 26px I", color: "#9aa6b1", letterSpacing: 3 }}>ESTIMATED</div></div>
+      <svg width={w} height={250} style={{ marginTop: 16, overflow: "visible" }}>
+        {nm.map((n, i) => <text key={n} x={0} y={28 + i * 58} fill="#9aa6b1" style={{ font: "600 24px I" }}>{n}</text>)}
+        {st.map(([l, n], i) => { const ww = (w - 110) * n / tot, x0 = 110 + x; x += ww; return <rect key={i} x={x0} y={8 + l * 58} width={ww - 3} height={30} rx={8} fill={col[l]} />; })}
+        {["11 PM", "1 AM", "3 AM", "5 AM", "7 AM"].map((t, i) => <text key={t} x={110 + i * (w - 110) / 4} y={245} fill="#7f8a95" textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"} style={{ font: "500 22px I" }}>{t}</text>)}</svg>
+      <div style={{ display: "flex", gap: 34, marginTop: 10, font: "600 26px I" }}>{nm.map((n, i) => <span key={n}><span style={{ color: col[i] }}>● </span>{n}</span>)}</div>
+      <div style={{ font: "500 24px I", color: "#9aa6b1", marginTop: 16 }}>Deep sleep comes early in the night, REM grows towards morning.</div></div><Foot /></>); };
+
+const Img11 = () => { const r = [633, 547];
+  const half = (y: number, warm: boolean, label: string, val: string, col: string) => (
+    <div style={{ position: "absolute", left: 0, top: y, width: W, height: 760, overflow: "hidden" }}>
+      <Img src={staticFile("board/p11.png")} style={{ position: "absolute", left: -(r[0] * 1.25 - 540), top: -(r[1] * 1.25 - 380), width: W * 1.25, height: H * 1.25, filter: warm ? "hue-rotate(-12deg) saturate(1.35) brightness(1.04)" : "saturate(.5) brightness(.97)" }} />
+      <div style={{ position: "absolute", left: 50, top: 30, padding: "16px 24px", borderRadius: 18, background: "rgba(8,10,14,.78)", border: `2px solid ${col}`, color: WH }}>
+        <div style={{ font: "600 26px I", color: "#b9c4ce" }}>{label}</div><div style={{ font: "800 54px I" }}>{val}</div></div></div>);
+  return (<><AbsoluteFill style={{ background: "#000" }} /><Top k="11 · TEMPERATURE" title="A small change can mean a lot" sub="Compared with your own normal" />
+    {half(380, false, "Your normal", "33.4°C", "#6fb6ff")}{half(1150, true, "Tonight", "+0.6°C", "#ff8a4c")}
+    <div style={{ position: "absolute", left: 0, right: 0, top: 1143, height: 4, background: "#000" }} />
+    <div style={{ position: "absolute", right: 50, top: 420, width: 26, height: 300, borderRadius: 13, background: "linear-gradient(#fff3a0, #ff5a10 30%, #e0c010 55%, #00a0b0 75%, #0a0a60)" }} />
+    <div style={{ position: "absolute", right: 90, top: 410, font: "500 22px I", color: "#b9c4ce" }}>warm</div><div style={{ position: "absolute", right: 90, top: 700, font: "500 22px I", color: "#b9c4ce" }}>cool</div>
+    <Foot /></>); };
+
+const Img12 = () => { const r = [543, 907]; const sc = 82, R = 120, C = 2 * Math.PI * R;
+  return (<><Plate n="12" /><Top k="12 · GALAXY AI" title="Your signals, one simple score" />
+    {/* premium light sweep on the ring */}
+    <div style={{ position: "absolute", left: r[0] - 160, top: r[1] - 120, width: 320, height: 240, mixBlendMode: "screen", background: "linear-gradient(115deg, transparent 38%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.04) 56%, transparent 64%)", borderRadius: "50%" }} />
+    <div style={{ position: "absolute", left: 60, right: 60, top: 1290, padding: "30px 36px", borderRadius: 28, background: "rgba(10,13,18,.84)", border: "1px solid rgba(255,210,90,.45)", display: "flex", alignItems: "center", gap: 40, color: WH }}>
+      <svg width={280} height={280}><circle cx={140} cy={140} r={R} fill="none" stroke="#222a33" strokeWidth={22} />
+        <circle cx={140} cy={140} r={R} fill="none" stroke="#ffd25a" strokeWidth={22} strokeLinecap="round" strokeDasharray={`${C * sc / 100} ${C}`} transform="rotate(-90 140 140)" />
+        <text x={140} y={158} textAnchor="middle" fill={WH} style={{ font: "800 88px I" }}>{sc}</text></svg>
+      <div><div style={{ display: "flex", alignItems: "center", gap: 12, font: "700 40px I" }}><IBolt />Energy Score</div><div style={{ font: "500 26px I", color: "#9aa6b1", marginTop: 4 }}>illustrative example</div>
+        {([[<IMoon s={28} />, "Sleep", "good"], [<IHeart s={28} />, "Heart", "steady"], [<IRun s={28} />, "Activity", "balanced"], [<ITemp s={28} />, "Temp", "normal"]] as [React.ReactNode, string, string][]).map(([ic, n, v]) => (
+          <div key={n} style={{ display: "flex", alignItems: "center", gap: 12, font: "600 28px I", marginTop: 14 }}>{ic}<span style={{ width: 120 }}>{n}</span><span style={{ color: "#9aa6b1" }}>{v}</span></div>))}</div></div>
+    <Foot /></>); };
+
+/* NEW: blood vessels, end-on cut across the finger under the ring */
+const ImgBV1 = () => (<><Plate n="05e" /><Top k="06 · INSIDE YOUR FINGER" title="Green light reaches the blood vessels" sub="A slice across the finger, under the ring" />
+  <Callout at={[540, 1327]} to={[480, 1480]} align="l" title="Photodiode" sub="catches light coming back" />
+  <Callout at={[670, 1149]} to={[700, 1590]} title="Blood vessels" sub="fill with each heartbeat" col="#ff6e78" />
+  <Callout at={[620, 1319]} to={[700, 1720]} title="Green LEDs" sub="shine into the skin" col="#6dff9a" />
+  <Foot /></>);
+/* NEW: blood vessels, side cut along the finger under the ring */
+const ImgBV2 = () => (<><Plate n="05s" /><Top k="07 · SIDE VIEW" title="More blood, less light comes back" sub="A slice along the finger, under the ring" />
+  <div style={{ position: "absolute", left: 50, top: 1150, padding: "8px 18px", borderRadius: 12, background: "rgba(8,11,16,.85)", font: "600 30px I", color: "#8dffb0" }}>Light shown in green</div>
+  <Callout at={[700, 575]} to={[700, 470]} title="Ring" sub="LEDs face the skin" />
+  <Callout at={[560, 880]} to={[110, 880]} title="Blood vessel" sub="pulses with every beat" col="#ff6e78" />
+  <Callout at={[620, 700]} to={[600, 1140]} title="Green light" sub="part of it bounces back" col="#6dff9a" />
+  <div style={{ position: "absolute", left: 60, right: 60, top: 1380, padding: "26px 30px", borderRadius: 24, background: "rgba(10,14,20,.8)", border: "2px solid rgba(109,255,154,.55)" }}>
+    <Trace x={0} y={0} w={900} h={150} d={pathOf(900, 150, (x) => -ppg(x + 20))} col="#6dff9a" label="LIGHT COMING BACK" value="dips each beat" /></div><Foot /></>);
+/* NEW: walking */
+const steps = (x: number) => { const t = (x % 82) / 82; return Math.exp(-((t - 0.3) ** 2) / 0.0012) - 0.4 * Math.exp(-((t - 0.36) ** 2) / 0.001) + 0.08 * Math.sin(x / 6); };
+const ImgW1 = () => (<><Plate n="07w_wide" /><RingGlow at={[451, 1149]} rx={22} ry={16} /><Top k="10 · WALKING" title="Every step moves the ring" sub="Your hand swings with each stride" />
+  <Callout at={[492, 1128]} to={[640, 900]} title="Ring on the finger" sub="moves with your hand" />
+  <div style={{ position: "absolute", left: 60, right: 60, top: 1430, padding: "24px 30px", borderRadius: 24, background: "rgba(10,14,20,.8)", border: "2px solid rgba(95,214,255,.5)" }}>
+    <Trace x={0} y={0} w={900} h={120} d={pathOf(900, 120, steps, 2)} col={CY} label="MOVEMENT" value="4,812 steps" /></div><Foot /></>);
+const ImgW2 = () => { const X = 466, OR = "#FFB13C", GR = "#4ee07a", BY = 1530, X0 = 94, X1 = 652, SP = 62;
+  /* WHOOP-video style live trace: flat line with one sharp jolt per footstep, drawn up to a glowing green leading dot */
+  let d = `M${X0 - 6},${BY}`; for (let j = X0; j < X1 - 20; j += SP) d += ` L${j - 6},${BY} L${j - 2},${BY + 9} L${j + 2},${BY - 40} L${j + 6},${BY + 16} L${j + 10},${BY - 4} L${j + 14},${BY}`; d += ` L${X1},${BY}`;
+  return (<><Plate n="07w_mid" /><RingGlow at={[468, 978]} rx={30} ry={24} /><Top k="11 · COUNTING STEPS" title="Each swing is one step" sub="The motion sensor inside feels it" />
+  <Callout at={[515, 948]} to={[600, 760]} title="Motion sensor" sub="inside the ring" />
+  <div style={{ position: "absolute", left: 50, top: 1400, width: 650, height: 250, borderRadius: 22, background: "rgba(8,10,14,.86)", border: "1px solid rgba(255,255,255,.09)" }} />
+  <div style={{ position: "absolute", left: 82, top: 1424, font: "700 21px I", color: "#c9cdd2", letterSpacing: 3 }}>MOTION SENSOR</div>
+  <div style={{ position: "absolute", left: 82, top: 1600, font: "500 21px I", color: "#7f8891" }}>one jolt per footstep</div>
+  <div style={{ position: "absolute", left: 722, top: 1400, width: 308, height: 250, borderRadius: 22, background: "rgba(8,10,14,.86)", border: "1px solid rgba(255,255,255,.09)" }} />
+  <div style={{ position: "absolute", left: 752, top: 1424, font: "700 21px I", color: "#c9cdd2", letterSpacing: 3 }}>STEPS</div>
+  <div style={{ position: "absolute", left: 752, top: 1490, font: "800 76px I", color: WH, letterSpacing: -1 }}>4,812</div>
+  <div style={{ position: "absolute", left: 752, top: 1600, font: "500 21px I", color: "#7f8891" }}>today</div>
+  <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}><defs>
+    <filter id="agl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+    <linearGradient id="dl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={OR} stopOpacity=".95" /><stop offset="1" stopColor={OR} stopOpacity=".6" /></linearGradient></defs>
+    <path d={d} fill="none" stroke="#f2f4f6" strokeWidth={2.2} strokeLinejoin="round" opacity={0.92} />
+    <circle cx={X1} cy={BY} r={13} fill={GR} opacity={0.25} style={{ filter: "blur(4px)" }} /><circle cx={X1} cy={BY} r={6.5} fill={GR} />
+    {/* straight signal line from the ring down onto its jolt, with pulses travelling down */}
+    <rect x={X - 5} y={1004} width={10} height={BY - 40 - 1004} rx={5} fill={OR} opacity={0.22} style={{ filter: "blur(4px)" }} />
+    <rect x={X - 1.5} y={1004} width={3} height={BY - 40 - 1004} rx={1.5} fill="url(#dl)" />
+    {[[1110, 6, .95], [1240, 5, .7], [1360, 4, .45]].map(([y, r, o]) => <circle key={y} cx={X} cy={y} r={r} fill="#fff" opacity={o} filter="url(#agl)" />)}
+    <circle cx={X + 2} cy={BY - 40} r={14} fill="none" stroke="#fff" strokeWidth={1.6} opacity={0.5} />
+  </svg><Foot /></>); };
+
+const IMGS = [Img01, Img02, Img03, Img04, Img05, ImgBV1, ImgBV2, Img06, Img07, ImgW1, ImgW2, Img08, Img09, Img10, Img11, Img12];
+export const RingBoard: React.FC = () => { const f = useCurrentFrame(); const i = Math.max(0, Math.min(IMGS.length - 1, f)); const C = IMGS[i];
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}><style>{fontCss}</style>
+    <svg width={0} height={0} style={{ position: "absolute" }}><defs><filter id="lift" colorInterpolationFilters="sRGB">
+      <feComponentTransfer><feFuncR type="linear" slope="1.22" intercept="-0.09" /><feFuncG type="linear" slope="1.22" intercept="-0.1" /><feFuncB type="linear" slope="1.25" intercept="-0.14" /></feComponentTransfer>
+      <feComponentTransfer><feFuncR type="gamma" amplitude="1.1" exponent="0.68" /><feFuncG type="gamma" amplitude="1.1" exponent="0.68" /><feFuncB type="gamma" amplitude="1.12" exponent="0.66" /></feComponentTransfer></filter></defs></svg>
+    <NumCtx.Provider value={String(i + 1).padStart(2, "0")}><C /></NumCtx.Provider></AbsoluteFill>); };
