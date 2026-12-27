@@ -1,0 +1,107 @@
+import bpy,sys,math,mathutils,os
+args=sys.argv[sys.argv.index('--')+1:]; blend,outdir,mode=args[0],args[1],args[2]
+bpy.ops.wm.open_mainfile(filepath=blend)
+S=bpy.context.scene; rig=bpy.data.objects['HumanRig']; hum=bpy.data.objects['Human']
+print("shapekeys", hum.data.shape_keys and len(hum.data.shape_keys.key_blocks))
+pairs=['upperleg01','lowerleg01','foot','upperarm01','lowerarm01','upperleg02','lowerleg02']
+P0={b.name:tuple(b.rotation_euler) for b in rig.pose.bones if b.rotation_mode!='QUATERNION'}
+dg=bpy.context.evaluated_depsgraph_get()
+# 1) bake current pose into body mesh
+bpy.context.view_layer.objects.active=hum
+for o in bpy.context.selected_objects: o.select_set(False)
+hum.select_set(True)
+bpy.context.view_layer.objects.active=hum
+if hum.data.shape_keys: bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+am=[m for m in hum.modifiers if m.type=='ARMATURE'][0]
+bpy.ops.object.modifier_apply(modifier=am.name)
+# 2) pose -> rest
+bpy.context.view_layer.objects.active=rig; rig.select_set(True); hum.select_set(False)
+bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.select_all(action='SELECT'); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode='OBJECT')
+def arm(o):
+    m=o.modifiers.new('Arm','ARMATURE'); m.object=rig
+    bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=o; o.select_set(True)
+    while o.modifiers[0].name!='Arm': bpy.ops.object.modifier_move_up(modifier='Arm')
+arm(hum)
+# fill small holes in the jeans (left where the still pose's hand hid them)
+import bmesh
+jm=bpy.data.objects['Jeans'].data; bm=bmesh.new(); bm.from_mesh(jm)
+loops=[];seen=set()
+be=[e for e in bm.edges if e.is_boundary]
+print("boundary edges",len(be))
+r=bmesh.ops.holes_fill(bm,edges=be,sides=int(os.environ.get('SIDES','40'))); print("filled",len(r['faces']))
+bm.to_mesh(jm); bm.free()
+# 3) clothes: transfer weights from body
+cl=[o for o in bpy.data.objects if o.name in ('Shirt','Jeans','Shoes','BackPocket','Collar','HeadShape','JawShape','NeckShape') or o.name.startswith('Stitch')]
+for o in cl:
+    if o.type=='CURVE':
+        bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.convert(target='MESH')
+    o.vertex_groups.clear()
+    for g in hum.vertex_groups:
+        if g.name in rig.data.bones: o.vertex_groups.new(name=g.name)
+    dt=o.modifiers.new('DT','DATA_TRANSFER'); dt.object=hum; dt.use_vert_data=True; dt.data_types_verts={'VGROUP_WEIGHTS'}; dt.vert_mapping='POLYINTERP_NEAREST'
+    dt.layers_vgroup_select_src='ALL'; dt.layers_vgroup_select_dst='NAME'
+    bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=o; o.select_set(True)
+    while o.modifiers[0].name!='DT': bpy.ops.object.modifier_move_up(modifier='DT')
+    bpy.ops.object.modifier_apply(modifier='DT')
+    bad=('arm','finger','wrist','metacarpal','clavicle','shoulder') if o.name in ('Jeans','Shoes','BackPocket') else (('lowerarm','finger','wrist','metacarpal') if o.name=='Shirt' else ())
+    for g in list(o.vertex_groups):
+        if any(k in g.name for k in bad): o.vertex_groups.remove(g)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    arm(o)
+# hair / particles: other objects parented? Sphere etc (hair buns) -> parent to head bone
+ring=bpy.data.objects['Ring']
+def near_bone(p, names):
+    best=None
+    for b in rig.pose.bones:
+        if names and not any(b.name.startswith(n) for n in names): continue
+        h=rig.matrix_world@b.head; d=(h-p).length
+        if best is None or d<best[0]: best=(d,b.name)
+    return best[1]
+def parent(o,bn):
+    mw=o.matrix_world.copy(); o.parent=rig; o.parent_type='BONE'; o.parent_bone=bn
+    bpy.context.view_layer.update(); o.matrix_world=mw
+rb=near_bone(ring.matrix_world.translation,['finger']); print("ring bone",rb); parent(ring,rb)
+for n in ('Jeans','Shirt'):
+    o=bpy.data.objects[n]; d=o.modifiers.new('Push','DISPLACE'); d.strength=0.007 if n=='Jeans' else 0.004; d.mid_level=0
+    bpy.context.view_layer.objects.active=o
+    while o.modifiers[1].name!='Push': bpy.ops.object.modifier_move_up(modifier='Push')
+# 4) walk cycle on X (deltas from the old pose, now rest)
+N=30
+for b in rig.pose.bones: b.rotation_mode='XYZ'
+AM={'upperarm01':float(args[6]),'upperleg01':float(args[7])}
+for f in range(N):
+    t=f/N; w=math.sin(2*math.pi*t)
+    for p,A in AM.items():
+        cL,cR=((0.1,-0.22) if p=='upperarm01' else (0,0)); rig.pose.bones[p+'.L'].rotation_euler=(A*w+cL,0,0); rig.pose.bones[p+'.R'].rotation_euler=(-A*w+cR,0,0)
+    for side,ph in (('.L',1),('.R',-1)):
+        rig.pose.bones['lowerleg01'+side].rotation_euler=(0.35*max(0,ph*float(args[8])*w),0,0)
+        rig.pose.bones['lowerarm01'+side].rotation_euler=(0.12*ph*w*(1 if float(args[6])>0 else -1),0,0)
+    for p in ('upperarm01','upperleg01','lowerleg01','lowerarm01'):
+        for sd in ('.L','.R'): rig.pose.bones[p+sd].keyframe_insert('rotation_euler',frame=f+1)
+    rt=rig.pose.bones['root']; rt.location=(0,0.012*abs(math.sin(2*math.pi*t)),0); rt.keyframe_insert('location',frame=f+1)
+    for n in ('spine03','spine05'):
+        if n in rig.pose.bones: b=rig.pose.bones[n]; b.rotation_euler=(0,0.04*w,0); b.keyframe_insert('rotation_euler',frame=f+1)
+S.frame_start=1; S.frame_end=N
+# render character only
+S.render.film_transparent=True
+keep=set(['Human','Ring']+[o.name for o in cl])|{o.name for o in bpy.data.objects if o.parent==rig}
+for o in bpy.data.objects:
+    if o.type in ('MESH','CURVE') and o.name not in keep: o.visible_camera=False
+S.cycles.samples=int(args[3]); S.cycles.use_denoising=True; S.render.image_settings.color_mode='RGBA'
+S.render.resolution_percentage=int(args[4])
+import json
+from bpy_extras.object_utils import world_to_camera_view
+RP=[]
+for f in range(1,N+1):
+    S.frame_set(f); c=world_to_camera_view(S,S.camera,ring.matrix_world.translation); RP.append([round(c.x*1080,1),round((1-c.y)*1920,1)])
+json.dump(RP,open(outdir+'/ringpos.json','w'))
+if mode=='bg':
+    for o in bpy.data.objects:
+        if o.type in ('MESH','CURVE'): o.visible_camera = o.name not in keep
+    S.render.film_transparent=False; S.frame_set(1); S.render.filepath=outdir+'/bg.png'; bpy.ops.render.render(write_still=True); sys.exit(0)
+import os
+if os.environ.get("HIDE"): bpy.data.objects[os.environ["HIDE"]].visible_camera=False
+frames=[int(x) for x in args[5].split(',')] if len(args)>5 else range(1,N+1)
+for f in frames:
+    S.frame_set(f); S.render.filepath=f'{outdir}/w_{f:03d}.png'; bpy.ops.render.render(write_still=True)
+if mode=='save': bpy.ops.wm.save_as_mainfile(filepath=outdir+'/rigged.blend')
