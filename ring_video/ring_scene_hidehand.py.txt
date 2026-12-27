@@ -1,0 +1,564 @@
+"""Smart ring Short: WHOOP hand (MPFB2 CC0 + whoop_common skin/pose) with a smart ring on the left index.
+usage: python ring_scene.py -- <out.png> <shot> [res_pct] [samples]"""
+import bpy, sys, math, os
+from mathutils import Quaternion, Vector, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import addon_utils; addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+import whoop_common as W
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = argv[0]; SHOT = argv[1]; RES = int(argv[2]) if len(argv) > 2 else 50; SAMP = int(argv[3]) if len(argv) > 3 else 64
+
+sc = W.reset()
+sc.cycles.device = 'CPU'; sc.render.resolution_percentage = RES; sc.cycles.samples = SAMP
+sc.cycles.transparent_max_bounces = 16
+w = W.world_dark(sc, col=(0.0015, 0.0016, 0.002))
+
+h, rig = W.make_human()
+W.natural_hand(rig, 'L', curl=0.55)
+WALK = os.environ.get("WALK")
+if WALK:  # walking: left arm hangs at the side and swings (SWING deg, + = forward)
+    import pose_util as PU
+    sw = math.radians(float(os.environ.get("SWING", "0")))
+    bpy.context.view_layer.update()
+    pb = rig.pose.bones["upperarm01.L"]; d0 = (pb.tail - pb.head).normalized()
+    tgt = Vector((0.16, -math.sin(sw), -math.cos(sw))).normalized()
+    q = d0.rotation_difference(tgt); hh = pb.head.copy()
+    pb.matrix = Matrix.Translation(hh) @ q.to_matrix().to_4x4() @ Matrix.Translation(-hh) @ pb.matrix
+    bpy.context.view_layer.update()
+    el = math.radians(float(os.environ.get("ELBOW", "18")))
+    lb = rig.pose.bones["lowerarm01.L"]; d1 = (lb.tail - lb.head).normalized()
+    t1 = Vector((0.10, -math.sin(sw + el), -math.cos(sw + el))).normalized()
+    q1 = d1.rotation_difference(t1); hh = lb.head.copy()
+    lb.matrix = Matrix.Translation(hh) @ q1.to_matrix().to_4x4() @ Matrix.Translation(-hh) @ lb.matrix
+    bpy.context.view_layer.update()
+    for bn, xs, sg in (("upperarm01.R", -0.16, -1), ("lowerarm01.R", -0.10, -1)):
+        bb = rig.pose.bones[bn]; dd = (bb.tail - bb.head).normalized(); a_ = -sw + (el if bn.startswith("lower") else 0)
+        tt = Vector((xs, -math.sin(a_), -math.cos(a_))).normalized(); hh = bb.head.copy()
+        bb.matrix = Matrix.Translation(hh) @ dd.rotation_difference(tt).to_matrix().to_4x4() @ Matrix.Translation(-hh) @ bb.matrix
+        bpy.context.view_layer.update()
+    PB_ = rig.pose.bones; nk_ = next((b for b in ("neck01", "neck02", "spine01") if b in PB_), None)
+    TA_ = (PB_[nk_].head - PB_["spine05"].head).normalized() if nk_ and "spine05" in PB_ else Vector((0, 0, 1))  # chest line
+    FW_ = (Vector((0, -1, 0)) - TA_ * Vector((0, -1, 0)).dot(TA_)).normalized(); LT_ = FW_.cross(TA_).normalized()
+    print("TORSO", nk_, [round(x, 3) for x in TA_])
+    def aim(bn, x0, ang):  # legs follow the chest line, swinging forward/back by ang
+        bb = rig.pose.bones[bn]; dd = (bb.tail - bb.head).normalized()
+        tt = (-TA_ * math.cos(ang) + FW_ * math.sin(ang) - LT_ * x0).normalized(); hh = bb.head.copy()
+        bb.matrix = Matrix.Translation(hh) @ dd.rotation_difference(tt).to_matrix().to_4x4() @ Matrix.Translation(-hh) @ bb.matrix
+        bpy.context.view_layer.update()
+    lg = sw * float(os.environ.get("LEGK", "0.72"))  # legs: opposite to the left arm, stride centred under the hips
+    kb = math.radians(float(os.environ.get("KNEE", "10")))  # knee bend only on the leg that is behind
+    st_ = lambda a: a if a > 0 else 0.22 * a  # gait: the stepping leg swings forward, the standing leg stays almost straight under the hip
+    aR, aL = st_(lg), st_(-lg)
+    aim("upperleg01.R", -0.03, aR); aim("lowerleg01.R", -0.02, aR - kb * max(0.0, -lg / 0.33) * 0.4)
+    aim("upperleg01.L", 0.03, aL); aim("lowerleg01.L", 0.02, aL - kb * max(0.0, lg / 0.33) * 0.4)
+    print("WALK arm", [round(x, 2) for x in (lb.tail - lb.head).normalized()])
+skin = W.mat_skin()
+h.data.materials.clear(); h.data.materials.append(skin); h.data.materials.append(W.mat_hair())
+for p_ in h.data.polygons: p_.material_index = 0
+W.build_masks(h, rig, 'L')
+keep = h.vertex_groups.new(name="keep")
+names = {g.index: g.name for g in h.vertex_groups}
+want = ("lowerarm01.L", "lowerarm02.L", "wrist.L", "metacarpal", "finger")
+ids = [v.index for v in h.data.vertices if sum(g.weight for g in v.groups if names.get(g.group, "").endswith(".L") and names[g.group].startswith(want)) > 0.2]
+keep.add(ids, 1.0, 'REPLACE')
+if not WALK:
+    mk = h.modifiers.new("Keep", 'MASK'); mk.vertex_group = "keep"
+else:  # clothes: dark knit tee + trousers on everything but the left forearm/hand, right forearm/hand and head
+    knit = W.mat_knit(); h.data.materials.append(knit)
+    skin_g = ("lowerarm", "wrist", "metacarpal", "finger", "head", "neck", "jaw", "eye", "tongue", "teeth", "lid", "brow", "ear", "nose", "lip", "cheek", "temporal", "oculi", "levator", "orbicularis", "risorius", "special")
+    BN = set(b.name for b in rig.data.bones); vg = []
+    for v in h.data.vertices:
+        best = max((g for g in v.groups if names.get(g.group, "") in BN), key=lambda g: g.weight, default=None)
+        nm = names.get(best.group, "") if best else ""
+        knit_v = not nm.startswith(skin_g)
+        if nm.startswith(("upperarm", "lowerarm")):  # sleeve: clean hem at 55% down the upper arm
+            sd_ = nm.split(".")[-1]; b1 = rig.data.bones["upperarm01." + sd_]; b2 = rig.data.bones["upperarm02." + sd_]
+            hd = b1.head_local; ax_ = b2.tail_local - hd; tt = (v.co - hd).dot(ax_) / ax_.length_squared
+            knit_v = tt < 0.55
+        vg.append(knit_v)
+    for p_ in h.data.polygons:
+        if sum(vg[i] for i in p_.vertices) * 2 >= len(p_.vertices): p_.material_index = len(h.data.materials) - 1
+    print("KNIT polys", sum(1 for p_ in h.data.polygons if p_.material_index == len(h.data.materials) - 1), "of", len(h.data.polygons), "mats", [m.name for m in h.data.materials])
+    hg = h.vertex_groups.new(name="helpers")
+    hid = [v.index for v in h.data.vertices if any(names.get(g.group, "") in ("HelperGeometry", "JointCubes") and g.weight > 0.5 for g in v.groups)]
+    hg.add(hid, 1.0, 'REPLACE'); mk = h.modifiers.new("NoHelpers", 'MASK'); mk.vertex_group = "helpers"; mk.invert_vertex_group = True
+    h.modifiers.move(len(h.modifiers) - 1, 0) if False else None
+sub = h.modifiers.new("Sub", 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
+bpy.context.view_layer.update()
+
+# hand frame
+wr = W.bone_world(rig, "wrist.L")[0]
+b2h, b2t, _ = W.bone_world(rig, "finger2-1.L")
+m3 = W.bone_world(rig, "finger3-1.L")[0]
+i_h = W.bone_world(rig, "finger2-1.L")[0]; p_h = W.bone_world(rig, "finger5-1.L")[0]
+axis = (m3 - wr).normalized()                         # along the hand toward the fingers
+up = (i_h - p_h).normalized().cross(axis).normalized()  # back-of-hand normal
+if up.x < 0: up = -up                                  # left hand: dorsal is +X in rest pose
+side = up.cross(axis)
+tmp = W.evaluated_copy(h, "tmp"); tmp.hide_render = True
+
+# ---------------- ring on the index finger, first segment
+rax = (b2t - b2h).normalized()
+rc = b2h + (b2t - b2h) * 0.45
+rup = (up - rax * up.dot(rax)).normalized(); rsd = rup.cross(rax)
+def section(c, ax, it=4):
+    """centre + skin radii of the finger cross-section, by rays cast outward from inside the finger"""
+    for _ in range(it):
+        u = (up - ax * up.dot(ax)).normalized(); sd = u.cross(ax); hits = []
+        for i in range(72):
+            th = 2 * math.pi * i / 72; d = u * math.cos(th) + sd * math.sin(th)
+            h_, _ = W.raycast_obj(tmp, c, d, 0.03)
+            if h_: hits.append(h_)
+        if len(hits) < 66: break
+        c = sum(hits, Vector()) / len(hits); c = c - ax * (c - c).dot(ax)
+    return c, sorted((h_ - c - ax * (h_ - c).dot(ax)).length for h_ in hits), len(hits)
+L = (b2t - b2h)
+c1, _, _ = section(b2h + L * 0.40, rax); c2, _, _ = section(b2h + L * 0.70, rax)
+rax = (c2 - c1).normalized()
+rc, ds, nh = section((c1 + c2) / 2, rax)
+rup = (up - rax * up.dot(rax)).normalized(); rsd = rup.cross(rax)
+r_in = ds[int(len(ds) * 0.8)] + 0.0002
+print("FIT hits", nh, "min/med/max mm", round(ds[0]*1000,2), round(ds[len(ds)//2]*1000,2), round(ds[-1]*1000,2))
+print("FINGER R", round(r_in * 1000, 2), "mm")
+WIDTH, THICK = 0.0072, 0.0026
+bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=r_in + THICK, depth=WIDTH)
+ring = bpy.context.active_object; ring.name = "Ring"
+bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=r_in, depth=WIDTH * 3); cut = bpy.context.active_object
+bo = ring.modifiers.new("b", 'BOOLEAN'); bo.object = cut; bo.operation = 'DIFFERENCE'
+bpy.context.view_layer.objects.active = ring; bpy.ops.object.modifier_apply(modifier="b"); bpy.data.objects.remove(cut)
+bv = ring.modifiers.new("bev", 'BEVEL'); bv.width = 0.0009; bv.segments = 6; bv.limit_method = 'ANGLE'
+bpy.ops.object.shade_smooth()
+RM = Matrix((rsd, rup, rax)).transposed().to_4x4(); RM.translation = rc
+ring.matrix_world = RM
+ti = bpy.data.materials.new("Titanium"); ti.use_nodes = True
+tb = ti.node_tree.nodes["Principled BSDF"]
+tb.inputs['Base Color'].default_value = (0.05, 0.052, 0.058, 1); tb.inputs['Metallic'].default_value = 1.0
+tb.inputs['Roughness'].default_value = 0.28; tb.inputs['Anisotropic'].default_value = 0.5
+ring.data.materials.append(ti)
+# sensor window + LEDs on the palm side of the ring (inside)
+ledmat = {}
+for k, col in (("G", (0.24, 1.0, 0.48)), ("R", (1.0, 0.1, 0.08))):
+    m = bpy.data.materials.new("LED" + k); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs['Base Color'].default_value = (0.02, 0.02, 0.02, 1); b.inputs['Emission Color'].default_value = (*col, 1)
+    b.inputs['Emission Strength'].default_value = 0.0; ledmat[k] = (m, col)
+leds = []
+for j, (dt, k) in enumerate(((-0.28, 'G'), (-0.1, 'R'), (0.1, 'G'), (0.28, 'R'))):
+    th = math.pi + dt; d = rup * math.cos(th) + rsd * math.sin(th)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0007, location=rc + d * (r_in + 0.0002))
+    o = bpy.context.active_object; o.scale = (1, 1, 0.5); o.data.materials.append(ledmat[k][0]); leds.append((o, k))
+# reflection cards for long highlights on the ring
+def card(name, loc, size, strength, col=(1, 1, 1)):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc); o = bpy.context.active_object
+    o.scale = (size[0], size[1], 1); W.look_at(o, rc); o.data.materials.append(W.mat_emit(name, col, strength))
+    for a in ("visible_camera", "visible_diffuse", "visible_shadow", "visible_transmission", "visible_volume_scatter"): setattr(o, a, False)
+card("CardTop", rc + up * 0.20 + axis * 0.02, (0.25, 0.03), 1.2)
+card("CardSide", rc + side * 0.18 + up * 0.06, (0.03, 0.2), 0.8, (0.6, 0.85, 1.0))
+
+pc = (wr + b2t) / 2  # hand centre
+# a little body hair (WHOOP setup, sparser): forearm, back of the hand, first finger segments
+HAIR = {"3_xray": 900, "4_heart": 600, "6_temp": 0}.get(SHOT, 15000)
+if HAIR:
+    W.add_arm_hair(h, (wr - W.bone_world(rig, "lowerarm02.L")[0]).normalized(), count=HAIR, length=0.0052)
+    h.particle_systems[0].settings.material = 2
+# ---------------- lights (WHOOP look: dark studio, narrow warm key, cool + warm rims)
+def key(power=26):
+    sp = bpy.data.lights.new("KeySpot", 'SPOT'); sp.energy = power; sp.color = (1.0, 0.93, 0.85)
+    sp.spot_size = math.radians(34); sp.spot_blend = 0.75; sp.shadow_soft_size = 0.14
+    o = bpy.data.objects.new("KeySpot", sp); sc.collection.objects.link(o)
+    o.location = pc + up * 0.55 - side * 0.22 - axis * 0.05; W.look_at(o, pc); return o
+key()
+W.area_light("RimCool", pc - axis * 0.35 - side * 0.30 + up * 0.18, pc, 2.4, (0.45, 0.78, 1.0), size=0.2)
+W.area_light("RimWarm", pc + side * 0.40 + up * 0.12 + axis * 0.10, pc, 1.6, (1.0, 0.70, 0.45), size=0.2)
+
+def leds_on(kind="G", s=40.0, glow=0.35):
+    for o, k in leds:
+        m, col = ledmat[k]
+        if kind == "both" or k == kind:
+            m.node_tree.nodes["Principled BSDF"].inputs['Emission Strength'].default_value = s
+    col = (0.24, 1.0, 0.48) if kind == "G" else (1.0, 0.12, 0.1)
+    gl = bpy.data.lights.new("RingGlow", 'POINT'); gl.energy = glow; gl.color = col; gl.shadow_soft_size = 0.003
+    g = bpy.data.objects.new("RingGlow", gl); sc.collection.objects.link(g); g.location = rc - rup * (r_in * 0.6)
+
+def xray(amount=1.0):
+    nt = skin.node_tree
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.62, 0.42, 1)
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
+    pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.0
+    nt.links.new(lw.outputs['Facing'], pw.inputs[0])
+    ems = nt.nodes.new('ShaderNodeMath'); ems.operation = 'MULTIPLY'; ems.inputs[1].default_value = 0.9
+    nt.links.new(pw.outputs[0], ems.inputs[0]); nt.links.new(ems.outputs[0], em.inputs['Strength'])
+    ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(tr.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1])
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    fm = nt.nodes.new('ShaderNodeMath'); fm.operation = 'MULTIPLY_ADD'; fm.inputs[1].default_value = -0.45; fm.inputs[2].default_value = 0.88 * amount
+    nt.links.new(lw.outputs['Facing'], fm.inputs[0]); nt.links.new(fm.outputs[0], mx.inputs['Fac'])
+    nt.links.new(bsdf.outputs[0], mx.inputs[1]); nt.links.new(ad.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    # vessels: two digital arteries on the palm side of the index finger + a vein on the back
+    def vmat(name, col, glow, s):
+        m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Emission Color'].default_value = (*glow, 1); b.inputs['Emission Strength'].default_value = s; return m
+    art = vmat("Artery", (0.3, 0.01, 0.012), (1.0, 0.08, 0.05), 2.2); vein = vmat("Vein", (0.02, 0.025, 0.08), (0.1, 0.12, 0.55), 1.2)
+    bones = ["metacarpal1.L", "finger2-1.L", "finger2-2.L", "finger2-3.L"]
+    pts = [W.bone_world(rig, bones[0])[0] * 0.5 + W.bone_world(rig, bones[0])[1] * 0.5] + [W.bone_world(rig, b)[0] for b in bones[1:]] + [W.bone_world(rig, bones[-1])[1]]
+    def vessel(name, ang, rf, rad, mat):
+        P = []
+        for i in range(len(pts) - 1):
+            for t in range(6):
+                c = pts[i].lerp(pts[i + 1], t / 6); a = (pts[i + 1] - pts[i]).normalized()
+                u = (up - a * up.dot(a)).normalized(); s_ = u.cross(a); d = u * math.cos(ang) + s_ * math.sin(ang)
+                hit, _ = W.raycast_obj(tmp, c + d * 0.03, -d, 0.03); r = (hit - c).length if hit else 0.007
+                P.append(c + d * r * rf)
+        cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; sp = cu.splines.new('NURBS'); sp.points.add(len(P) - 1)
+        for i, p in enumerate(P): sp.points[i].co = (*p, 1)
+        sp.use_endpoint_u = True; sp.order_u = 4
+        cu.bevel_depth = rad; cu.bevel_resolution = 4; o = bpy.data.objects.new(name, cu); sc.collection.objects.link(o); o.data.materials.append(mat)
+    vessel("ArtA", math.pi - 0.7, 0.72, 0.00075, art); vessel("ArtB", math.pi + 0.7, 0.72, 0.00075, art)
+    vessel("VeinA", 0.2, 0.82, 0.00055, vein)
+    for i in range(5):  # capillary web around the ring
+        vessel(f"Cap{i}", math.pi - 1.3 + i * 0.65, 0.5, 0.00025, art)
+
+def thermal():
+    nt = skin.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); dp = nt.nodes.new('ShaderNodeVectorMath'); dp.operation = 'DOT_PRODUCT'
+    dp.inputs[1].default_value = tuple(axis); nt.links.new(tc.outputs['Object'], dp.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = wr.dot(axis) - 0.12; mr.inputs['From Max'].default_value = b2t.dot(axis) + 0.06
+    mr.inputs['To Min'].default_value = 0.95; mr.inputs['To Max'].default_value = 0.38
+    nt.links.new(dp.outputs['Value'], mr.inputs['Value'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 25; nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.18; nt.links.new(nz.outputs['Fac'], ad.inputs[0]); nt.links.new(mr.outputs['Result'], ad.inputs[2])
+    rp = nt.nodes.new('ShaderNodeValToRGB'); cr = rp.color_ramp
+    cr.elements[0].position = 0.15; cr.elements[0].color = (0.02, 0.03, 0.35, 1); cr.elements[1].position = 1.0; cr.elements[1].color = (1.0, 0.95, 0.6, 1)
+    for p, c in ((0.4, (0.0, 0.6, 0.7, 1)), (0.62, (0.9, 0.75, 0.05, 1)), (0.8, (1.0, 0.3, 0.02, 1))):
+        e = cr.elements.new(p); e.color = c
+    nt.links.new(ad.outputs[0], rp.inputs['Fac'])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.2; nt.links.new(rp.outputs['Color'], em.inputs['Color'])
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.4
+    mx = nt.nodes.new('ShaderNodeMixShader'); bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    nt.links.new(lw.outputs['Facing'], mx.inputs['Fac']); nt.links.new(em.outputs[0], mx.inputs[1]); nt.links.new(bsdf.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+
+def pillow():
+    bpy.ops.mesh.primitive_plane_add(size=0.8, location=pc - up * 0.028); o = bpy.context.active_object
+    o.rotation_euler = up.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.object.modifier_add(type='SUBSURF'); o.modifiers[-1].subdivision_type = 'SIMPLE'; o.modifiers[-1].levels = o.modifiers[-1].render_levels = 6
+    tx = bpy.data.textures.new("folds", 'CLOUDS'); tx.noise_scale = 0.12
+    d = o.modifiers.new("disp", 'DISPLACE'); d.texture = tx; d.strength = 0.012
+    m = bpy.data.materials.new("Sheet"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs['Base Color'].default_value = (0.05, 0.07, 0.14, 1); b.inputs['Roughness'].default_value = 0.85
+    b.inputs['Sheen Weight'].default_value = 0.6; o.data.materials.append(m)
+    bpy.ops.object.shade_smooth()
+
+def cam_basis(f, a, deg):
+    f = f.normalized(); ap = (a - f * a.dot(f)).normalized(); wv = ap.cross(f); t = math.radians(deg)
+    r = ap * math.cos(t) - wv * math.sin(t); u = ap * math.sin(t) + wv * math.cos(t)
+    return Matrix((r, u, -f)).transposed()
+
+def shoot(off, target, lens, ang, fstop, anchor=None):
+    cp = target + up * off[0] + side * off[1] + axis * off[2]
+    cam = W.camera("Cam", cp, target, lens=lens)
+    cam.matrix_world = Matrix.Translation(cp) @ cam_basis(target - cp, axis, ang).to_4x4()
+    if anchor: W.frame_camera(cam, [(target, anchor)])
+    cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (target - cp).length; cam.data.dof.aperture_fstop = fstop
+    return cam
+
+S = SHOT
+if S == "1_hook":        # wide: forearm + hand rising into the light, ring catches it
+    shoot((0.62, -0.30, -0.10), pc, 50, 90, 6.0, (540, 900))
+elif S == "2_pushin":    # zoom in on the ring
+    shoot((0.17, -0.13, -0.06), rc, 100, 90, 8.0, (540, 960))
+elif S == "3_xray":      # skin goes see-through: vessels + ring lights
+    xray(); leds_on("G", 40, 0.25); shoot((0.20, -0.12, -0.04), rc, 70, 90, 5.6, (540, 960))
+elif S == "4_heart":     # macro side view of the finger: green light into the vessels
+    xray(0.95); leds_on("G", 60, 0.5); shoot((0.03, -0.11, 0.0), rc, 100, 90, 4.0, (540, 960))
+elif S == "5_sleep":     # hand resting on the sheet at night, red light on
+    for o in list(bpy.data.objects):
+        if o.type == 'LIGHT': bpy.data.objects.remove(o)
+    pillow(); leds_on("R", 50, 0.6)
+    W.area_light("Moon", pc + up * 0.5 + side * 0.3 - axis * 0.2, pc, 6.0, (0.35, 0.5, 1.0), size=0.5)
+    W.area_light("RimCool", pc - axis * 0.35 - side * 0.30 + up * 0.18, pc, 1.2, (0.45, 0.78, 1.0), size=0.2)
+    shoot((0.36, -0.20, -0.14), pc, 45, 60, 5.6, (540, 980))
+elif S == "6_temp":      # heat-camera look
+    thermal(); shoot((0.42, -0.18, -0.08), pc, 55, 90, 8.0, (540, 960))
+elif S == "3b_beams":    # green light beams from the ring into the finger (x-ray)
+    xray(); leds_on("G", 80, 0.4)
+    bm_ = bpy.data.materials.new("Beam"); bm_.use_nodes = True; nt = bm_.node_tree
+    for n in list(nt.nodes):
+        if n.type == 'BSDF_PRINCIPLED': nt.nodes.remove(n)
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.2, 1.0, 0.4, 1); em.inputs['Strength'].default_value = 14
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.6
+    mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lw.outputs['Facing'], mx.inputs['Fac'])
+    nt.links.new(em.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    for o, k in leds:
+        if k != 'G': continue
+        p0 = o.location.copy(); d = ((rc - p0).normalized() * 0.55 + rax * 0.85).normalized(); L_ = r_in * 1.6
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.0005, radius2=0.0032, depth=L_, location=p0 + d * L_ / 2)
+        c = bpy.context.active_object; c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d)
+        c.data.materials.append(bm_)
+    shoot((-0.13, -0.10, -0.03), rc - rup * r_in * 0.6 + rax * 0.006, 70, 90, 6.0, (540, 900))
+elif S == "6b_glow":     # temperature: ring warms orange on the skin, normal skin
+    for o, k in leds:
+        ledmat[k][0].node_tree.nodes["Principled BSDF"].inputs['Emission Color'].default_value = (1.0, 0.35, 0.05, 1)
+        ledmat[k][0].node_tree.nodes["Principled BSDF"].inputs['Emission Strength'].default_value = 40
+    for i, sgn in enumerate((-1, 1)):
+        gl = bpy.data.lights.new(f"Warm{i}", 'POINT'); gl.energy = 0.9; gl.color = (1.0, 0.38, 0.08); gl.shadow_soft_size = 0.004
+        g = bpy.data.objects.new(f"Warm{i}", gl); sc.collection.objects.link(g); g.location = rc + rax * sgn * (WIDTH / 2 + 0.002) + rup * (r_in + 0.0015)
+    g2 = bpy.data.lights.new("WarmIn", 'POINT'); g2.energy = 0.6; g2.color = (1.0, 0.35, 0.05); g3 = bpy.data.objects.new("WarmIn", g2)
+    sc.collection.objects.link(g3); g3.location = rc - rup * (r_in * 0.7)
+    shoot((0.10, -0.15, -0.05), rc, 85, 90, 6.0, (540, 900))
+elif S == "7_hero":      # pull back: the hero shot for the end card, lights on
+    leds_on("G", 40, 0.2); shoot((0.85, 0.25, -0.25), pc, 50, 95, 8.0, (540, 1050))
+
+elif S == "9_bed":       # hand resting on a dark blanket at night, low side angle, black falloff
+    import os as _o
+    for o in list(bpy.data.objects):
+        if o.type == 'LIGHT': bpy.data.objects.remove(o)
+    bpy.ops.mesh.primitive_plane_add(size=0.6, location=pc - up * 0.026); o = bpy.context.active_object
+    o.rotation_euler = up.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.object.modifier_add(type='SUBSURF'); o.modifiers[-1].subdivision_type = 'SIMPLE'; o.modifiers[-1].levels = o.modifiers[-1].render_levels = 7
+    tx = bpy.data.textures.new("folds2", 'CLOUDS'); tx.noise_scale = 0.06; tx.noise_depth = 3
+    d = o.modifiers.new("disp", 'DISPLACE'); d.texture = tx; d.strength = 0.022; d.mid_level = 0.6
+    m = bpy.data.materials.new("Blanket"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    b.inputs['Base Color'].default_value = (0.012, 0.02, 0.05, 1); b.inputs['Roughness'].default_value = 0.9
+    b.inputs['Sheen Weight'].default_value = 0.35; b.inputs['Sheen Tint'].default_value = (0.3, 0.45, 1.0, 1)
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = 0.25
+    nt.links.new(nz.outputs['Fac'], bm.inputs['Height']); nt.links.new(bm.outputs['Normal'], b.inputs['Normal'])
+    o.data.materials.append(m); bpy.ops.object.shade_smooth()
+    # soft blanket: dent it under the hand so no part of the hand goes through it
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target='MESH')
+    from mathutils import kdtree
+    mw = o.matrix_world; vs = o.data.vertices; wp = [mw @ v.co for v in vs]; need = [0.0] * len(vs)
+    for i, p_ in enumerate(wp):
+        hh, _ = W.raycast_obj(tmp, p_ - up * 0.06, up, 0.12)
+        if hh is not None:
+            gap = (hh - p_).dot(up)
+            if gap < 0.0012: need[i] = 0.0012 - gap
+    kd = kdtree.KDTree(len(wp))
+    for i, p_ in enumerate(wp): kd.insert(p_, i)
+    kd.balance(); push = list(need)
+    for i, p_ in enumerate(wp):
+        if need[i] <= 0: continue
+        RAD = 0.008 + 2.5 * need[i]
+        for (q_, j, dd) in kd.find_range(p_, RAD):
+            f_ = need[i] * (1 - (dd / RAD) ** 2) ** 2
+            if f_ > push[j]: push[j] = f_
+    inv = mw.inverted()
+    for i, v in enumerate(vs):
+        if push[i] > 0: v.co = inv @ (wp[i] - up * push[i])
+    print("BLANKET dented verts", sum(1 for x in push if x > 0), "max mm", round(max(push) * 1000, 2))
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
+    W.area_light("MoonKey", pc + up * 0.35 - side * 0.25 - axis * 0.15, pc, 0.9, (0.35, 0.5, 1.0), size=0.3)
+    W.area_light("MoonRim", pc + up * 0.12 + side * 0.35 + axis * 0.25, pc, 1.6, (0.5, 0.65, 1.0), size=0.15)
+    W.area_light("Fill", pc + up * 0.2 - side * 0.4 + axis * 0.1, pc, 0.45, (0.75, 0.7, 0.8), size=0.4)
+    leds_on("R", 30, 0.4)
+    co = [float(x) for x in _o.environ.get("COFF", "0.07,-0.30,0.02").split(",")]
+    cam = shoot(tuple(co), rc * float(_o.environ.get("BTW", "0.6")) + pc * (1 - float(_o.environ.get("BTW", "0.6"))), float(_o.environ.get("LENS", "50")), float(_o.environ.get("ANG", "0")), 4.5)
+elif S == "11_bedtop":   # overhead: the whole person asleep on their back, ring hand resting at the side
+    import os as _o
+    for o in list(bpy.data.objects):
+        if o.type == 'LIGHT': bpy.data.objects.remove(o)
+    LID = float(_o.environ.get("LID", "28"))
+    for sd in "LR":
+        for bn, a in (("orbicularis03." + sd, LID), ("orbicularis04." + sd, -LID * 0.25)):
+            if bn in rig.pose.bones:
+                pb = rig.pose.bones[bn]; pb.rotation_mode = 'XYZ'; pb.rotation_euler.x += math.radians(a)
+    hb_ = rig.pose.bones["neck02"]; hh_ = hb_.head.copy(); ht_ = math.radians(float(_o.environ.get("HEADTURN", "42")))
+    for bn_ in ("neck02", "neck03", "head"):  # turn the head about the vertical (standing) axis, in armature space
+        pb = rig.pose.bones[bn_]; pb.matrix = Matrix.Translation(hh_) @ Matrix.Rotation(ht_ / 3 * (1 + ["neck02", "neck03", "head"].index(bn_)) / 2, 4, 'Z') @ Matrix.Translation(-hh_) @ pb.matrix; bpy.context.view_layer.update()
+    print("HEAD fwd", [round(x, 2) for x in (rig.pose.bones["head"].matrix.to_3x3() @ Vector((0, 0, 1)))])
+    bpy.context.view_layer.update()
+    piv = bpy.data.objects.new("Lie", None); sc.collection.objects.link(piv)
+    for o in [o for o in bpy.data.objects if o.parent is None and o != piv and o.type in ('MESH', 'ARMATURE', 'EMPTY', 'CURVES', 'LIGHT')]:
+        o.parent = piv
+    piv.rotation_euler = (math.radians(-90), 0, 0); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); he = h.evaluated_get(dg); me = he.to_mesh(); mw = he.matrix_world
+    P_ = [mw @ v.co for v in me.vertices]; he.to_mesh_clear()
+    zmin = min(p.z for p in P_); zmax = max(p.z for p in P_); ymax = max(p.y for p in P_); cx = sum(p.x for p in P_) / len(P_)
+    headback = min(p.z for p in P_ if p.y > ymax - 0.2)
+    print("LIE z", round(zmin, 3), round(zmax, 3), "len", round(ymax, 3), "headback", round(headback, 3))
+    top = zmin + 0.012
+    def fabric(name, col, sheen=0.5, scale=600, bumpk=0.2):
+        m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+        b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = 0.88; b.inputs['Sheen Weight'].default_value = sheen
+        b.inputs['Sheen Tint'].default_value = (0.5, 0.6, 1.0, 1)
+        nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = bumpk
+        nt.links.new(nz.outputs['Fac'], bm.inputs['Height']); nt.links.new(bm.outputs['Normal'], b.inputs['Normal']); return m
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, ymax * 0.48, top - 0.11)); mt = bpy.context.active_object; mt.scale = (1.0, ymax + 0.55, 0.22)
+    bv = mt.modifiers.new("bv", 'BEVEL'); bv.width = 0.04; bv.segments = 6; mt.data.materials.append(fabric("Sheet", (0.02, 0.026, 0.045))); bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, ymax - 0.06, headback - 0.045)); pw = bpy.context.active_object; pw.scale = (0.62, 0.34, 0.12)
+    pb_ = pw.modifiers.new("bv", 'BEVEL'); pb_.width = 0.05; pb_.segments = 4; pw.modifiers.new("ss", 'SUBSURF').levels = 2; pw.modifiers[-1].render_levels = 2; pw.data.materials.append(fabric("Pillow", (0.06, 0.07, 0.1))); bpy.ops.object.shade_smooth()
+    # blanket over the legs: a grid dropped onto body + bed by ray casts, then softened
+    BY = float(_o.environ.get("BLANKY", "0.62"))
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=110, y_subdivisions=90, size=1, location=(cx, (BY - 0.08) / 2, zmax + 0.3)); bl = bpy.context.active_object
+    bl.scale = (1.06, BY + 0.08, 1); bpy.ops.object.transform_apply(scale=True)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    import numpy as np
+    nx_, ny_ = 112, 92; Hh = np.full((ny_, nx_), top); vv = list(bl.data.vertices); wps = [bl.matrix_world @ v.co for v in vv]
+    xs_ = sorted(set(round(p.x, 5) for p in wps)); ys_ = sorted(set(round(p.y, 5) for p in wps)); nx_, ny_ = len(xs_), len(ys_); Hh = np.full((ny_, nx_), top)
+    ix_ = {x: i for i, x in enumerate(xs_)}; iy_ = {y: i for i, y in enumerate(ys_)}
+    for p in wps:
+        hit, loc, nrm, idx, ob, _ = sc.ray_cast(dg, p - Vector((0, 0, 0.003)), Vector((0, 0, -1)), distance=2.0)
+        if hit: Hh[iy_[round(p.y, 5)], ix_[round(p.x, 5)]] = max(top, loc.z)
+    raw = Hh.copy(); D = Hh.copy()
+    for _ in range(7):  # dilate: the blanket bridges between the legs instead of wrapping them
+        P2 = np.pad(D, 1, mode='edge'); D = np.max([P2[1:-1, 1:-1], P2[:-2, 1:-1], P2[2:, 1:-1], P2[1:-1, :-2], P2[1:-1, 2:]], axis=0)
+    for _ in range(30):
+        P2 = np.pad(D, 1, mode='edge'); D = (P2[1:-1, 1:-1] * 2 + P2[:-2, 1:-1] + P2[2:, 1:-1] + P2[1:-1, :-2] + P2[1:-1, 2:]) / 6
+    D = np.maximum(D, raw + 0.012) + 0.006
+    inv_ = bl.matrix_world.inverted()
+    y0_ = min(ys_); y1_ = max(ys_)
+    for v, p in zip(vv, wps):
+        z_ = D[iy_[round(p.y, 5)], ix_[round(p.x, 5)]]; r_ = raw[iy_[round(p.y, 5)], ix_[round(p.x, 5)]]
+        e_ = max(0.0, (p.y - (y1_ - 0.09)) / 0.09)  # top edge: tuck down towards the body, uneven hem
+        z_ = z_ * (1 - 0.3 * e_ * e_) + (r_ + 0.012) * 0.3 * e_ * e_
+        yy_ = p.y - e_ * e_ * (0.02 + 0.016 * math.sin(p.x * 9 + 0.7))
+        v.co = inv_ @ Vector((p.x, yy_, z_))
+    tx = bpy.data.textures.new("bfold", 'CLOUDS'); tx.noise_scale = 0.09; dd = bl.modifiers.new("d", 'DISPLACE'); dd.texture = tx; dd.strength = 0.012
+    bl.modifiers.new("ss", 'SUBSURF').levels = 1; so = bl.modifiers.new("so", 'SOLIDIFY'); so.thickness = 0.006
+    bl.data.materials.append(fabric("Blanket", (0.025, 0.035, 0.07), 0.7, 300, 0.3)); bpy.ops.object.shade_smooth()
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
+    C_ = Vector((cx, ymax * 0.5, top))
+    sp = bpy.data.lights.new("MoonSpot", 'SPOT'); sp.energy = float(_o.environ.get("MOONW", "260")); sp.color = (0.5, 0.64, 1.0); sp.spot_size = math.radians(38); sp.spot_blend = 0.9; sp.shadow_soft_size = 0.25
+    so_ = bpy.data.objects.new("MoonSpot", sp); sc.collection.objects.link(so_); so_.location = C_ + Vector((1.4, 0.4, 2.2)); W.look_at(so_, C_ + Vector((-0.05, 0.25, 0)))
+    W.area_light("MoonRim", C_ + Vector((-1.2, 0.9, 0.7)), C_, 12.0, (0.5, 0.65, 1.0), size=0.5)
+    W.area_light("Warm", C_ + Vector((-0.8, -0.9, 1.0)), C_, 3.0, (1.0, 0.72, 0.5), size=0.6)
+    leds_on("R", 40, 0.5)
+    co = [float(x) for x in _o.environ.get("COFF", "0.35,0.0,2.3").split(",")]
+    cp = C_ + Vector(co); tg = C_ + Vector((float(_o.environ.get("TX", "0")), float(_o.environ.get("TY", "0")), 0))
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); sc.collection.objects.link(cam); sc.camera = cam
+    f_ = (tg - cp).normalized(); r_ = f_.cross(Vector((0, 1, 0))).normalized(); u_ = r_.cross(f_)
+    rl_ = math.radians(float(_o.environ.get("ROLL", "0"))); r_, u_ = r_ * math.cos(rl_) + u_ * math.sin(rl_), u_ * math.cos(rl_) - r_ * math.sin(rl_)
+    cam.matrix_world = Matrix.Translation(cp) @ Matrix((r_, u_, -f_)).transposed().to_4x4(); cam.data.lens = float(_o.environ.get("LENS", "35"))
+    cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 36
+    cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (tg - cp).length; cam.data.dof.aperture_fstop = 4.0
+elif S == "10_walk":   # walking: camera beside the body at hip height, framed on the swinging hand
+    import os as _o
+    for o in list(bpy.data.objects):
+        if o.type == 'LIGHT' and o.name.startswith(("Key", "Rim")): bpy.data.objects.remove(o)
+    hip = W.bone_world(rig, "pelvis.L")[0] if "pelvis.L" in rig.pose.bones else wr + Vector((0, 0, 0.1))
+    co = [float(x) for x in _o.environ.get("COFF", "0.62,-0.25,0.05").split(",")]
+    cp = pc + Vector(co); tw = float(_o.environ.get("TGTW", "0.2")); tgt = pc * (1 - tw) + hip * tw
+    if _o.environ.get("CAMHIP"):  # fixed camera on the body (not following the hand)
+        base = W.bone_world(rig, "spine05")[0]; cp = base + Vector(co); tgt = base + Vector((0, float(_o.environ.get("TY", "0")), float(_o.environ.get("TZ", "-0.08"))))
+    if _o.environ.get("LEVEL"): tgt = Vector((tgt.x, tgt.y, cp.z))  # level camera: no pitch, so the body stays upright
+    cam = W.camera("Cam", cp, tgt, lens=float(_o.environ.get("LENS", "42")))
+    cam.data.shift_y = float(_o.environ.get("SHIFTY", "0")); cam.data.shift_x = float(_o.environ.get("SHIFTX", "0"))
+    cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (pc - cp).length; cam.data.dof.aperture_fstop = 3.2
+    W.area_light("WKey", pc + Vector((0.5, -0.6, 0.7)), pc, 30.0, (1.0, 0.93, 0.85), size=0.5)
+    W.area_light("WRim", pc + Vector((-0.4, 0.7, 0.4)), pc, 18.0, (0.45, 0.75, 1.0), size=0.4)
+    W.area_light("WFill", pc + Vector((0.8, 0.2, -0.1)), pc, 3.0, (0.8, 0.8, 0.9), size=0.6)
+elif S == "8_off":       # teardown start: the ring slides off the finger (RPOS 0 on .. 1 at tip .. >1 beyond), HIDE_RING for a clean plate
+    import os as _o
+    t_ = float(_o.environ.get("RPOS", "0")); tilt = math.radians(float(_o.environ.get("RTILT", "0")))
+    h2, t2, _ = W.bone_world(rig, "finger2-2.L"); h3, t3, _ = W.bone_world(rig, "finger2-3.L")
+    pts = [rc, (h2 + t2) / 2, (h3 + t3) / 2, t3 - (t3 - h3).normalized() * 0.002]
+    pts.append(pts[-1] + (t3 - h3).normalized() * 0.022)
+    i_ = min(int(t_ * 2), 3) if t_ < 1.5 else 3; u_ = t_ * 2 - i_
+    i_ = max(0, min(3, i_)); u_ = max(0.0, min(1.0, t_ * 2 - i_)) if t_ < 2 else 1.0
+    P = pts[i_].lerp(pts[i_ + 1], u_); d_ = (pts[min(i_ + 1, 4)] - pts[i_]).normalized()
+    for o, k in leds: o.parent = ring; o.matrix_parent_inverse = ring.matrix_world.inverted()
+    ru = (up - d_ * up.dot(d_)).normalized(); rs = ru.cross(d_)
+    sc_ = 1.0
+    if t_ < 1.0:  # stay on the finger: centre the ring in the real skin cross-section and open it over the knuckle
+        c_, ds_, nh_ = section(P, d_)
+        if nh_ >= 66: P = c_; sc_ = max(1.0, (ds_[-1] + 0.0004) / r_in)
+        print("SLIDE", round(t_, 2), "hits", nh_, "scale", round(sc_, 3))
+    M = Matrix((rs, ru, d_)).transposed().to_4x4() @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Diagonal((sc_, sc_, 1, 1)); M.translation = P; ring.matrix_world = M
+    leds_on("G", 30 if t_ > 1.6 else 0, 0.2)
+    if _o.environ.get("HIDE_RING"):
+        ring.hide_render = True
+        for o, k in leds: o.hide_render = True
+    if _o.environ.get("HIDE_HAND"):  # ring alone on black (hero reveal)
+        keep = {ring} | {o for o, k in leds}
+        def _under(o):
+            while o is not None:
+                if o in keep: return True
+                o = o.parent
+            return False
+        for o in bpy.data.objects:
+            if o.type in ('MESH', 'CURVE', 'CURVES') and not _under(o): o.hide_render = True
+    tw_ = float(_o.environ.get("TGTW", "0.6")); tgt_ = rc * (1 - tw_) + pts[4] * tw_
+    co = [float(x) for x in _o.environ.get("COFF", "0.12,-0.14,-0.02").split(",")]
+    cam = shoot(tuple(co), tgt_, float(_o.environ.get("LENS", "50")), 90, 5.6)
+    if _o.environ.get("FILLW"):
+        W.area_light("CamFill", rc + Vector(co) * 1.3 + Vector((0, 0, 0.12)), rc, float(_o.environ["FILLW"]), (1.0, 0.92, 0.84), size=0.12)
+        W.area_light("CamRim", rc - Vector(co) * 1.5 + Vector((0, 0, 0.1)), rc, float(_o.environ["FILLW"]) * 1.4, (0.5, 0.78, 1.0), size=0.1)
+    cam.data.dof.focus_distance = (P - cam.matrix_world.translation).length
+    FALL_ = float(_o.environ.get("FALL", "0"))
+    if FALL_ > 0:  # the ring drops off the fingertip and tumbles; the camera tilts down after it
+        u = FALL_; e = u * u * (3 - 2 * u)
+        c0 = cam.matrix_world.translation.copy(); P0 = ring.matrix_world.translation.copy()
+        drop = Vector((0, 0, -1)) * (float(_o.environ.get("FDROP", "0.16")) * u * u) + d_ * 0.03 * u
+        P1 = P0 + drop; cp = c0 + drop * float(_o.environ.get("FCAM", "0.62"))
+        w_ = min(1.0, u * 1.6); w_ = w_ * w_ * (3 - 2 * w_); tg = tgt_.lerp(P1, w_)
+        cam.matrix_world = Matrix.Translation(cp) @ cam_basis(tg - cp, axis, 90).to_4x4()
+        R = cam.matrix_world.to_3x3(); cu, cb, cr = R.col[1].normalized(), R.col[2].normalized(), R.col[0].normalized()
+        at = (cu * math.cos(math.radians(12)) + cb * math.sin(math.radians(12))).normalized()
+        q0 = M.to_quaternion(); zw = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+        q1 = zw.rotation_difference(at) @ q0
+        q = Quaternion(cr, 2 * math.pi * e) @ q0.slerp(q1, e)
+        ring.matrix_world = Matrix.Translation(P1) @ q.to_matrix().to_4x4()
+        cam.data.dof.focus_distance = (P1 - cp).length
+        cv = (cp - P1).normalized()
+        W.area_light("FallKey", P1 + cv * 0.12 + cu * 0.08 + cr * 0.05, P1, 1.0 * e + 0.2, (1.0, 0.95, 0.9), size=0.1)
+        W.area_light("FallRim", P1 - cv * 0.12 + cu * 0.06 - cr * 0.06, P1, 2.4 * e + 0.2, (0.55, 0.8, 1.0), size=0.08)
+        print("FALL", round(u, 2), tuple(round(x, 3) for x in P1))
+
+# ---- real 3D camera move: ANIM='[{"f":1,"off":[..],"tgt":{"rc":1},"lens":70,"ang":90,"fstop":6}, ...]'
+import os, json
+ANIM = os.environ.get("ANIM")
+if ANIM:
+    keys = json.loads(ANIM); cam = sc.camera; cam.data.shift_x = cam.data.shift_y = 0; cam.rotation_mode = 'QUATERNION'
+    TG = {"rc": rc, "pc": pc, "tip": W.bone_world(rig, "finger2-3.L")[0], "wr": wr}
+    prevq = None
+    for k in keys:
+        tgt = sum((TG[n] * w_ for n, w_ in k["tgt"].items()), Vector()) / sum(k["tgt"].values())
+        o_ = k["off"]; cp = tgt + up * o_[0] + side * o_[1] + axis * o_[2]
+        q = cam_basis(tgt - cp, axis, k.get("ang", 90)).to_quaternion()
+        if prevq is not None and prevq.dot(q) < 0: q.negate()
+        prevq = q
+        cam.location = cp; cam.rotation_quaternion = q; cam.data.lens = k["lens"]
+        cam.data.dof.focus_distance = (tgt - cp).length; cam.data.dof.aperture_fstop = k.get("fstop", 6)
+        for path in ("location", "rotation_quaternion"): cam.keyframe_insert(path, frame=k["f"])
+        cam.data.keyframe_insert("lens", frame=k["f"]); cam.data.dof.keyframe_insert("focus_distance", frame=k["f"])
+    sc.frame_start, sc.frame_end = keys[0]["f"], keys[-1]["f"]; sc.render.fps = int(os.environ.get("FPS", "15"))
+    sc.render.use_persistent_data = True
+    if os.environ.get("FRAMES"): sc.frame_start, sc.frame_end = map(int, os.environ["FRAMES"].split("-"))
+    sc.frame_step = int(os.environ.get("STEP", "1"))
+    sc.frame_set(sc.frame_start)
+from bpy_extras.object_utils import world_to_camera_view
+import json
+bpy.context.view_layer.update()
+def scr(p_):
+    u_, v_, _ = world_to_camera_view(sc, sc.camera, p_); return [round(u_ * 1080), round((1 - v_) * 1920)]
+tipp = W.bone_world(rig, "finger2-3.L")[0]
+json.dump({"ring": scr(rc), "ring_in": scr(rc - rup * r_in), "vessel": scr((rc + tipp) / 2 - rup * 0.004), "ax_x": scr(rc + rsd * 0.022), "ax_y": scr(rc + rup * 0.022), "ax_z": scr(rc + rax * 0.022), "ring_top": scr(rc + rup * (r_in + 0.0025)), "ring_bot": scr(rc - rup * (r_in + 0.0005))}, open(OUT[:-4] + ".json" if OUT.endswith(".png") else OUT + ".json", "w"))
+sc.render.filepath = OUT
+if os.environ.get("MATTE"):  # ring-only white matte; everything else is a holdout so the hand still hides the ring where it covers it
+    def _mk(name, holdout):
+        m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial")
+        if holdout: n = nt.nodes.new("ShaderNodeHoldout")
+        else: n = nt.nodes.new("ShaderNodeEmission"); n.inputs[0].default_value = (1, 1, 1, 1); n.inputs[1].default_value = 1.0
+        nt.links.new(n.outputs[0], o.inputs[0]); return m
+    HO, EM = _mk("MHold", True), _mk("MEm", False)
+    def _isring(o):
+        while o is not None:
+            if o == ring: return True
+            o = o.parent
+        return False
+    for o in bpy.data.objects:
+        if not hasattr(o.data, "materials") or o.data is None: continue
+        mm = EM if _isring(o) else HO
+        if len(o.data.materials) == 0: o.data.materials.append(mm)
+        for i_ in range(len(o.data.materials)): o.data.materials[i_] = mm
+        if not _isring(o) and o.type == "LIGHT": pass
+    sc.render.film_transparent = True; sc.cycles.samples = 6; sc.cycles.use_denoising = False
+if ANIM:
+    seq = []
+    for fr in range(sc.frame_start, sc.frame_end + 1):
+        sc.frame_set(fr); seq.append({"ring": scr(rc), "ring_in": scr(rc - rup * r_in), "vessel": scr((rc + tipp) / 2 - rup * 0.004)})
+    json.dump(seq, open(OUT + ".json", "w")); sc.frame_set(sc.frame_start)
+    sc.render.filepath = OUT + "/f_####"; bpy.ops.render.render(animation=True); print("DONE", OUT); raise SystemExit
+bpy.ops.render.render(write_still=True)
+print("DONE", OUT)
