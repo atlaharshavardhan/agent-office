@@ -478,9 +478,9 @@ elif S == "12_tear":     # teardown ON the finger: sensor band stays on the skin
     R = r_in; Wd = WIDTH
     layers = [  # name, r0, r1, width, material, gap, slide (x width), lift
         ("TSensor", R, R + 0.0005, Wd * 0.92, M_SENS, None, 0.0, 0.0),
-        ("TBattery", R + 0.0005, R + 0.0011, Wd * 0.8, M_BAT, 0.004, 1.35, 0.0010),
-        ("TBoard", R + 0.0011, R + 0.0017, Wd * 0.85, M_PCB, None, 2.7, 0.0016),
-        ("TShell", R + 0.0017, R + THICK, Wd, ti, None, 4.05, 0.0022)]
+        ("TBattery", R + 0.0005, R + 0.0011, Wd * 0.8, M_BAT, 0.004, 0.015, 0.0010),
+        ("TBoard", R + 0.0011, R + 0.0017, Wd * 0.85, M_PCB, None, 0.028, 0.0016),
+        ("TShell", R + 0.0017, R + THICK, Wd, ti, None, 0.041, 0.0022)]
     def ease(t): t = min(max(t, 0), 1); return t * t * (3 - 2 * t)
     for name, r0, r1, w, mat, gap, slide, lift in layers:
         o = _band(name, r0, r1, w, mat, gap)
@@ -497,9 +497,9 @@ elif S == "12_tear":     # teardown ON the finger: sensor band stays on the skin
         e = ease(EXP)
         sc_ = 1 + (lift / r1) * e
         for c in kids: c.parent = o
-        o.matrix_world = RM @ Matrix.Translation((0, 0, Wd * slide * e)) @ Matrix.Scale(sc_, 4)
+        o.matrix_world = RM @ Matrix.Translation((0, slide * e, 0)) @ Matrix.Rotation(math.radians(float(_o.environ.get("TILT", "65"))) * e * (slide > 0), 4, "X") @ Matrix.Scale(sc_, 4)
     leds_on("G", 40, 0.3)
-    shoot(tuple(float(x) for x in _o.environ.get("COFF", "0.13,-0.15,-0.02").split(",")), rc + rax * (WIDTH * 1.9 * ease(EXP)), float(_o.environ.get("LENS", "85")), 90, 5.6, (540, 900))
+    shoot(tuple(float(x) for x in _o.environ.get("COFF", "0.16,-0.17,-0.03").split(",")), rc + rup * (0.021 * ease(EXP)), float(_o.environ.get("LENS", "85")), 90, 5.6, (540, 900))
 elif S == "8_off":       # teardown start: the ring slides off the finger (RPOS 0 on .. 1 at tip .. >1 beyond), HIDE_RING for a clean plate
     import os as _o
     t_ = float(_o.environ.get("RPOS", "0")); tilt = math.radians(float(_o.environ.get("RTILT", "0")))
