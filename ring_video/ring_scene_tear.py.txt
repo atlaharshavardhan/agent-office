@@ -482,6 +482,16 @@ elif S == "12_tear":     # teardown ON the finger: sensor band stays on the skin
         ("TBoard", R + 0.0011, R + 0.0017, Wd * 0.85, M_PCB, None, 0.028, 0.0016),
         ("TShell", R + 0.0017, R + THICK, Wd, ti, None, 0.041, 0.0022)]
     def ease(t): t = min(max(t, 0), 1); return t * t * (3 - 2 * t)
+    _pts = [rc, b2t, W.bone_world(rig, "finger2-2.L")[1], W.bone_world(rig, "finger2-3.L")[1]]
+    _td = (_pts[-1] - _pts[-2]).normalized(); _pts.append(_pts[-1] + _td * 0.2)
+    _seg = [(_pts[i + 1] - _pts[i]).length for i in range(len(_pts) - 1)]; L_TIP = sum(_seg[:3])
+    print("FINGER ring->tip mm", round(L_TIP * 1000, 1))
+    def along(d):
+        for i, sl in enumerate(_seg):
+            if d <= sl or i == len(_seg) - 1:
+                t_ = d / sl; return _pts[i].lerp(_pts[i + 1], t_), (_pts[i + 1] - _pts[i]).normalized()
+            d -= sl
+    BEY = [float(x) for x in _o.environ.get("BEYOND", "0.012,0.027,0.043").split(",")]
     for name, r0, r1, w, mat, gap, slide, lift in layers:
         o = _band(name, r0, r1, w, mat, gap)
         kids = []
@@ -497,9 +507,31 @@ elif S == "12_tear":     # teardown ON the finger: sensor band stays on the skin
         e = ease(EXP)
         sc_ = 1 + (lift / r1) * e
         for c in kids: c.parent = o
-        o.matrix_world = RM @ Matrix.Translation((0, slide * e, 0)) @ Matrix.Rotation(math.radians(float(_o.environ.get("TILT", "65"))) * e * (slide > 0), 4, "X") @ Matrix.Scale(sc_, 4)
+        if slide > 0:
+            k_ = {"TBattery": 0, "TBoard": 1, "TShell": 2}[name]; pos, tg = along((L_TIP + BEY[k_]) * e)
+            u_ = (rup - tg * rup.dot(tg)).normalized(); s_ = u_.cross(tg)
+            M_ = Matrix((s_, u_, tg)).transposed().to_4x4(); M_.translation = pos
+            o.matrix_world = M_ @ Matrix.Rotation(math.radians(float(_o.environ.get("SPIN", "0")) * (k_ + 1)) * e, 4, "Y") @ Matrix.Scale(sc_, 4)
+        else:
+            o.matrix_world = RM
     leds_on("G", 40, 0.3)
-    shoot(tuple(float(x) for x in _o.environ.get("COFF", "0.16,-0.17,-0.03").split(",")), rc + rup * (0.021 * ease(EXP)), float(_o.environ.get("LENS", "85")), 90, 5.6, (540, 900))
+    if _o.environ.get("RIM"):  # edge glow: strong cool rims behind the ring layers + a soft blue backdrop glow
+        tc = rc + rup * 0.021
+        W.area_light("TRimA", tc - side * 0.16 + up * 0.10 - axis * 0.06, tc, float(_o.environ.get("RIM")), (0.55, 0.8, 1.0), size=0.05)
+        W.area_light("TRimB", tc + up * 0.22 + axis * 0.08, tc, float(_o.environ.get("RIM")) * 0.6, (0.7, 0.88, 1.0), size=0.04)
+        if _o.environ.get("BGGLOW"):
+          bpy.ops.mesh.primitive_plane_add(size=1, location=tc - (rc + up * 0.06 - side * 0.21 - axis * 0.03 - tc).normalized() * 0.35)
+          bg = bpy.context.active_object; bg.scale = (0.6, 0.6, 1); W.look_at(bg, tc)
+          gm = bpy.data.materials.new("BgGlow"); gm.use_nodes = True; nt = gm.node_tree; nt.nodes.clear(); out = nt.nodes.new("ShaderNodeOutputMaterial")
+          em = nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (0.05, 0.12, 0.3, 1)
+          gr = nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type = 'SPHERICAL'; tco = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs['Scale'].default_value = (2, 2, 2)
+          nt.links.new(tco.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], gr.inputs[0])
+          mt = nt.nodes.new("ShaderNodeMath"); mt.operation = 'MULTIPLY'; mt.inputs[1].default_value = 0.9
+          nt.links.new(gr.outputs['Fac'], mt.inputs[0]); nt.links.new(mt.outputs[0], em.inputs[1]); nt.links.new(em.outputs[0], out.inputs[0])
+          bg.data.materials.append(gm)
+          for a_ in ("visible_diffuse", "visible_shadow", "visible_glossy"): setattr(bg, a_, False)
+    _mid = along((L_TIP + 0.02) * float(_o.environ.get("MIDK", "0.5")) * ease(EXP))[0] if ease(EXP) > 0 else rc
+    shoot(tuple(float(x) for x in _o.environ.get("COFF", "0.16,-0.17,-0.03").split(",")), _mid, float(_o.environ.get("LENS", "85")), 90, 5.6, (540, 900))
 elif S == "8_off":       # teardown start: the ring slides off the finger (RPOS 0 on .. 1 at tip .. >1 beyond), HIDE_RING for a clean plate
     import os as _o
     t_ = float(_o.environ.get("RPOS", "0")); tilt = math.radians(float(_o.environ.get("RTILT", "0")))
