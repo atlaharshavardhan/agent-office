@@ -1,0 +1,67 @@
+# Inside the finger: blood vessel tunnel, red cells, three green sensor lights shining in from above
+import bpy, sys, math, random
+from mathutils import Vector
+a = sys.argv[sys.argv.index("--")+1:]; OUT=a[0]; RES=int(a[1]); SAMP=int(a[2]); FR=[int(x) for x in a[3].split(",")]
+bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; random.seed(7)
+def mat(n, col, rough=.35, sss=0., em=None, es=0., coat=0.):
+    m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=rough
+    b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(.3,.08,.05); b.inputs["Coat Weight"].default_value=coat
+    if em: b.inputs["Emission Color"].default_value=(*em,1); b.inputs["Emission Strength"].default_value=es
+    return m
+wall=mat("wall",(.42,.035,.028),.62,.0)
+nt=wall.node_tree; no=nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value=2.2; no.inputs["Detail"].default_value=6
+bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=.55; bp.inputs["Distance"].default_value=.12
+nt.links.new(no.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],nt.nodes["Principled BSDF"].inputs["Normal"])
+L=26; NU,NV=96,200; V=[];F=[]
+for j in range(NV):
+    y=-3+L*j/(NV-1); cx=.55*math.sin(max(0,y-4)*.16); cz=.35*math.sin(max(0,y-3)*.13)
+    for i in range(NU):
+        t=2*math.pi*i/NU; r=1.55+.07*math.sin(3*t+y*.9)+.05*math.sin(5*t-y*1.7)+.05*math.sin(y*2.2)
+        V.append((cx+r*math.cos(t),y,cz+r*math.sin(t)))
+for j in range(NV-1):
+    for i in range(NU): F.append((j*NU+i,j*NU+(i+1)%NU,(j+1)*NU+(i+1)%NU,(j+1)*NU+i))
+me=bpy.data.meshes.new("t"); me.from_pydata(V,[],F); o=bpy.data.objects.new("Tube",me); sc.collection.objects.link(o); me.materials.append(wall)
+for p in me.polygons: p.use_smooth=True
+# biconcave red cell
+prof=[(0,.045),(.1,.05),(.2,.085),(.28,.105),(.34,.085),(.37,.04),(.375,0)]; prof=prof+[(r,-z) for r,z in prof[-2::-1]]
+vs=[];fs=[];n=32
+for r,z in prof:
+    for i in range(n): vs.append((max(r,.001)*math.cos(2*math.pi*i/n),max(r,.001)*math.sin(2*math.pi*i/n),z))
+for j in range(len(prof)-1):
+    for i in range(n): fs.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
+cm=bpy.data.meshes.new("rbc"); cm.from_pydata(vs,[],fs); cm.materials.append(mat("rbc",(.62,.02,.018),.3,.25,coat=.5))
+for p in cm.polygons: p.use_smooth=True
+cells=[]
+for k in range(120):
+    ob=bpy.data.objects.new("c%d"%k,cm); sc.collection.objects.link(ob); ob.modifiers.new("s","SUBSURF").render_levels=1
+    r=1.15*math.sqrt(random.uniform(.10,1)); t=random.uniform(0,2*math.pi); y=random.uniform(1.6,20)
+    ob.scale=[random.uniform(.6,.85)]*3
+    cells.append((ob,r,t,y,[random.uniform(0,6.28) for _ in range(3)],[random.uniform(-.03,.03) for _ in range(3)],random.uniform(.05,.08)))
+def place(f):
+    for ob,r,t,y,ro,dr,sp in cells:
+        yy=1.6+((y-1.6+sp*f)%18.4); cx=.55*math.sin(max(0,yy-4)*.16); cz=.35*math.sin(max(0,yy-3)*.13)
+        ob.location=(cx+r*math.cos(t),yy,cz+r*math.sin(t)); ob.rotation_euler=[ro[i]+dr[i]*f for i in range(3)]
+# three sensor windows set into the top wall + their light beams
+g=mat("led",(.1,1,.4),em=(.10,1,.38),es=1.6)
+for x in (-.62,0,.62):
+    z=math.sqrt(1.5**2-x*x)-.05
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(x,4.6,z)); q=bpy.context.object; q.scale=(.34,.42,.05); q.rotation_euler=(0,x/1.5,0); q.data.materials.append(g)
+    bv=q.modifiers.new("b","BEVEL"); bv.width=.05; bv.segments=4
+    ld=bpy.data.lights.new("s","SPOT"); ld.energy=1500; ld.color=(.04,1,.25); ld.spot_size=.6; ld.spot_blend=.5; ld.shadow_soft_size=.06
+    lo=bpy.data.objects.new("s",ld); sc.collection.objects.link(lo); lo.location=(x,4.6,z-.1); lo.rotation_euler=(0,0,0)
+def pt(loc,e,c,s=.5):
+    d=bpy.data.lights.new("p","POINT"); d.energy=e; d.color=c; d.shadow_soft_size=s; q=bpy.data.objects.new("p",d); sc.collection.objects.link(q); q.location=loc
+pt((0.2,.2,.5),60,(1,.6,.5)); pt((.5,13,.4),420,(1,.25,.16),.8)
+# haze so the beams read
+bpy.ops.mesh.primitive_cube_add(size=1,location=(0,10,0)); vb=bpy.context.object; vb.scale=(8,28,8); vm=bpy.data.materials.new("v"); vm.use_nodes=True; t=vm.node_tree; t.nodes.clear()
+s=t.nodes.new("ShaderNodeVolumePrincipled"); s.inputs["Density"].default_value=.03; s.inputs["Color"].default_value=(1,1,1,1); mo=t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(s.outputs[0],mo.inputs["Volume"]); vb.data.materials.append(vm)
+w=bpy.data.worlds.new("w"); sc.world=w; w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(0,0,0,1)
+cam=bpy.data.cameras.new("c"); co=bpy.data.objects.new("c",cam); sc.collection.objects.link(co); sc.camera=co; cam.lens=24; cam.clip_start=.01
+cam.dof.use_dof=True; cam.dof.focus_distance=4.4; cam.dof.aperture_fstop=1.4*.03
+cam.dof.aperture_fstop=8
+sc.render.engine="CYCLES"; sc.cycles.samples=SAMP; sc.cycles.use_denoising=True; sc.cycles.device="CPU"; sc.cycles.volume_bounces=0; sc.cycles.max_bounces=5
+sc.render.resolution_x=1080; sc.render.resolution_y=1920; sc.render.resolution_percentage=RES; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"
+for f in FR:
+    place(f); y=-.9+.035*f; co.location=(0,y,-.25); d=Vector((.05,y+5,.22))-co.location; co.rotation_euler=d.to_track_quat("-Z","Y").to_euler()
+    sc.render.filepath=OUT+"/i_%04d.png"%f; bpy.ops.render.render(write_still=True); print("DONE",f)
