@@ -1,0 +1,65 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { Hook, HK, SEC0, B0, SN0, FONT_CSS, Label } from "./RingShortV8";
+import W7 from "./words7.json";
+
+/* Hook (6.9 s) + blood part (6.3 s): light goes in -> blood absorbs it -> what comes back changes -> heartbeat */
+export const HB_TOTAL = HK + 190;
+const A0 = 265; // vo7 frame where "The optical sensor..." starts
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const L = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const G = (sec: number) => sec * 30 - A0;
+const S2 = Math.round(G(11.46)), S3 = Math.round(G(12.79)), S4 = Math.round(G(14.03)), END = HB_TOTAL - HK;
+const words = (W7 as { w: string; s: number; e: number }[]).filter((w) => w.s > 8.8 && w.s < 15).map((w) => ({ w: w.w, s: G(w.s), e: G(w.e) }));
+const HL = new Set(["green", "light", "blood", "reflected", "heartbeat."]);
+const chunks: number[][] = []; { let c: number[] = []; words.forEach((w, i) => { c.push(i); if (c.length === 3 || /[.,]$/.test(w.w)) { chunks.push(c); c = []; } }); if (c.length) chunks.push(c); }
+
+const Caps: React.FC<{ g: number }> = ({ g }) => { let i = words.findIndex((w) => w.e + 3 > g); if (i < 0) i = words.length - 1; const ch = chunks.find((c) => c.includes(i))!;
+  return (<div style={{ position: "absolute", left: 60, right: 60, top: 1475, textAlign: "center", font: "800 70px I", lineHeight: 1.15 }}>
+    {ch.map((k) => { const w = words[k], on = g >= w.s - 1, p = c01((g - w.s + 1) / 4);
+      return <span key={k} style={{ display: "inline-block", margin: "0 10px", color: HL.has(w.w) ? "#50dcff" : "#f0f4f8", opacity: on ? 1 : 0, transform: `translateY(${(1 - p) * 18}px) scale(${0.85 + 0.15 * p})`, textShadow: "0 4px 16px rgba(0,0,0,.95), 0 0 4px #000, 0 0 30px rgba(0,0,0,.6)" }}>{w.w}</span>; })}</div>); };
+
+const Frame: React.FC<{ d: string; i: number }> = ({ d, i }) => <Img src={staticFile(`hook/vq${d}/${String(Math.max(0, Math.min(106, Math.round(i)))).padStart(3, "0")}.jpg`)} style={{ width: 1080, height: 1920 }} />;
+
+const Blood: React.FC = () => { const g = useCurrentFrame();
+  let d = "A", i = 0, s = 1, r = 0, x = 0, y = 0;
+  if (g < S2) { i = L(g, [0, 20, 48, S2], [2, 21, 58, 90]); s = L(g, [0, 18, 34, 50, S2], [1.32, 1.1, 1.2, 1.14, 1.28]); r = L(g, [0, 22, 46, S2], [-3, 1, 2.4, -1.5]); x = L(g, [0, 18, 46, S2], [70, 0, -20, 20]); }
+  else if (g < S3) { d = "B"; const u = g - S2; i = L(u, [0, S3 - S2], [40, 105]); s = L(u, [0, 14, S3 - S2], [1.3, 1.12, 1.3]); r = L(u, [0, 14, 28, S3 - S2], [-4, 3, -2.5, 2]); }
+  else if (g < S4) { const u = g - S3; i = L(u, [0, 21, S4 - S3], [64, 13, 0]); s = L(u, [0, 21, S4 - S3], [1.24, 1.08, 1.2]); r = L(u, [0, 21, S4 - S3], [2.5, -1, 0]); }
+  else { const u = g - S4; i = L(u, [0, END - S4], [72, 106]); s = L(u, [0, END - S4], [1.14, 1.4]); r = L(u, [0, END - S4], [2.5, -3]); }
+  // punch on every cut: quick zoom + blur, then settle
+  const cut = [0, S2, S3, S4].reduce((m, t) => Math.max(m, g >= t && g < t + 6 ? 1 - (g - t) / 6 : 0), 0);
+  const pre = [S2, S3, S4, 187].reduce((m, t) => Math.max(m, g < t && g >= t - 3 ? 1 - (t - 1 - g) / 3 : 0), 0);
+  const beats = [S4 + 4, S4 + 24], bt = beats.reduce((m, t) => Math.max(m, g >= t ? Math.exp(-(g - t) / 5) : 0), 0);
+  const z = s * (1 + 0.2 * cut * cut + 0.14 * pre + 0.035 * bt), bl = 9 * cut * cut + 7 * pre;
+  const T = (px: number, py: number) => { const a = (r * Math.PI) / 180, X = (px - 540) * z, Y = (py - 960) * z; return [540 + x + X * Math.cos(a) - Y * Math.sin(a), 960 + y + X * Math.sin(a) + Y * Math.cos(a)]; };
+  const ly = L(i, [0, 7, 14, 21], [255, 229, 206, 142]);
+  const bpm = Math.round(L(g, [S4, S4 + 16], [40, 72])), ha = c01((g - S4 - 2) / 5);
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${z})`, filter: bl > 0.3 ? `blur(${bl}px)` : undefined }}><Frame d={d} i={i} /></AbsoluteFill>
+    <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 62%, rgba(0,0,0,.55) 82%, rgba(0,0,0,.35))" }} />
+    {g < S2 && <Label f={g} p={T(418, ly)} dx={150} dy={190} text="GREEN LIGHT" t0={6} t1={17} />}
+    {g >= S2 && g < S3 && <div style={{ position: "absolute", left: 0, right: 0, top: 330, textAlign: "center", opacity: c01((g - S2 - 4) / 4), transform: `scale(${1.25 - 0.25 * c01((g - S2 - 4) / 5)})`, font: "800 44px I", letterSpacing: 4, color: "#fff", textShadow: "0 3px 16px #000, 0 0 30px #000" }}>BLOOD <span style={{ color: "#5dffa4" }}>ABSORBS</span> THE LIGHT</div>}
+    {g >= S3 && g < S4 && <Label f={g} p={T(664, ly)} dx={24} dy={215} text="LIGHT SENSOR" t0={S3 + 17} t1={S4 - 3} />}
+    {g >= S4 && <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.72) 26%, rgba(0,0,0,0) 44%)", opacity: ha }} />}
+    {g >= S4 && <div style={{ position: "absolute", left: 0, right: 0, top: 330, display: "flex", justifyContent: "center", alignItems: "center", gap: 34, opacity: ha, transform: `scale(${1.3 - 0.3 * ha})` }}>
+      <svg width={150} height={150} viewBox="0 0 24 24" style={{ transform: `scale(${1 + 0.28 * bt})`, filter: "drop-shadow(0 0 22px rgba(255,60,80,.85))" }}><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff4d62" /></svg>
+      <div style={{ font: "800 170px I", color: "#fff", lineHeight: 1, textShadow: "0 6px 30px rgba(0,0,0,.9)", fontVariantNumeric: "tabular-nums" }}>{bpm}<span style={{ font: "700 50px I", marginLeft: 14, color: "#d7ffe6" }}>BPM</span></div></div>}
+    <div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>
+    <Caps g={g} />
+  </AbsoluteFill>); };
+
+export const HookBlood: React.FC<{ cont?: boolean }> = ({ cont }) => (<AbsoluteFill style={{ background: "#000" }}><style>{FONT_CSS}</style>
+  <Hook />
+  <Sequence from={HK}><Blood /></Sequence>
+  <Audio src={staticFile("hook/hook_vo.mp3")} />
+  <Sequence from={SEC0} durationInFrames={HK - SEC0}><Audio src={staticFile("vo7.mp3")} startFrom={151} /></Sequence>
+  <Sequence from={HK} durationInFrames={187}><Audio src={staticFile("vo7.mp3")} startFrom={A0} /></Sequence>
+  <Sequence from={B0 - 1} durationInFrames={40}><Audio src={staticFile("el/hook_hit.mp3")} volume={0.8} /></Sequence>
+  <Sequence from={SN0 + 6} durationInFrames={30}><Audio src={staticFile("el/snap.mp3")} volume={0.7} /></Sequence>
+  {[40, 43, 46, 49, HK + 6, HK + S2 + 4, HK + S3 + 19].map((s) => <Sequence key={s} from={s} durationInFrames={15}><Audio src={staticFile("el/tick.mp3")} volume={0.35} /></Sequence>)}
+  {[S4 + 3, S4 + 23].map((s) => <Sequence key={"h" + s} from={HK + s} durationInFrames={24}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.6} /></Sequence>)}
+  {!cont && <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, HB_TOTAL - 8, HB_TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />}
+</AbsoluteFill>);
