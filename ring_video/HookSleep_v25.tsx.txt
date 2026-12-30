@@ -1,0 +1,88 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { FONT_CSS } from "./RingShortV8";
+import { HookWalk, HW_TOTAL, Cam } from "./HookWalk";
+import W7 from "./words7.json";
+
+/* Hook + blood + walking + sleep */
+export const Z0 = HW_TOTAL, ZL = 353, HS_TOTAL = Z0 + ZL;
+const A0 = 637; // vo7 frame at the start of the sleep part
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const L = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const words = (W7 as { w: string; s: number; e: number }[]).filter((w) => w.s > 21.2 && w.s < 33).map((w) => ({ w: w.w, s: w.s * 30 - A0, e: w.e * 30 - A0 }));
+const HL = new Set(["still", "heart", "rate", "awake.", "deep", "sleep.", "uneven", "dreaming,", "REM."]);
+const chunks: number[][] = []; { let c: number[] = []; words.forEach((w, i) => { c.push(i); if (c.length === 3 || /[.,:]$/.test(w.w)) { chunks.push(c); c = []; } }); if (c.length) chunks.push(c); }
+const Caps: React.FC<{ g: number }> = ({ g }) => { let i = words.findIndex((w) => w.e + 3 > g); if (i < 0) i = words.length - 1; const ch = chunks.find((c) => c.includes(i))!;
+  return (<div style={{ position: "absolute", left: 60, right: 60, top: 1475, textAlign: "center", font: "800 70px I", lineHeight: 1.15 }}>
+    {ch.map((k) => { const w = words[k], on = g >= w.s - 1, p = c01((g - w.s + 1) / 4);
+      return <span key={k} style={{ display: "inline-block", margin: "0 10px", color: HL.has(w.w) ? "#50dcff" : "#f0f4f8", opacity: on ? 1 : 0, transform: `translateY(${(1 - p) * 18}px) scale(${0.85 + 0.15 * p})`, textShadow: "0 4px 16px rgba(0,0,0,.95), 0 0 4px #000, 0 0 30px rgba(0,0,0,.6)" }}>{w.w}</span>; })}</div>); };
+
+const B = 44, C = 78, D = 113, E = 146, F = 170, G = 231, H = 276, I = 326; // cuts
+const pad = (i: number, m: number) => String(Math.max(0, Math.min(m, Math.round(i)))).padStart(3, "0");
+// picture with mirrored copies around it, so a tilted camera never shows a black edge
+const Tile: React.FC<{ src: string; f?: string }> = ({ src, f }) => <>{[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]].map(([x, y]) => <Img key={`${x},${y}`} src={staticFile(src)} style={{ position: "absolute", left: x * 1079, top: y * 1919, width: 1080, height: 1920, transform: `scale(${x ? -1 : 1},${y ? -1 : 1})`, filter: f }} />)}</>;
+const S: React.FC<{ i: number; f?: string }> = ({ i, f }) => <Tile src={`sleepf/s${pad(i, 133)}.jpg`} f={f} />;
+const V: React.FC<{ d: string; i: number }> = ({ d, i }) => <Tile src={`hook/vq${d}/${pad(i, 106)}.jpg`} />;
+const ring = (i: number) => [L(i, [0, 12, 36, 72, 132], [466, 470, 479, 494, 484]), L(i, [0, 12, 36, 72, 132], [1172, 1157, 1140, 1092, 1080])];
+
+const BEATS = [84, 99, 116, 126, 136, 178, 201, 224, 233, 243, 249, 262, 268, 282, 291, 296, 310, 318, 332, 338, 350]; // even and slow in deep sleep, uneven in REM
+const beat = (g: number) => BEATS.reduce((m, t) => Math.max(m, g >= t ? Math.exp(-(g - t) / 4.5) : 0), 0);
+// scrolling signal lines, newest point on the right
+const Line: React.FC<{ g: number; kind: "move" | "heart"; w: number; h: number; color: string }> = ({ g, kind, w, h, color }) => { const pts: string[] = [];
+  for (let k = 0; k <= 200; k++) { const t = g - (1 - k / 200) * 46; let y = 0;
+    if (kind === "move") { const a = 0.12 + 0.95 * L(t, [D - 2, D + 4, E - 6, E + 6], [0, 1, 0.8, 0]) - 0.1 * L(t, [E, E + 10], [0, 1]); y = a * (Math.sin(t * 1.9) * 0.55 + Math.sin(t * 3.7 + 1) * 0.35 + Math.sin(t * 0.8) * 0.2); }
+    else BEATS.forEach((b) => { const u = t - b; if (u > -3 && u < 7) y += -0.95 * Math.exp(-(u * u) / 0.5) + 0.35 * Math.exp(-((u - 1.6) ** 2) / 0.5) - 0.2 * Math.exp(-((u - 4.4) ** 2) / 1.6); });
+    pts.push(`${(k / 200) * w},${h / 2 + (y * h) / 2.15}`); }
+  return <svg width={w} height={h} style={{ overflow: "visible", filter: `drop-shadow(0 0 10px ${color})` }}><polyline points={pts.join(" ")} fill="none" stroke="rgba(0,0,0,.55)" strokeWidth={11} strokeLinejoin="round" /><polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={5} strokeLinejoin="round" /></svg>; };
+const Heart: React.FC<{ s: number; b: number }> = ({ s, b }) => <svg width={s} height={s} viewBox="0 0 24 24" style={{ transform: `scale(${1 + 0.26 * b})`, filter: "drop-shadow(0 0 16px rgba(255,60,80,.8))" }}><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff4d62" /></svg>;
+const Move: React.FC<{ s: number }> = ({ s }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#50dcff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 12px rgba(80,220,255,.8))" }}><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg>;
+const sh = "0 4px 18px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.7)";
+const Big: React.FC<{ g: number; t: number; end: number; text: string; color: string; size?: number }> = ({ g, t, end, text, color, size = 122 }) => { const p = c01((g - t) / 5); if (g < t || g >= end) return null;
+  return <div style={{ position: "absolute", left: 0, right: 0, top: 238, textAlign: "center", font: `800 ${size}px I`, letterSpacing: 2, color, opacity: p * c01((end - g) / 3), transform: `scale(${1.45 - 0.45 * p})`, textShadow: `${sh}, 0 0 60px ${color}66` }}>{text}</div>; };
+
+const Sleep: React.FC = () => { const g = useCurrentFrame(), k = (t: number, n = 6) => (g >= t && g < t + n ? 1 - (g - t) / n : 0), q = (t: number, n = 4) => (g < t && g >= t - n ? 1 - (t - 1 - g) / n : 0);
+  const b = beat(g); let shot: React.ReactNode = null;
+  if (g < B) { const i = g * 0.9, [rx, ry] = ring(i), n = k(0, 6), u = c01((g - 8) / 26), e = u * u * (3 - 2 * u), o = q(B); // face, then swoop down to the ring
+    shot = <Cam s={L(e, [0, 0.45, 1], [1.5, 1.18, 1.95]) + 0.9 * o * o} r={L(g, [0, 16, B], [-5, 2, -3])} fx={L(e, [0, 1], [760, rx])} fy={L(e, [0, 1], [560, ry])} dy={-420 * n * n} by={60 * n + 34 * Math.sin(Math.PI * u) * (u > 0 && u < 1 ? 0.6 : 0) + 7 * o} bx={7 * o}><S i={i} /></Cam>; }
+  else if (g < C) { const i = 40 + (g - B) * 0.9, [rx, ry] = ring(i), n = k(B), o = q(C); shot = <Cam s={L(g, [B, C], [2.7, 2.15]) * (1 + 0.3 * n * n)} r={L(g, [B, C], [7, -3])} fx={rx} fy={ry} cy={1010} dx={-420 * o * o} bx={8 * n + 60 * o}><S i={i} /></Cam>; }
+  else if (g < D) { const i = 72 + (g - C) * 0.9, [rx, ry] = ring(i), n = k(C), o = q(D); shot = <Cam s={L(g, [C, D], [1.55, 2.35]) * (1 + 0.03 * b) + 0.4 * o * o} r={L(g, [C, D], [-5, 4])} fx={rx + 40} fy={ry} cy={1010} dx={420 * n * n} bx={60 * n} by={8 * o}><S i={i} /></Cam>; }
+  else if (g < E) { const i = 20 + (g - D) * 2, [rx, ry] = ring(i), n = k(D), a = L(g, [D, D + 4, E - 6, E], [1, 1, 0.7, 0.1]); // moving: everything shakes
+    shot = <Cam s={2.5 + 0.25 * Math.sin(g * 0.5) + 0.5 * n * n} r={a * 9 * Math.sin(g * 0.95)} fx={rx} fy={ry} cy={1010} dx={a * 90 * Math.sin(g * 1.35)} dy={a * 55 * Math.sin(g * 1.9 + 1)} bx={a * 11 * Math.abs(Math.cos(g * 1.35))} by={6 * n}><S i={i} f="brightness(1.45) saturate(1.1) sepia(.18)" /></Cam>; }
+  else if (g < F) { const i = 88 + (g - E) * 0.6, [rx, ry] = ring(i), n = k(E), o = q(F, 7), z = L(g, [E, F], [1.35, 2.3]) * (1 + 2.6 * o * o); // still, then through the ring
+    shot = <Cam s={z + 0.3 * n * n} r={L(g, [E, F], [-3, 0])} fx={rx} fy={ry} cy={1010 - 50 * o} bx={9 * n + 8 * o} by={9 * n + 8 * o}><S i={i} f="brightness(.9)" /></Cam>; }
+  else if (g < G) { const n = k(F, 8), o = q(G); shot = <Cam s={L(g, [F, F + 30, G], [1.42, 1.08, 1.3]) * (1 + 0.5 * n * n + 0.04 * b)} r={L(g, [F, F + 30, G], [6, -2, 3])} dx={L(g, [F, G], [40, -40])} dy={-420 * o * o} bx={10 * n} by={10 * n + 60 * o}><V d="A" i={L(g, [F, G], [66, 104])} /></Cam>; }
+  else if (g < H) { const n = k(G), o = q(H); shot = <Cam s={L(g, [G, G + 18, H], [1.12, 1.34, 1.16]) * (1 + 0.09 * b) + 0.5 * o * o} r={L(g, [G, G + 12, G + 28, H], [-7, 5, -5, 6])} dy={360 * n * n} by={60 * n + 8 * o} bx={8 * o}><V d="B" i={L(g, [G, H], [20, 104])} /></Cam>; }
+  else if (g < I) { const i = 4 + (g - H) * 0.9, n = k(H, 7); shot = <Cam s={L(g, [H, I], [1.75, 1.4]) * (1 + 0.6 * n * n + 0.015 * b)} r={L(g, [H, I], [5, -3])} fx={L(g, [H, I], [800, 730])} fy={L(g, [H, I], [430, 520])} cy={960} bx={9 * n} by={9 * n}><S i={i} /></Cam>; }
+  else { const i = 50 + (g - I) * 0.9, n = k(I), o = 0; shot = <Cam s={L(g, [I, ZL], [2.15, 1.55]) + 0.5 * n * n + o} r={L(g, [I, ZL], [-6, 2])} fx={L(g, [I, ZL], [790, 700])} fy={L(g, [I, ZL], [450, 620])} dx={-420 * n * n} bx={60 * n}><S i={i} /></Cam>; }
+  const dream = L(g, [H + 4, H + 34], [0, 1]), deep = L(g, [F, F + 14, G - 4, G], [0, 1, 1, 0]);
+  const dots = dream > 0 ? Array.from({ length: 34 }, (_, j) => { const a = Math.sin(j * 91.7) * 0.5 + 0.5, c = Math.sin(j * 47.3 + 2) * 0.5 + 0.5, z = 6 + 16 * (Math.sin(j * 13.1) * 0.5 + 0.5), y = (1900 * c - (g - H) * (5 + 9 * a) + 3800) % 1900;
+    return <div key={j} style={{ position: "absolute", left: 1080 * a + 40 * Math.sin(g / 14 + j), top: y, width: z, height: z, borderRadius: "50%", background: j % 3 ? "#b79bff" : "#8fe6ff", opacity: dream * 0.6 * (0.5 + 0.5 * Math.sin(g / 5 + j)), filter: `blur(${z / 6}px)`, boxShadow: `0 0 ${z * 1.6}px ${j % 3 ? "#a07dff" : "#6fd8ff"}` }} />; }) : null;
+  const mv = c01((g - 50) / 5) * (g < F ? 1 : 0), hr = c01((g - 82) / 5);
+  const bpm = Math.round(g < E ? 64 : g < G ? L(g, [E, 205], [64, 52]) : L(g, [G, 240, 250, 264, 284, 300, 320, 338, ZL], [54, 66, 61, 73, 64, 70, 62, 68, 65]));
+  const top2 = L(g, [D - 2, D + 4], [250, 405]), label: React.CSSProperties = { font: "700 40px I", letterSpacing: 2, color: "#fff", textShadow: sh, whiteSpace: "nowrap" };
+  const hy = g < F ? top2 + 128 * (g < F ? 1 : 0) : 405;
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>{shot}
+    {dream > 0 && <AbsoluteFill style={{ background: "radial-gradient(circle at 60% 45%, rgba(150,110,255,.30), rgba(60,40,170,.34) 60%, rgba(20,10,70,.5))", mixBlendMode: "screen", opacity: dream }} />}{dots}
+    {deep > 0 && <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 55%, rgba(10,20,70,0) 25%, rgba(8,14,60,.55))", opacity: deep }} />}
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, rgba(0,0,0,${g < 48 ? 0.2 : 0.72}) 0%, rgba(0,0,0,${g < 48 ? 0 : 0.5}) 24%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, rgba(0,0,0,.45))` }} />
+    <Big g={g} t={127} end={E + 2} text="AWAKE" color="#ffd166" />
+    <Big g={g} t={201} end={G - 2} text="DEEP SLEEP" color="#7fb2ff" />
+    <Big g={g} t={309} end={331} text="DREAMING" color="#c3a6ff" />
+    <Big g={g} t={336} end={ZL + 9} text="REM SLEEP" color="#c3a6ff" />
+    {mv > 0 && <div style={{ position: "absolute", left: 90, top: top2, display: "flex", alignItems: "center", gap: 26, opacity: mv, transform: `translateX(${(1 - mv) * -90}px)` }}><Move s={74} /><div style={{ ...label, width: 270 }}>MOVEMENT</div><Line g={g} kind="move" w={470} h={92} color="#50dcff" /></div>}
+    {hr > 0 && <div style={{ position: "absolute", left: 90, top: hy, display: "flex", alignItems: "center", gap: 26, opacity: hr, transform: `translateX(${(1 - hr) * -90}px)` }}><Heart s={74} b={b} /><div style={{ ...label, width: 270 }}><span style={{ font: "800 78px I", fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}>{bpm}</span> BPM</div><Line g={g} kind="heart" w={470} h={104} color="#ff5a6e" /></div>}
+    <div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>
+    <Caps g={g} />
+  </AbsoluteFill>); };
+
+export const HookSleep: React.FC = () => (<AbsoluteFill style={{ background: "#000" }}><style>{FONT_CSS}</style>
+  <Sequence durationInFrames={Z0}><HookWalk cont /></Sequence>
+  <Sequence from={Z0}><Sleep /></Sequence>
+  <Sequence from={Z0} durationInFrames={ZL}><Audio src={staticFile("vo7.mp3")} startFrom={A0} endAt={A0 + 352} /></Sequence>
+  {[50, 82].map((s) => <Sequence key={s} from={Z0 + s} durationInFrames={14}><Audio src={staticFile("el/pop.mp3")} volume={0.6} /></Sequence>)}
+  {[127, 201, 309, 336].map((s) => <Sequence key={"t" + s} from={Z0 + s} durationInFrames={15}><Audio src={staticFile("el/tick.mp3")} volume={0.5} /></Sequence>)}
+  {[178, 201, 224, 233, 243, 249, 262, 268].map((s) => <Sequence key={"h" + s} from={Z0 + s} durationInFrames={s < 230 ? 20 : 7}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.45} /></Sequence>)}
+  <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, HS_TOTAL - 8, HS_TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />
+</AbsoluteFill>);

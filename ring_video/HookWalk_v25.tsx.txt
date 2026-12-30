@@ -1,0 +1,79 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { HK, Label, FONT_CSS } from "./RingShortV8";
+import { HookBlood } from "./HookBlood";
+import W7 from "./words7.json";
+
+/* Hook + blood + walking. Walking uses the approved walk.mp4 (2.3x faster) and the x-ray clip */
+export const W0 = HK + 187, WL = 185, HW_TOTAL = W0 + WL;
+const A0 = 452; // vo7 frame at the start of the walking part
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const L = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const words = (W7 as { w: string; s: number; e: number }[]).filter((w) => w.s > 15.1 && w.s < 21.2).map((w) => ({ w: w.w, s: w.s * 30 - A0, e: w.e * 30 - A0 }));
+const HL = new Set(["accelerometer", "movement.", "swings", "jolt.", "jolt,", "step."]);
+const chunks: number[][] = []; { let c: number[] = []; words.forEach((w, i) => { c.push(i); if (c.length === 3 || /[.,]$/.test(w.w)) { chunks.push(c); c = []; } }); if (c.length) chunks.push(c); }
+const Caps: React.FC<{ g: number }> = ({ g }) => { let i = words.findIndex((w) => w.e + 3 > g); if (i < 0) i = words.length - 1; const ch = chunks.find((c) => c.includes(i))!;
+  return (<div style={{ position: "absolute", left: 60, right: 60, top: 1475, textAlign: "center", font: "800 70px I", lineHeight: 1.15 }}>
+    {ch.map((k) => { const w = words[k], on = g >= w.s - 1, p = c01((g - w.s + 1) / 4);
+      return <span key={k} style={{ display: "inline-block", margin: "0 10px", color: HL.has(w.w) ? "#50dcff" : "#f0f4f8", opacity: on ? 1 : 0, transform: `translateY(${(1 - p) * 18}px) scale(${0.85 + 0.15 * p})`, textShadow: "0 4px 16px rgba(0,0,0,.95), 0 0 4px #000, 0 0 30px rgba(0,0,0,.6)" }}>{w.w}</span>; })}</div>); };
+
+const C1 = 52, W2 = 71, W3 = 88, C2 = 105, C3 = 143, C4 = 162; // cuts
+const FOOT = [22, 56, 97, 131]; // walk.mp4 frames where a foot lands
+const wf = (g: number) => (g < C4 ? L(g, [C1, C2 + 8], [10, 148]) : L(g, [C4, WL], [62, 112]));
+const X = (g: number) => (g < C1 + 1 ? L(g, [0, 8, 30, 52], [6, 22, 62, 106]) : g < C3 ? L(g, [C2, 126, C3], [66, 99, 106]) : L(g, [C3, 151, C4], [50, 57, 72]));
+const Pic: React.FC<{ x?: number; w?: number }> = ({ x, w }) => <Img src={staticFile(x !== undefined ? `hook/vqX/${String(Math.max(0, Math.min(106, Math.round(x)))).padStart(3, "0")}.jpg` : `walk/w${String(Math.max(0, Math.min(148, Math.round(w!)))).padStart(3, "0")}.jpg`)} style={{ width: 1080, height: 1920 }} />;
+// one camera: zoom about (fx,fy) of the picture, put it at (cx,cy) of the screen
+export const Cam: React.FC<{ s: number; r?: number; fx?: number; fy?: number; cx?: number; cy?: number; dx?: number; dy?: number; bx?: number; by?: number; clip?: string; children: React.ReactNode }> = ({ s, r = 0, fx = 540, fy = 960, cx = 540, cy = 960, dx = 0, dy = 0, bx = 0, by = 0, clip, children }) => {
+  const blur = bx > 0.5 || by > 0.5;
+  return (<AbsoluteFill style={{ clipPath: clip, overflow: "hidden" }}>
+    {blur && <svg width={0} height={0} style={{ position: "absolute" }}><filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={`${bx} ${by}`} /></filter></svg>}
+    <AbsoluteFill style={{ filter: blur ? "url(#mb)" : undefined }}><AbsoluteFill style={{ transformOrigin: "0 0", transform: `translate(${cx + dx}px,${cy + dy}px) rotate(${r}deg) scale(${s}) translate(${-fx}px,${-fy}px)` }}>{children}</AbsoluteFill></AbsoluteFill></AbsoluteFill>); };
+
+const Walk: React.FC = () => { const g = useCurrentFrame(), k = (t: number, n = 5) => (g >= t && g < t + n ? 1 - (g - t) / n : 0), q = (t: number, n = 3) => (g < t && g >= t - n ? 1 - (t - 1 - g) / n : 0);
+  const xr = X(g), w = wf(g), chip = [540, 990];
+  const shots: React.ReactNode[] = [];
+  if (g < C1) { const a = q(C1, 5), z = L(g, [0, 10, 30, C1], [1.45, 1.06, 1.12, 1.2]) * (1 + 0.25 * k(0) ** 2 + 1.6 * a * a);
+    shots.push(<Cam key="a" s={z} r={L(g, [0, 14, 34, C1], [-5, 1.5, -2, 3])} fx={chip[0]} fy={chip[1]} cx={540} cy={960} bx={14 * k(0) + 6 * a} by={14 * k(0) + 6 * a}><Pic x={xr} /></Cam>); }
+  if (g >= C1 && g < C2 + 8) { // three angles of the same fast walk, joined with whip pans
+    const n = g < W2 ? 0 : g < W3 ? 1 : 2, inn = Math.max(k(W2, 5), k(W3, 5)), out = Math.max(q(W2, 4), q(W3, 4)), dir = n === 0 ? 1 : n === 1 ? (g >= W3 - 4 ? -1 : 1) : -1, first = k(C1, 7);
+    const S = [L(g, [C1, W2], [1.12, 1.22]), L(g, [W2, W3], [1.72, 1.55]), L(g, [W3, C2 + 8], [1.3, 1.6])][n] * (1 + 0.9 * first * first);
+    const F = [[540, 960, 540, 960], [640, 1130, 540, 930], [560, 1120, 540, 960]][n];
+    const slide = dir * (inn * inn * 620 - out * out * 620);
+    shots.push(<Cam key="b" s={S + Math.abs(slide) / 900} r={[L(g, [C1, W2], [3, -1.5]), L(g, [W2, W3], [-4, 2.5]), L(g, [W3, C2], [4, -2])][n]} fx={F[0]} fy={F[1]} cx={F[2]} cy={F[3]} dx={slide * 0.45} bx={70 * Math.max(inn, out) + 10 * first} by={10 * first}><Pic w={w} /></Cam>); }
+  if (g >= C2 && g < C3) { const p = c01((g - C2) / 8), h = Math.max(0, Math.exp(-(g - 126) / 5)) * (g >= 126 ? 1 : 0), o = q(C3, 4), sh = 16 * h * Math.sin(g * 2.6);
+    shots.push(<Cam key="c" s={L(g, [C2, 126, C3], [1.02, 1.3, 1.5]) * (1 + 0.1 * h)} r={L(g, [C2, 126, C3], [4, -2, 2])} fx={chip[0]} fy={chip[1]} dx={sh} dy={-o * o * 330} by={60 * o} clip={p < 1 ? `inset(0 0 ${(1 - p) * 100}% 0)` : undefined}><Pic x={xr} /></Cam>);
+    if (p < 1) shots.push(<div key="scan" style={{ position: "absolute", left: 0, right: 0, top: p * 1920 - 7, height: 14, background: "#c9fbff", boxShadow: "0 0 30px 10px #36e6ff, 0 0 110px 40px rgba(54,230,255,.55)" }} />); }
+  if (g >= C3 && g < C4) { const i = k(C3, 5), o = q(C4, 4);
+    shots.push(<Cam key="d" s={L(g, [C3, C4], [1.18, 1.38]) * (1 + 0.7 * o * o) + 0.3 * i} r={L(g, [C3, C4], [-4, 3]) + 14 * o * o} fx={chip[0]} fy={chip[1]} dy={i * i * 200} by={60 * i} bx={8 * o}><Pic x={xr} /></Cam>); }
+  if (g >= C4) { const i = k(C4, 6), o = q(WL, 4), h = g >= 170 ? Math.exp(-(g - 170) / 4) : 0;
+    shots.push(<Cam key="e" s={L(g, [C4, WL], [1.28, 1.5]) * (1 + 0.5 * i * i + 0.07 * h)} r={L(g, [C4, WL], [2, -2.5]) - 12 * i * i} fx={560} fy={1110} dy={14 * h * Math.sin(g * 2.4) + 420 * o * o} bx={9 * i} by={9 * i + 60 * o}><Pic w={w} /></Cam>); }
+  // step count: +1 each time a foot lands
+  const land = FOOT.map((x) => C1 + ((x - 10) / 138) * (C2 + 8 - C1)), done = land.filter((t) => g >= t).length;
+  const showB = g >= C1 + 5 && g < C2, showE = g >= C4 + 2, cnt = showE ? (g >= 170 ? 4817 : 4816) : 4812 + done;
+  const hit = showE ? (g >= 170 ? Math.exp(-(g - 170) / 5) : 0) : Math.max(0, ...land.map((t) => (g >= t ? Math.exp(-(g - t) / 4) : 0)));
+  const flash = g >= C1 - 2 && g < C1 + 5 ? 0.55 * (1 - Math.abs(g - C1) / 5) : 0;
+  const jr = g >= 126 && g < C3 ? (g - 126) / 14 : g >= 151 && g < C4 ? (g - 151) / 11 : -1;
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>{shots}
+    <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, rgba(0,0,0,.4))" }} />
+    {jr >= 0 && jr <= 1 && [0, 0.22].map((o) => { const u = c01(jr - o); return u > 0 ? <div key={o} style={{ position: "absolute", left: 540 - 120 - 480 * u, top: 960 - 120 - 480 * u, width: 240 + 960 * u, height: 240 + 960 * u, borderRadius: "50%", border: `${7 * (1 - u) + 1}px solid rgba(255,186,70,${0.85 * (1 - u)})`, boxShadow: `0 0 ${40 * (1 - u)}px rgba(255,170,40,${0.6 * (1 - u)})` }} /> : null; })}
+    {flash > 0 && <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 50%, #ffc766, rgba(255,160,40,.4) 55%, rgba(255,140,20,0))", opacity: flash }} />}
+    {g >= 27 && g < C1 - 4 && <Label f={g} p={[555, 985]} dx={-150} dy={-360} text="MOTION SENSOR" t0={27} t1={C1 - 6} />}
+    {(showB || showE) && <div style={{ position: "absolute", left: 0, right: 0, top: 300, display: "flex", justifyContent: "center", alignItems: "center", gap: 28, opacity: showE ? c01((g - C4 - 2) / 3) : c01((g - C1 - 5) / 4) * c01((C2 - g) / 3), transform: `scale(${1 + 0.13 * hit})` }}>
+      <div style={{ font: "800 150px I", color: "#fff", lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: `0 6px 30px rgba(0,0,0,.95), 0 0 ${60 * hit}px rgba(255,180,60,.9)` }}>{cnt.toLocaleString("en-US")}</div>
+      <div><div style={{ font: "800 52px I", color: "#ffba46", opacity: 0.25 + 0.75 * hit, textShadow: "0 3px 14px #000" }}>+1</div><div style={{ font: "700 40px I", letterSpacing: 3, color: "#fff", textShadow: "0 3px 14px #000" }}>STEPS</div></div></div>}
+    <div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>
+    <Caps g={g} />
+  </AbsoluteFill>); };
+
+export const HookWalk: React.FC<{ cont?: boolean }> = ({ cont }) => (<AbsoluteFill style={{ background: "#000" }}>
+  <style>{FONT_CSS}</style>
+  <Sequence durationInFrames={W0}><HookBlood cont /></Sequence>
+  <Sequence from={W0}><Walk /></Sequence>
+  <Sequence from={W0} durationInFrames={WL}><Audio src={staticFile("vo7.mp3")} startFrom={A0} /></Sequence>
+  {[28, 39, 49, ...FOOT.map((x) => C1 + ((x - 10) / 138) * (C2 + 8 - C1))].map((s) => <Sequence key={s} from={W0 + Math.round(s)} durationInFrames={15}><Audio src={staticFile("el/tick.mp3")} volume={0.45} /></Sequence>)}
+  <Sequence from={W0 + C2} durationInFrames={20}><Audio src={staticFile("el/scan.mp3")} volume={0.4} /></Sequence>
+  {[126, 151, 170].map((s) => <Sequence key={"p" + s} from={W0 + s} durationInFrames={14}><Audio src={staticFile("el/pop.mp3")} volume={0.6} /></Sequence>)}
+  {!cont && <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, HW_TOTAL - 8, HW_TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />}
+</AbsoluteFill>);
