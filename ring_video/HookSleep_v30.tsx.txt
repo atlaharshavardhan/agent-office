@@ -1,0 +1,107 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { FONT_CSS } from "./RingShortV8";
+import { HookWalk, HW_TOTAL, Cam } from "./HookWalk";
+import W7 from "./words7.json";
+import { Subs, Badge } from "./ui";
+
+/* Hook + blood + walking + sleep */
+export const Z0 = HW_TOTAL, ZL = 353, HS_TOTAL = Z0 + ZL;
+const A0 = 637; // vo7 frame at the start of the sleep part
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const L = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const words = (W7 as { w: string; s: number; e: number }[]).filter((w) => w.s > 21.2 && w.s < 33).map((w) => ({ w: w.w, s: w.s * 30 - A0, e: w.e * 30 - A0 }));
+
+const B = 44, C = 60, D = 113, E = 146, F = 170, G = 225, H = 308, I = 329; // cuts
+const pad = (i: number, m: number) => String(Math.max(0, Math.min(m, Math.round(i)))).padStart(3, "0");
+// picture with mirrored copies around it, so a tilted camera never shows a black edge
+export const Tile: React.FC<{ src: string; f?: string }> = ({ src, f }) => <>{[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1]].map(([x, y]) => <Img key={`${x},${y}`} src={staticFile(src)} style={{ position: "absolute", left: x * 1079, top: y * 1919, width: 1080, height: 1920, transform: `scale(${x ? -1 : 1},${y ? -1 : 1})`, filter: f }} />)}</>;
+const S: React.FC<{ i: number; f?: string }> = ({ i, f }) => <Tile src={`sleepf/s${pad(i, 133)}.jpg`} f={f} />;
+const V: React.FC<{ d: string; i: number }> = ({ d, i }) => <Tile src={`hook/vq${d}/${pad(i, 106)}.jpg`} />;
+// rib cage scene: every heartbeat sends a pulse from the heart, down the arm, through the ring and down into the graph
+const ART = [[602, 688], [545, 654], [470, 630], [400, 613], [345, 610], [303, 626], [270, 672], [250, 755], [233, 860], [208, 975], [178, 1086]], WIRE = [[178, 1092], [830, 1400]];
+const HB = [149, 175, 206, 231, 257, 288], TR = 11, DN = 9; // gaps 0.86, 1.04, 0.84, 0.86, 1.04 s
+const along = (P: number[][], u: number) => { const l = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), t = l.reduce((a, b) => a + b, 0); let d = c01(u) * t; for (let i = 0; i < l.length; i++) { if (d <= l[i] || i === l.length - 1) { const v = Math.min(1, d / l[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * v, P[i][1] + (P[i + 1][1] - P[i][1]) * v]; } d -= l[i]; } return P[0]; };
+const Comet: React.FC<{ P: number[][]; u: number; tail: number; c: string }> = ({ P, u, tail, c }) => { if (u <= 0 || u - tail >= 1) return null; const pts = Array.from({ length: 15 }, (_, k) => along(P, u - tail + (tail * k) / 14)), h = pts[14];
+  return <g style={{ filter: `drop-shadow(0 0 12px ${c})` }}>{pts.slice(1).map((p, k) => <line key={k} x1={pts[k][0]} y1={pts[k][1]} x2={p[0]} y2={p[1]} stroke={k > 9 ? "#fff" : c} strokeWidth={3 + k * 0.85} strokeLinecap="round" opacity={(k + 1) / 14} />)}{u < 1 && <circle cx={h[0]} cy={h[1]} r={13} fill="#fff" />}</g>; };
+const Rib: React.FC<{ g: number; b: number; bpm: number }> = ({ g, b, bpm }) => { const SPD = 6.9, X1 = 830, Y = 1400, arr = HB.map((t) => t + TR + DN), rg = HB.reduce((m, t) => Math.max(m, g >= t + TR ? Math.exp(-(g - t - TR) / 6) : 0), 0), gl = arr.reduce((m, t) => Math.max(m, g >= t ? Math.exp(-(g - t) / 5) : 0), 0);
+  let d = ""; for (let x = 56; x <= X1; x += 3) { const t = g - (X1 - x) / SPD; let y = 0; arr.forEach((a) => { const u = t - a; y += -44 * Math.exp(-((u - 2) ** 2) / 1.5) + 12 * Math.exp(-((u - 5) ** 2) / 2) - 11 * Math.exp(-((u - 9.5) ** 2) / 7); }); d += `${d ? "L" : "M"}${x},${(Y + y).toFixed(1)} `; }
+  const X = (a: number) => X1 - (g - a) * SPD;
+  return (<div style={{ position: "relative", width: 1080, height: 1920, background: "#0b0a0f" }}><div style={{ position: "absolute", left: -1100, top: -1100, width: 3280, height: 4120, background: "#0b0a0f" }} />
+    <Img src={staticFile("rib/plate.png")} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }} />
+    <Img src={staticFile("rib/plate.png")} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "635px 850px", transform: `scale(${1 + 0.07 * b})`, filter: `brightness(${1 + 0.35 * b})`, WebkitMaskImage: "radial-gradient(ellipse 130px 190px at 635px 850px, #000 55%, transparent 100%)", maskImage: "radial-gradient(ellipse 130px 190px at 635px 850px, #000 55%, transparent 100%)" }} />
+    <div style={{ position: "absolute", left: 335, top: 550, width: 600, height: 600, background: "radial-gradient(circle, rgba(255,90,70,.75), rgba(255,50,50,0) 65%)", mixBlendMode: "screen", opacity: b }} />
+    <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+      <defs><radialGradient id="rg2"><stop offset="0" stopColor="#5cff96" stopOpacity={0.9} /><stop offset="1" stopColor="#5cff96" stopOpacity={0} /></radialGradient><linearGradient id="rm2" x1="0" x2="1"><stop offset="0" stopColor="#0c0d10" /><stop offset=".45" stopColor="#4a4e56" /><stop offset="1" stopColor="#0c0d10" /></linearGradient></defs>
+      <line x1={WIRE[0][0]} y1={WIRE[0][1]} x2={X1} y2={Y} stroke="#6ee7a0" strokeWidth={3} strokeDasharray="6 9" strokeDashoffset={-g * 2.5} opacity={0.75} />
+      <circle cx={177} cy={1088} r={52 + 46 * rg} fill="url(#rg2)" opacity={0.5 + 0.5 * rg} />
+      <rect x={162} y={1056} width={30} height={64} rx={12} fill="url(#rm2)" stroke="#8d95a0" strokeWidth={2} /><rect x={172} y={1077} width={10} height={22} rx={5} fill="#5cff96" opacity={0.55 + 0.45 * rg} />
+      {HB.map((t) => <React.Fragment key={t}><Comet P={ART} u={((g - t) / TR) * 1} tail={0.4} c="#ff7a5c" /><Comet P={WIRE} u={(g - t - TR) / DN} tail={0.45} c="#4dff9a" /></React.Fragment>)}
+      <line x1={56} y1={1452} x2={X1} y2={1452} stroke="rgba(255,255,255,.13)" strokeWidth={1.5} />
+      <path d={d} fill="none" stroke="#3ddc7c" strokeWidth={4.5} strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 9px rgba(77,255,154,.9))" }} />
+      {arr.map((a, i) => { const x = X(a); if (g < a || x < 60) return null; const n = arr[i + 1], xn = n !== undefined && g >= n ? X(n) : 0;
+        return <g key={a}><line x1={x} y1={1346} x2={x} y2={1452} stroke="#c9ffe0" strokeWidth={4} opacity={c01((x - 56) / 40)} />
+          {xn > 0 && <g opacity={c01((g - n) / 4)} stroke="#aab2bb" strokeWidth={2} fill="none"><path d={`M${x + 12} 1478H${xn - 12}M${x + 22} 1470l-10 8 10 8M${xn - 22} 1470l10 8-10 8`} /><text x={(x + xn) / 2} y={1533} textAnchor="middle" stroke="none" fill="#fff" style={{ font: "700 42px S" }}>{((n - a) / 30 + 0.004).toFixed(2)}<tspan dx={5} fill="#98a1ab" style={{ font: "500 24px S" }}>s</tspan></text></g>}</g>; })}
+      <circle cx={X1} cy={Y} r={9 + 9 * gl} fill="#fff" style={{ filter: "drop-shadow(0 0 12px #4dff9a)" }} /></svg>
+    <div style={{ position: "absolute", left: 24, top: 978, padding: "10px 18px", borderRadius: 14, background: "rgba(12,14,19,.92)", border: "1.5px solid rgba(255,255,255,.14)", borderLeft: "6px solid #4dff9a", font: "600 27px S", color: "#fff", whiteSpace: "nowrap" }}>Ring on the finger</div>
+    <div style={{ position: "absolute", left: 50, top: 1140, font: "700 74px S", letterSpacing: -2, color: "#fff", lineHeight: 1, textShadow: "0 3px 16px #000, 0 0 20px #000" }}>{bpm}<span style={{ font: "600 27px S", letterSpacing: 0, marginLeft: 10, color: "#c3cad2" }}>BPM</span></div>
+    <div style={{ position: "absolute", left: 54, top: 1288, font: "600 25px S", letterSpacing: 2.500, color: "#c9ced6" }}>HEARTBEATS READ AT THE FINGER</div></div>); };
+const ring = (i: number) => [L(i, [0, 12, 36, 72, 132], [466, 470, 479, 494, 484]), L(i, [0, 12, 36, 72, 132], [1172, 1157, 1140, 1092, 1080])];
+
+const BEATS = [84, 99, 116, 126, 136, 178, 201, 231, 257, 288, 313, 339]; // even and slow in deep sleep, uneven in REM
+const beat = (g: number) => BEATS.reduce((m, t) => Math.max(m, g >= t ? Math.exp(-(g - t) / 4.5) : 0), 0);
+// scrolling signal lines, newest point on the right
+const Line: React.FC<{ g: number; kind: "move" | "heart"; w: number; h: number; color: string }> = ({ g, kind, w, h, color }) => { const pts: string[] = [];
+  for (let k = 0; k <= 200; k++) { const t = g - (1 - k / 200) * 72; let y = 0;
+    if (kind === "move") { const a = 0.12 + 0.95 * L(t, [D - 2, D + 4, E - 6, E + 6], [0, 1, 0.8, 0]) - 0.1 * L(t, [E, E + 10], [0, 1]); y = a * (Math.sin(t * 1.9) * 0.55 + Math.sin(t * 3.7 + 1) * 0.35 + Math.sin(t * 0.8) * 0.2); }
+    else BEATS.forEach((b) => { const u = t - b; if (u > -3 && u < 7) y += -0.95 * Math.exp(-(u * u) / 0.5) + 0.35 * Math.exp(-((u - 1.6) ** 2) / 0.5) - 0.2 * Math.exp(-((u - 4.4) ** 2) / 1.6); });
+    pts.push(`${(k / 200) * w},${h / 2 + (y * h) / 2.15}`); }
+  return <svg width={w} height={h} style={{ overflow: "visible", filter: `drop-shadow(0 0 10px ${color})` }}><polyline points={pts.join(" ")} fill="none" stroke="rgba(0,0,0,.55)" strokeWidth={11} strokeLinejoin="round" /><polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={5} strokeLinejoin="round" /></svg>; };
+export const Heart: React.FC<{ s: number; b: number }> = ({ s, b }) => <svg width={s} height={s} viewBox="0 0 24 24" style={{ transform: `scale(${1 + 0.26 * b})`, filter: "drop-shadow(0 0 16px rgba(255,60,80,.8))" }}><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff4d62" /></svg>;
+const Move: React.FC<{ s: number }> = ({ s }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#50dcff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 12px rgba(80,220,255,.8))" }}><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg>;
+const sh = "0 4px 18px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.7)";
+const Big: React.FC<{ g: number; t: number; end: number; text: string; color: string; size?: number }> = ({ g, t, end, text, color, size = 122 }) => { const p = c01((g - t) / 5); if (g < t || g >= end) return null;
+  return <div style={{ position: "absolute", left: 0, right: 0, top: 1270, textAlign: "center", font: `700 ${size * 0.86}px S`, letterSpacing: 2, color, opacity: p * c01((end - g) / 3), transform: `scale(${1.45 - 0.45 * p})`, textShadow: `${sh}, 0 0 60px ${color}66` }}>{text}</div>; };
+
+const Sleep: React.FC = () => { const g = useCurrentFrame(), k = (t: number, n = 6) => (g >= t && g < t + n ? 1 - (g - t) / n : 0), q = (t: number, n = 4) => (g < t && g >= t - n ? 1 - (t - 1 - g) / n : 0);
+  const bpm = Math.round(g < G ? 52 : L(g, [G, 236, 251, 262, 277, 290, H, 330, ZL], [54, 62, 71, 71, 70, 66, 66, 70, 68]));
+  const b = beat(g); let shot: React.ReactNode = null;
+  if (g < B) { const i = g * 0.9, [rx, ry] = ring(i), n = k(0, 6), u = c01((g - 8) / 26), e = u * u * (3 - 2 * u), o = q(B); // face, then swoop down to the ring
+    shot = <Cam s={L(e, [0, 0.45, 1], [1.5, 1.18, 1.95]) + 0.9 * o * o} r={L(g, [0, 16, B], [-5, 2, -3])} fx={L(e, [0, 1], [760, rx])} fy={L(e, [0, 1], [560, ry])} dy={-420 * n * n} by={60 * n + 34 * Math.sin(Math.PI * u) * (u > 0 && u < 1 ? 0.6 : 0) + 7 * o} bx={7 * o}><S i={i} /></Cam>; }
+  else if (g < C) { const i = 40 + (g - B) * 0.9, [rx, ry] = ring(i), n = k(B), o = q(C); shot = <Cam s={L(g, [B, C], [2.7, 2.15]) * (1 + 0.3 * n * n)} r={L(g, [B, C], [7, -3])} fx={rx} fy={ry} cy={1010} dx={-420 * o * o} bx={8 * n + 60 * o}><S i={i} /></Cam>; }
+  else if (g < G) { const n = k(C, 5), o = q(G, 9); // the kept v16b sleep clip, shown as it is; last frames zoom through the ring
+    shot = <Cam s={1 + 3.2 * o * o} fx={540 - 83 * o} fy={960 + 150 * o} dx={420 * n * n} bx={60 * n + 8 * o} by={8 * o}><Tile src={`slpkeep2/k${pad(Math.min(162, g - 52), 162)}.jpg`} /></Cam>; }
+  else if (g < H) { const n = k(G, 7), o = q(H, 6), K = [G, 232, 244, 254, 290, H], E = (v: number[]) => { let i = 0; while (i < K.length - 2 && g >= K[i + 1]) i++; const u = c01((g - K[i]) / (K[i + 1] - K[i])), e = u * u * (3 - 2 * u); return v[i] + (v[i + 1] - v[i]) * e; }; // follow the first pulse: heart, arm, ring, then the full view
+    const mv = g >= 233 && g < 254 ? Math.sin((Math.PI * (g - 233)) / 21) : 0;
+    shot = <Cam s={E([2.3, 2.0, 1.75, 1.0, 1.03, 1.12]) * (1 + 0.012 * b + 0.5 * n * n) + 1.6 * o * o} r={E([6, 2, -5, 0, 0.6, 2])} fx={E([600, 590, 255, 540, 540, 440])} fy={E([830, 830, 1020, 960, 975, 1020])} cx={E([540, 540, 500, 540, 540, 480])} cy={960} bx={9 * n + 3 * mv + 7 * o} by={9 * n + 3 * mv + 7 * o}><Rib g={g} b={b} bpm={bpm} /></Cam>; }
+  else if (g < I) { const i = 4 + (g - H) * 0.9, n = k(H, 7); shot = <Cam s={L(g, [H, I], [1.6, 1.4]) * (1 + 0.6 * n * n + 0.015 * b)} r={L(g, [H, I], [5, -3])} fx={L(g, [H, I], [800, 730])} fy={L(g, [H, I], [430, 520])} cy={960} bx={9 * n} by={9 * n}><S i={i} /></Cam>; }
+  else { const i = 50 + (g - I) * 0.9, n = k(I), o = q(ZL); shot = <Cam s={L(g, [I, ZL], [2.15, 1.55]) + 0.5 * n * n} r={L(g, [I, ZL], [-6, 2])} fx={L(g, [I, ZL], [790, 700])} fy={L(g, [I, ZL], [450, 620])} dx={-420 * n * n + 420 * o * o} bx={60 * n + 60 * o}><S i={i} /></Cam>; }
+  const dream = L(g, [H, H + 14], [0, 1]);
+  const dots = dream > 0 ? Array.from({ length: 34 }, (_, j) => { const a = Math.sin(j * 91.7) * 0.5 + 0.5, c = Math.sin(j * 47.3 + 2) * 0.5 + 0.5, z = 6 + 16 * (Math.sin(j * 13.1) * 0.5 + 0.5), y = (1900 * c - (g - H) * (5 + 9 * a) + 3800) % 1900;
+    return <div key={j} style={{ position: "absolute", left: 1080 * a + 40 * Math.sin(g / 14 + j), top: y, width: z, height: z, borderRadius: "50%", background: j % 3 ? "#b79bff" : "#8fe6ff", opacity: dream * 0.6 * (0.5 + 0.5 * Math.sin(g / 5 + j)), filter: `blur(${z / 6}px)`, boxShadow: `0 0 ${z * 1.6}px ${j % 3 ? "#a07dff" : "#6fd8ff"}` }} />; }) : null;
+  const keep = g >= C && g < G, mv = 0, rib = g >= G && g < H, hr = g >= H ? 1 : 0;
+  const top2 = L(g, [D - 2, D + 4], [250, 405]), label: React.CSSProperties = { font: "700 40px I", letterSpacing: 2, color: "#fff", textShadow: sh, whiteSpace: "nowrap" };
+  const hy = g < F ? top2 + 128 * (g < F ? 1 : 0) : 405;
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>{shot}
+    {dream > 0 && <AbsoluteFill style={{ background: "radial-gradient(circle at 60% 45%, rgba(150,110,255,.30), rgba(60,40,170,.34) 60%, rgba(20,10,70,.5))", mixBlendMode: "screen", opacity: dream }} />}{dots}
+    {!keep && <AbsoluteFill style={{ background: rib ? "none" : `linear-gradient(180deg, rgba(0,0,0,${g < G ? 0.2 : 0.72}) 0%, rgba(0,0,0,${g < G ? 0 : 0.5}) 24%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, rgba(0,0,0,.45))` }} />}
+    <Big g={g} t={311} end={331} text="DREAMING" color="#c3a6ff" />
+    <Big g={g} t={336} end={ZL + 9} text="REM SLEEP" color="#c3a6ff" />
+    {mv > 0 && <div style={{ position: "absolute", left: 90, top: top2, display: "flex", alignItems: "center", gap: 26, opacity: mv, transform: `translateX(${(1 - mv) * -90}px)` }}><Move s={74} /><div style={{ ...label, width: 270 }}>MOVEMENT</div><Line g={g} kind="move" w={470} h={92} color="#50dcff" /></div>}
+    {hr > 0 && <div style={{ position: "absolute", left: 90, top: 1440, display: "flex", alignItems: "center", gap: 26, opacity: hr, transform: `translateX(${(1 - hr) * -90}px)` }}><Heart s={74} b={b} /><div style={{ ...label, width: 270 }}><span style={{ font: "800 78px I", fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}>{bpm}</span> BPM</div><Line g={g} kind="heart" w={470} h={104} color="#ff5a6e" /></div>}
+    {!keep && <div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>}
+    {keep && [["Heart Rate", "while you sleep", "heart", "#ff8a92", 60, 128], ["Moving", "means you are awake", "motion", "#ffc06a", 128, 149], ["Very Still", "means deep sleep", "moon", "#9cbcff", 149, G - 4]].map(([t, s, ic, c, a, z]) => g >= (a as number) && g < (z as number) ? <Badge key={t as string} x={46} y={440} title={t as string} sub={s as string} icon={ic as string} color={c as string} a={c01((g - (a as number) + 1) / 4)} /> : null)}
+    <Subs g={g} words={words} />
+  </AbsoluteFill>); };
+
+export const HookSleep: React.FC<{ cont?: boolean }> = ({ cont }) => (<AbsoluteFill style={{ background: "#000" }}><style>{FONT_CSS}</style>
+  <Sequence durationInFrames={Z0}><HookWalk cont /></Sequence>
+  <Sequence from={Z0}><Sleep /></Sequence>
+  <Sequence from={Z0} durationInFrames={ZL}><Audio src={staticFile("vo7.mp3")} startFrom={A0} endAt={A0 + 352} /></Sequence>
+  {[61].map((s) => <Sequence key={s} from={Z0 + s} durationInFrames={14}><Audio src={staticFile("el/pop.mp3")} volume={0.6} /></Sequence>)}
+  {[311, 336].map((s) => <Sequence key={"t" + s} from={Z0 + s} durationInFrames={15}><Audio src={staticFile("el/tick.mp3")} volume={0.5} /></Sequence>)}
+  {[178, 201, 231, 257, 288, 313, 339].map((s) => <Sequence key={"h" + s} from={Z0 + s} durationInFrames={s > 338 ? 14 : 20}><Audio src={staticFile("el/heartbeat.mp3")} volume={0.45} /></Sequence>)}
+  {!cont && <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, HS_TOTAL - 8, HS_TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />}
+</AbsoluteFill>);

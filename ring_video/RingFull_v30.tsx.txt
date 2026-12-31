@@ -1,0 +1,101 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { FONT_CSS } from "./RingShortV8";
+import { Cam } from "./HookWalk";
+import { HookSleep, HS_TOTAL, Tile, Heart } from "./HookSleep";
+import W7 from "./words7.json";
+import { Subs } from "./ui";
+
+/* Full Short: hook, blood, walking, sleep + skin temperature, Energy Score, ending, logo */
+export const Q0 = HS_TOTAL, QN = 432, RF_TOTAL = Q0 + QN;
+const QL = 411;
+const A0 = 990; // vo7 frame at the start of this part
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const L = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+// even voice pace: temperature and Energy Score sentences at 0.92x; picture and captions use the same clock
+const OT = [0, 140, 146, 264, 328, 332, 411], NT = [0, 152, 154, 282, 346, 353, 432];
+const M = (o: number) => Math.round(L(o, OT, NT));
+const ez = (x: number) => 1 - (1 - x) ** 3;
+const words = (W7 as { w: string; s: number; e: number }[]).filter((w) => w.s > 33).map((w) => ({ w: w.w, s: w.s * 30 - A0, e: w.e * 30 - A0 }));
+const pad = (i: number, m: number) => String(Math.max(0, Math.min(m, Math.round(i)))).padStart(3, "0");
+const sh = "0 4px 18px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.7)";
+const B = 40, C = 70, D = 102, E = 145, F = 262, Z = 332; // cuts
+const tr = (i: number) => [L(i, [0, 133], [555, 575]), L(i, [0, 133], [1010, 960])]; // ring in the warm-hand clip
+const T: React.FC<{ i: number }> = ({ i }) => <Tile src={`tempf/t${pad(i, 133)}.jpg`} />;
+const Thermo: React.FC<{ s: number; p?: number }> = ({ s, p = 0.6 }) => <svg width={s} height={s} viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 0 14px rgba(255,140,40,.8))" }}><path d="M10 4a2 2 0 0 1 4 0v9.5a4.5 4.5 0 1 1-4 0z" fill="rgba(0,0,0,.5)" stroke="#fff" strokeWidth={1.3} /><circle cx={12} cy={17.5} r={2.8} fill="#ff8a2b" /><rect x={11} y={15 - 10 * p} width={2} height={10 * p + 1} fill="#ff8a2b" /></svg>;
+const Foot: React.FC<{ s: number }> = ({ s }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#ffba46" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><circle cx={14} cy={4} r={1.6} fill="#ffba46" /><path d="M8 11l3-3.5 3 2 1.5 3 3 .8M11.5 8.5L10.5 14l3.5 3 .8 4.5M10.5 14L9 17.5 5.5 20" /></svg>;
+const Moon: React.FC<{ s: number }> = ({ s }) => <svg width={s} height={s} viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10.5z" fill="#a99bff" /></svg>;
+const ICON = [<Heart s={62} b={0} />, <Foot s={66} />, <Moon s={60} />, <Thermo s={68} />], NAME = ["HEART", "STEPS", "SLEEP", "SKIN TEMP"], COL = ["#ff4d62", "#ffba46", "#a99bff", "#ff8a2b"];
+const IN = [147, 156, 166, 176]; // when each signal flies in
+
+const Tail: React.FC = () => { const g = L(useCurrentFrame(), NT, OT), k = (t: number, n = 6) => (g >= t && g < t + n ? 1 - (g - t) / n : 0), q = (t: number, n = 4) => (g < t && g >= t - n ? 1 - (t - 1 - g) / n : 0);
+  let shot: React.ReactNode = null;
+  if (g < B) { const i = g * 1.1, [x, y] = tr(i), n = k(0), o = q(B); shot = <Cam s={L(g, [0, 14, B], [1.7, 1.12, 1.4]) + 0.8 * o * o} r={L(g, [0, 14, B], [-7, 2, -2])} fx={x} fy={y} dx={-420 * n * n} bx={60 * n + 7 * o} by={7 * o}><T i={i} /></Cam>; }
+  else if (g < C) { const i = 44 + (g - B) * 1.1, [x, y] = tr(i), n = k(B), o = q(C, 6); shot = <Cam s={L(g, [B, C], [2.9, 2.2]) * (1 + 2 * o * o)} r={L(g, [B, C], [10, -4])} fx={x + L(g, [B, C], [70, 0])} fy={y + 60} bx={8 * n + 8 * o} by={8 * n + 8 * o}><T i={i} /></Cam>; } // into the skin
+  else if (g < D) { const n = k(C, 8), o = q(D); shot = <Cam s={L(g, [C, C + 14, D], [1.5, 1.15, 1.4]) * (1 + 0.5 * n * n)} r={L(g, [C, C + 14, D], [-6, 3, -4])} dy={420 * o * o} bx={9 * n} by={9 * n + 60 * o}><Tile src={`hook/vqA/${pad(L(g, [C, D], [66, 106]), 106)}.jpg`} /></Cam>; }
+  else if (g < E) { const i = 88 + (g - D) * 1.05, [x, y] = tr(i), n = k(D), h = g >= 114 ? Math.exp(-(g - 114) / 5) : 0, o = q(E); shot = <Cam s={L(g, [D, E], [1.25, 1.75]) * (1 + 0.08 * h) + 0.9 * o * o} r={L(g, [D, E], [5, -4])} fx={x} fy={y} dx={10 * h * Math.sin(g * 2.5)} dy={-420 * n * n} by={60 * n + 7 * o} bx={7 * o}><T i={i} /></Cam>; }
+  const heat = g >= C && g < D ? 0.55 : g >= D && g < E ? 0.16 + 0.12 * Math.sin(g / 3) : 0;
+  const deg = L(g, [B, 60, D, 114], [0, 0.2, 0.4, 0.6]), th = c01((g - B - 2) / 5) * c01((E - g) / 3), hit = g >= 114 ? Math.exp(-(g - 114) / 5) : 0;
+  // Energy Score: four live signals fly in, then join into one score
+  const en = g >= E && g < F, join = c01((g - 188) / 12), je = join * join, sc = g >= 200 ? ez(c01((g - 200) / 22)) : 0, score = Math.round(85 * sc), eo = q(F, 6);
+  const live = (j: number) => j === 0 ? <Tile src={`hook/vqB/${pad(((g - E) * 1.4) % 100, 106)}.jpg`} /> : j === 1 ? <Img src={staticFile(`walk/w${pad(20 + (g - E) * 2.3, 148)}.jpg`)} style={{ width: 1080, height: 1920 }} /> : j === 2 ? <Img src={staticFile(`sleepf/s${pad(10 + (g - E), 133)}.jpg`)} style={{ width: 1080, height: 1920 }} /> : <Img src={staticFile(`tempf/t${pad(60 + (g - E), 133)}.jpg`)} style={{ width: 1080, height: 1920 }} />;
+  const FO = [[540, 900, 0.62], [560, 1010, 0.75], [740, 480, 0.8], [565, 985, 0.8]], R = 300, SX = 540, SY = 985;
+  // ending: ring parts snap back together, the four signals go inside
+  const fin = g >= F && g < Z, bf = Math.round(L(g, [F, 296], [66, 104])), suck = ez(c01((g - F) / 6)), snapH = g >= 296 ? Math.exp(-(g - 296) / 5) : 0, rx = 527, ry = 955, fo = q(Z, 6);
+  const f = g - Z, a = ez(c01(f / 10)), b = ez(c01((f - 5) / 11)), c = ez(c01((f - 11) / 11)), out = 1 - c01((f - (QL - Z - 10)) / 10);
+  return (<AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>{shot}
+    {heat > 0 && <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 50%, rgba(255,150,40,.9), rgba(255,90,10,.55) 45%, rgba(120,20,0,.5))", mixBlendMode: "overlay", opacity: heat * 1.5 }} />}
+    {g < E && <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,.45) 24%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 82%, rgba(0,0,0,.45))" }} />}
+    {th > 0 && <div style={{ position: "absolute", left: 0, right: 0, top: 1290, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, opacity: th, transform: `scale(${1.25 - 0.25 * th + 0.12 * hit})` }}>
+      <Thermo s={190} p={0.25 + deg} /><div><div style={{ font: "700 38px I", letterSpacing: 3, color: "#ffd9b8", textShadow: sh }}>SKIN TEMPERATURE</div><div style={{ font: "800 142px I", lineHeight: 1.05, color: "#fff", fontVariantNumeric: "tabular-nums", textShadow: `${sh}, 0 0 ${70 * hit}px #ff8a2b` }}>+{deg.toFixed(1)} °C</div><div style={{ font: "600 34px I", color: "#e8ecf0", textShadow: sh }}>above your normal</div></div></div>}
+    {en && <AbsoluteFill style={{ transform: `scale(${1 + 1.6 * eo * eo}) rotate(${10 * eo * eo}deg)`, filter: eo > 0 ? `blur(${9 * eo}px)` : undefined }}>
+      <AbsoluteFill style={{ filter: "blur(34px) brightness(.33) saturate(1.2)", transform: `scale(1.25) rotate(${(g - E) / 9}deg)` }}><Tile src={`hook/vqX/${pad(76 + ((g - E) / 117) * 30, 106)}.jpg`} /></AbsoluteFill>
+      <AbsoluteFill style={{ background: `radial-gradient(circle at ${SX}px ${SY}px, rgba(60,220,190,${0.32 * sc}), rgba(0,0,0,0) 620px)` }} />
+      {join < 1 && IN.map((t, j) => { const p = ez(c01((g - t) / 8)); if (p <= 0) return null; const gx = j % 2 ? 1 : -1, gy = j < 2 ? -1 : 1, tx = SX + gx * 247, ty = SY + gy * 286, ang = je * 2.6, dx = (tx - SX) * (1 - je), dy = (ty - SY) * (1 - je);
+        const px = SX + dx * Math.cos(ang) - dy * Math.sin(ang) + gx * (1 - p) * 900, py = SY + dx * Math.sin(ang) + dy * Math.cos(ang) + gy * (1 - p) * 700, S = (1.5 - 0.5 * p) * (1 - 0.85 * je), pop = g >= t + 8 ? Math.exp(-(g - t - 8) / 4) : 0;
+        return <div key={j} style={{ position: "absolute", left: px - 232, top: py - 270, width: 464, height: 540, borderRadius: 44, overflow: "hidden", border: `5px solid ${COL[j]}`, boxShadow: `0 0 ${36 + 60 * pop}px ${COL[j]}aa`, transform: `scale(${S}) rotate(${gx * (1 - p) * 40 + ang * 40 + gx * gy * 2}deg)` }}>
+          <div style={{ position: "absolute", left: 227 - FO[j][0] * FO[j][2], top: 270 - FO[j][1] * FO[j][2], width: 1080, height: 1920, transformOrigin: "0 0", transform: `scale(${FO[j][2]})` }}>{live(j)}</div>
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 170, background: "linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.9))" }} />
+          <div style={{ position: "absolute", left: 24, bottom: 22, display: "flex", alignItems: "center", gap: 14, font: "800 40px I", letterSpacing: 1, color: "#fff", textShadow: sh }}>{ICON[j]}{NAME[j]}</div></div>; })}
+      {g >= 196 && <AbsoluteFill style={{ background: `radial-gradient(circle at ${SX}px ${SY}px, #eafff6, rgba(80,240,190,.5) 30%, rgba(40,200,160,0) 70%)`, opacity: g < 200 ? (g - 195) / 5 : Math.exp(-(g - 200) / 4) }} />}
+      {g >= 199 && <div style={{ position: "absolute", left: SX - 400, top: SY - 400, width: 800, height: 800, transform: `scale(${1.35 - 0.35 * ez(c01((g - 199) / 8)) + 0.012 * Math.sin(g / 4)})` }}>
+        <svg width={800} height={800} style={{ position: "absolute", overflow: "visible" }}><defs><linearGradient id="eg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#50dcff" /><stop offset="1" stopColor="#3ee07a" /></linearGradient></defs>
+          <circle cx={400} cy={400} r={R} fill="rgba(4,10,16,.72)" stroke="rgba(255,255,255,.13)" strokeWidth={34} />
+          <circle cx={400} cy={400} r={R} fill="none" stroke="url(#eg)" strokeWidth={34} strokeLinecap="round" strokeDasharray={`${2 * Math.PI * R * 0.85 * sc} 9999`} transform="rotate(-90 400 400)" style={{ filter: "drop-shadow(0 0 22px rgba(70,235,170,.8))" }} /></svg>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 232, textAlign: "center", font: "800 250px I", lineHeight: 1, letterSpacing: -6, color: "#fff", fontVariantNumeric: "tabular-nums" }}>{score}</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 490, textAlign: "center", font: "700 48px I", color: "#bfeedd" }}>Energy Score</div>
+        {[0, 1, 2, 3].map((j) => { const t = -Math.PI / 2 + (j * Math.PI) / 2 + Math.PI / 4 + (g - 200) / 38, p = ez(c01((g - 203 - j * 2) / 8)); return <div key={j} style={{ position: "absolute", left: 400 + 420 * p * Math.cos(t) - 56, top: 400 + 420 * p * Math.sin(t) - 56, width: 112, height: 112, borderRadius: "50%", background: "#0b121a", border: `4px solid ${COL[j]}`, boxShadow: `0 0 26px ${COL[j]}99`, opacity: p, display: "flex", alignItems: "center", justifyContent: "center" }}>{ICON[j]}</div>; })}
+      </div>}
+      {g >= 244 && <div style={{ position: "absolute", left: 0, right: 0, top: 1490, textAlign: "center", font: "700 70px S", color: "#5dffa4", opacity: c01((g - 244) / 4), transform: `scale(${1.4 - 0.4 * c01((g - 244) / 5)})`, textShadow: sh }}>WELL RECOVERED</div>}
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 66%, rgba(0,0,0,.55) 84%)" }} />
+    </AbsoluteFill>}
+    {fin && <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 50%, #16222b, #05080b 60%, #000)" }}>
+      <Cam s={L(g, [F, 296, 300, Z], [1.32, 1.05, 1.3, 1.62]) * (1 + 0.08 * snapH) + 2.2 * fo * fo} r={L(g, [F, 296, Z], [9, 0, -5])} fx={L(g, [F, 296], [660, rx])} fy={L(g, [F, 296], [760, ry])} dx={12 * snapH * Math.sin(g * 2.6)} bx={9 * k(F) + 8 * fo} by={9 * k(F) + 8 * fo}><Img src={staticFile(`hook/${bf >= 95 ? "burstk" : "burst"}/f_${String(bf).padStart(4, "0")}.png`)} style={{ width: 1080, height: 1920 }} /></Cam>
+      {[0, 1, 2, 3].map((j) => { const p = c01((g - F - 6 - j * 5) / 14), e = p * p * p, t = j * 1.57 + 0.6 + e * 2.4, d = 430 * suck * (1 - e); return p < 1 ? <div key={j} style={{ position: "absolute", left: 540 + d * Math.cos(t) - 70, top: 960 + d * 1.15 * Math.sin(t) - 70, width: 140, height: 140, borderRadius: "50%", background: "#0b121a", border: `5px solid ${COL[j]}`, boxShadow: `0 0 34px ${COL[j]}`, transform: `scale(${1.15 - 0.95 * e})`, display: "flex", alignItems: "center", justifyContent: "center" }}>{ICON[j]}</div> : null; })}
+      {snapH > 0.02 && [0, 1].map((o) => { const u = c01((g - 296 - o * 3) / 15); return u > 0 && u < 1 ? <div key={o} style={{ position: "absolute", left: 540 - 110 - 420 * u, top: 960 - 110 - 420 * u, width: 220 + 840 * u, height: 220 + 840 * u, borderRadius: "50%", border: `${6 * (1 - u) + 1}px solid rgba(90,240,170,${0.8 * (1 - u)})` }} /> : null; })}
+      {g >= 296 && <div style={{ position: "absolute", left: 540 - 300, top: 960 - 300, width: 600, height: 600, background: "radial-gradient(circle, rgba(70,255,160,.55), rgba(40,230,130,.12) 45%, rgba(0,0,0,0) 70%)", mixBlendMode: "screen", opacity: 0.35 + 0.65 * snapH + 0.12 * Math.sin(g / 3) }} />}
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 62%, rgba(0,0,0,.6) 84%)" }} /></AbsoluteFill>}
+    {g >= Z && <AbsoluteFill style={{ background: "#0b0d10" }}><AbsoluteFill style={{ opacity: out }}>
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 540px 900px, rgba(40,190,90,${0.16 * a}) 0, rgba(40,190,90,0) 520px)` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 640, display: "flex", flexDirection: "column", alignItems: "center", color: "#fff" }}>
+        <div style={{ width: 230, height: 230, borderRadius: "50%", background: "#1c1f2b", border: "3px solid rgba(255,255,255,.55)", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${1.8 - 0.8 * a})`, opacity: a, boxShadow: "0 0 60px rgba(60,220,120,.25)" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 160, height: 160 }} /></div>
+        <div style={{ marginTop: 44, font: "800 96px I", letterSpacing: -1, opacity: b, transform: `translateY(${(1 - b) * 24}px)` }}>InvisiTech</div>
+        <div style={{ marginTop: 18, font: "500 40px I", color: "#c9ced4", opacity: c }}>The tech you never see</div>
+        <div style={{ marginTop: 34, font: "700 36px I", color: "#3ee07a", opacity: c }}>@TheInvisiTech</div></div></AbsoluteFill></AbsoluteFill>}
+    {g < Z && <><div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>
+    <Subs g={g} words={words} /></>}
+  </AbsoluteFill>); };
+
+const Snd: React.FC<{ at: number[]; f: string; v: number; d?: number }> = ({ at, f, v, d = 15 }) => <>{at.map((s) => <Sequence key={s} from={Q0 + M(s)} durationInFrames={d}><Audio src={staticFile(`el/${f}.mp3`)} volume={v} /></Sequence>)}</>;
+export const RingFull: React.FC = () => (<AbsoluteFill style={{ background: "#000" }}><style>{FONT_CSS}</style>
+  <Sequence durationInFrames={Q0}><HookSleep cont /></Sequence>
+  <Sequence from={Q0}><Tail /></Sequence>
+  <Sequence from={Q0} durationInFrames={152}><Audio src={staticFile("hook/v_temp.wav")} /></Sequence>
+  <Sequence from={Q0 + 154} durationInFrames={128}><Audio src={staticFile("hook/v_ai.wav")} /></Sequence>
+  <Sequence from={Q0 + 282} durationInFrames={71}><Audio src={staticFile("vo7.mp3")} startFrom={A0 + 264} /></Sequence>
+  <Snd at={[42, 114, 244]} f="pop" v={0.6} /><Snd at={IN.map((t) => t + 6)} f="pop" v={0.45} /><Snd at={[204, 208, 212, 216, 220]} f="tick" v={0.35} d={6} />
+  <Snd at={[222]} f="confirm" v={0.45} d={30} /><Snd at={[294]} f="snap" v={0.7} d={30} /><Snd at={[Z]} f="logo" v={0.55} d={QL - Z} />
+  <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, RF_TOTAL - 25, RF_TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />
+</AbsoluteFill>);

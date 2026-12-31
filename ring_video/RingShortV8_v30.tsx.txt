@@ -1,0 +1,163 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, interpolate } from "remotion";
+import { RingShortV7 } from "./RingShortV7";
+import HB from "./hook_burst.json";
+import W7 from "./words7.json";
+import { Subs, Badge, SORA } from "./ui";
+
+/* V8: new 3.9 s hook (ring teardown on the finger, WHOOP-style) + V7 from 5.0 s ("The secret lies...") = 45.0 s */
+const FONTS = `@font-face{font-family:I;font-weight:600;src:url(${staticFile("Inter-SemiBold.otf")})}
+@font-face{font-family:I;font-weight:700;src:url(${staticFile("Inter-Bold.otf")})}
+@font-face{font-family:I;font-weight:800;src:url(${staticFile("Inter-ExtraBold.otf")})}
+${SORA}`;
+export const HK = 207, SKIP = 233, TOTAL = 1350, SEC0 = 125, B0 = 31, SN0 = 99; // hook 6.0 s; vo7 "The secret..." from its frame 151 starts at hook frame 114
+const CY = "#50dcff", WH = "#f0f4f8";
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const lin = (f: number, t: number[], v: number[]) => interpolate(f, t, v, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+type P = { e: number; TSensor: number[]; TBattery: number[]; TBoard: number[]; TShell: number[] };
+const hb = HB as P[];
+const SC = 1080 / 1080; // json is already in 1080x1920 space
+const at = (f: number): P => hb[Math.max(0, Math.min(hb.length - 1, Math.round(f)))];
+const BURST = 31, SNAP = 99;
+const WORDS: [string, number, number, boolean][] = [["Your", 0.00, 0.24, false], ["smart", 0.34, 0.70, false], ["ring", 0.76, 0.93, false], ["can", 0.97, 1.09, false], ["tell", 1.14, 1.29, false], ["you're", 1.33, 1.47, false], ["getting", 1.50, 1.71, false], ["sick…", 1.78, 2.24, true], ["before", 2.57, 2.88, false], ["you", 2.91, 3.01, false], ["even", 3.09, 3.29, false], ["feel", 3.35, 3.59, true], ["it.", 3.65, 4.09, false]];
+const SH = (151 - SEC0) / 30;
+(W7 as { w: string; s: number; e: number; hl: boolean }[]).filter((w) => w.s >= 5.0 && w.s < 7.8).forEach((w) => WORDS.push([w.w, w.s - SH, w.e - SH, w.hl]));
+const wf = (w: string) => Math.round(WORDS.find((x, i) => i >= 13 && x[0].replace(/[.,]/g, "") === w)![1] * 30);
+const T3 = wf("three"), T4 = wf("tiny"), T5 = wf("sensors"), XR0 = T4 + 3, DIVE = T5 + 4, IN0 = T5 + 12;
+
+export const FONT_CSS = FONTS;
+const HW = WORDS.map((w) => ({ w: w[0], s: w[1] * 30, e: w[2] * 30 }));
+const HookCaptions: React.FC = () => { const f = useCurrentFrame(), t = f / 30; if (f >= HK) return null;
+  return <Subs g={f} words={HW} />; };
+
+const Shock: React.FC<{ f: number; at0: number; x: number; y: number; big?: number }> = ({ f, at0, x, y, big = 1 }) => { const d = f - at0; if (d < 0 || d > 12) return null; const u = d / 12;
+  return (<svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+    <circle cx={x} cy={y} r={30 + 320 * big * (1 - (1 - u) ** 2)} fill="none" stroke="#bfefff" strokeWidth={8 * (1 - u) + 1} opacity={1 - u} />
+    <circle cx={x} cy={y} r={20 + 180 * big * (1 - (1 - u) ** 3)} fill="none" stroke="#fff" strokeWidth={3 * (1 - u)} opacity={0.8 * (1 - u)} />
+    {big >= 1 && Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2 + k * 0.37, r0 = 40 + 260 * u * (0.7 + (k % 3) * 0.2), r1 = r0 + 34 * (1 - u);
+      return <line key={k} x1={x + Math.cos(a) * r0} y1={y + Math.sin(a) * r0} x2={x + Math.cos(a) * r1} y2={y + Math.sin(a) * r1} stroke={k % 4 ? "#ffffff" : "#7dffb0"} strokeWidth={3} strokeLinecap="round" opacity={1 - u} />; })}
+  </svg>); };
+
+// badge joined to a part of the picture
+const LB: Record<string, [string, string, string, string]> = { "GREEN LIGHT": ["Green Light", "shines into the finger", "light", "#4dff9a"], "LIGHT SENSOR": ["Light Sensor", "catches what returns", "sensor", "#4dff9a"], "MOTION SENSOR": ["Motion Sensor", "feels every move", "motion", "#ffb547"] };
+export const Label: React.FC<{ f: number; p: number[]; dx: number; dy: number; text: string; t0: number; t1: number }> = ({ f, p, dx, dy, text, t0, t1 }) => {
+  const a = clamp01((f - t0) / 5) * (1 - clamp01((f - t1) / 4)), [t, s, ic, c] = LB[text], w = 430;
+  return <Badge g={f} x={Math.max(46, Math.min(990 - w, dx < 0 ? p[0] + dx - w : p[0] + dx))} y={Math.max(430, Math.min(1400, p[1] + dy - 61))} w={w} a={a} title={t} sub={s} icon={ic} color={c} p={p} />; };
+
+/* fillers: faint grid, dust, green bloom, burst streaks, live pulse line */
+const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const Grid: React.FC<{ f: number }> = ({ f }) => { const o = (f * 0.6) % 90;
+  return (<svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, mixBlendMode: "screen", opacity: 0.11 }}>
+    <defs><radialGradient id="gv" cx="50%" cy="45%" r="65%"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+      <mask id="gm"><rect width={1080} height={1920} fill="url(#gv)" /></mask></defs>
+    <g mask="url(#gm)" stroke="#9fb4c8" strokeWidth={1}>
+      {Array.from({ length: 14 }, (_, i) => <line key={"v" + i} x1={i * 90 - o + 45} y1={0} x2={i * 90 - o + 45} y2={1920} />)}
+      {Array.from({ length: 24 }, (_, i) => <line key={"h" + i} x1={0} y1={i * 90 + o * 0.5} x2={1080} y2={i * 90 + o * 0.5} />)}
+    </g></svg>); };
+const Dust: React.FC<{ f: number; boost: number }> = ({ f, boost }) => (<svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, mixBlendMode: "screen" }}>
+  {Array.from({ length: 70 }, (_, i) => { const x = (rnd(i) * 1080 + f * (0.4 + rnd(i + 9) * 1.2) * (1 + boost * 6)) % 1080, y = (rnd(i + 3) * 1920 - f * (0.6 + rnd(i + 5) * 1.5)) % 1920;
+    const r = 1 + rnd(i + 7) * 2.2, a = (0.12 + 0.3 * rnd(i + 11)) * (0.6 + 0.4 * Math.sin(f * 0.13 + i));
+    return <circle key={i} cx={x < 0 ? x + 1080 : x} cy={y < 0 ? y + 1920 : y} r={r} fill={i % 5 ? "#ffe2c4" : "#9dffc4"} opacity={a} />; })}
+</svg>);
+const Streaks: React.FC<{ f: number; at0: number; x: number; y: number }> = ({ f, at0, x, y }) => { const d = f - at0; if (d < 0 || d > 10) return null; const u = d / 10;
+  return (<svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0, mixBlendMode: "screen" }}>
+    {Array.from({ length: 26 }, (_, k) => { const a = rnd(k + 40) * Math.PI * 2, r0 = 60 + 500 * u * (0.5 + rnd(k + 60)), len = 120 * (1 - u) + 20;
+      return <line key={k} x1={x + Math.cos(a) * r0} y1={y + Math.sin(a) * r0} x2={x + Math.cos(a) * (r0 + len)} y2={y + Math.sin(a) * (r0 + len)} stroke={k % 3 ? "#ffffff" : "#7dffb0"} strokeWidth={2.5} strokeLinecap="round" opacity={0.8 * (1 - u)} />; })}
+  </svg>); };
+const Bloom: React.FC<{ x: number; y: number; a: number; r?: number }> = ({ x, y, a, r = 260 }) => a <= 0 ? null : (
+  <div style={{ position: "absolute", left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: "50%", mixBlendMode: "screen", opacity: a,
+    background: "radial-gradient(circle, rgba(70,255,140,.55) 0, rgba(70,255,140,.18) 35%, rgba(70,255,140,0) 70%)" }} />);
+const Pulse: React.FC<{ f: number }> = ({ f }) => { const a = clamp01((f - 6) / 10); const Y = 1720, X0 = 50, X1 = 1030, pts: string[] = [];
+  for (let x = X0 + 20; x <= X1 - 20; x += 6) { const ph = ((x + f * 14) % 260) / 260; const b = ph < 0.08 ? Math.sin(ph / 0.08 * Math.PI) * -62 : ph < 0.14 ? Math.sin((ph - 0.08) / 0.06 * Math.PI) * 26 : Math.sin(ph * 30) * 2; pts.push(`${X1 + X0 - x},${Y + b}`); }
+  const beat = ((f * 14) % 260) / 260, hp = 1 + 0.35 * Math.max(0, 1 - beat / 0.18), bpm = 72 + Math.round(2 * Math.sin(f * 0.05));
+  return (<div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: a }}>
+    <div style={{ position: "absolute", left: X0, top: Y - 135, width: X1 - X0, height: 215, borderRadius: 28, background: "linear-gradient(180deg, rgba(14,22,20,.78), rgba(6,10,9,.86))",
+      border: "1.5px solid rgba(120,255,180,.28)", boxShadow: "0 10px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06)", backdropFilter: "blur(10px)", overflow: "hidden" }}>
+      <svg width={X1 - X0} height={215} style={{ position: "absolute", left: 0, top: 0, opacity: 0.18 }}>
+        {Array.from({ length: 24 }, (_, i) => <line key={i} x1={i * 42} y1={0} x2={i * 42} y2={215} stroke="#6fffb0" strokeWidth={1} />)}
+        {Array.from({ length: 6 }, (_, i) => <line key={"h" + i} x1={0} y1={i * 42} x2={X1 - X0} y2={i * 42} stroke="#6fffb0" strokeWidth={1} />)}
+      </svg></div>
+    <svg width={1080} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+      <defs><linearGradient id="pf" x1="0" x2="1"><stop offset="0" stopColor="#4dff9a" stopOpacity="0" /><stop offset="0.12" stopColor="#4dff9a" stopOpacity="0.95" /><stop offset="0.88" stopColor="#4dff9a" stopOpacity="0.95" /><stop offset="1" stopColor="#4dff9a" stopOpacity="0" /></linearGradient></defs>
+      <polyline points={pts.join(" ")} fill="none" stroke="url(#pf)" strokeWidth={10} opacity={0.28} style={{ filter: "blur(6px)" }} />
+      <polyline points={pts.join(" ")} fill="none" stroke="url(#pf)" strokeWidth={3.5} />
+      <g transform={`translate(${X0 + 46}, ${Y - 95}) scale(${hp})`} style={{ filter: "drop-shadow(0 0 8px rgba(255,80,100,.9))" }}>
+        <path d="M0 9 C-3 2 -14 0 -14 -8 C-14 -14 -6 -17 0 -10 C6 -17 14 -14 14 -8 C14 0 3 2 0 9 Z" fill="#ff5a6e" /></g>
+      <text x={X0 + 74} y={Y - 86} fill="#cfffe2" style={{ font: "700 25px I", letterSpacing: 4 }}>HEART SIGNAL</text>
+      <rect x={X0 + 345} y={Y - 113} width={92} height={36} rx={18} fill="rgba(77,255,154,.12)" stroke="rgba(77,255,154,.55)" strokeWidth={1.5} />
+      <circle cx={X0 + 366} cy={Y - 95} r={6} fill="#4dff9a" opacity={0.5 + 0.5 * Math.sin(f * 0.35)} />
+      <text x={X0 + 380} y={Y - 88} fill="#4dff9a" style={{ font: "700 19px I", letterSpacing: 2 }}>LIVE</text>
+      <text x={X1 - 30} y={Y - 80} textAnchor="end" fill="#ffffff" style={{ font: "800 46px I" }}>{bpm}<tspan dx={8} fill="#9dffc4" style={{ font: "700 22px I", letterSpacing: 2 }}>BPM</tspan></text>
+    </svg></div>); };
+// slow "reading" blink of the green sensor light, about one per second
+const blink = (f: number) => { const c = 0.5 - 0.5 * Math.cos((f / 28) * Math.PI * 2); return c * c * (3 - 2 * c); };
+export const Hook: React.FC = () => { const f = useCurrentFrame(); if (f >= HK) return null;
+  const burst = f < 114; const bfi = f < 31 ? Math.round(f * 21 / 31) : f - 10; const fr = Math.min(104, bfi + 1); const P = at(fr - 1);
+  const sh = f >= BURST && f < BURST + 8 ? 16 * (1 - (f - BURST) / 8) : f >= SNAP && f < SNAP + 5 ? 9 * (1 - (f - SNAP) / 5) : 0;
+  const shx = sh * Math.sin(f * 13.1), shy = sh * Math.cos(f * 17.3);
+  const fl = (a0: number, k: number) => { const d = f - a0; return d >= 0 && d < 4 ? k * (1 - d / 4) ** 2 : 0; };
+  const angs: [string, number, number][] = [["ang4", 104, HK]];
+  const zoom = burst ? lin(f, [0, 31, 39, 99, 114], [1.0, 1.06, 1.1, 1.14, 1.2]) : 1;
+  return (<AbsoluteFill style={{ background: "#000", fontFamily: "I" }}>
+    <style>{FONTS}</style>
+    <AbsoluteFill style={{ transform: `translate(${shx}px, ${shy}px) scale(${zoom})`, transformOrigin: `${hb[19].TSensor[0]}px ${hb[19].TSensor[1]}px` }}>
+      {burst && <Img src={staticFile(`hook/${fr < 22 || fr >= 95 ? "burstk" : "burst"}/f_${String(fr).padStart(4, "0")}.png`)} style={{ width: 1080, height: 1920 }} />}
+      <Dust f={f} boost={f >= BURST && f < BURST + 10 ? 1 - (f - BURST) / 10 : 0} />
+      {burst && (f < BURST || f > 107) && <Bloom x={P.TSensor[0]} y={P.TSensor[1]} a={0.1 + 0.85 * blink(f)} r={f < BURST ? 45 + 25 * clamp01((f - 8) / 12) : 70} />}
+      {burst && f >= BURST && f <= 107 && <Bloom x={P.TSensor[0]} y={P.TSensor[1]} a={0.1 + 0.7 * blink(f)} r={60} />}
+      {burst && <>
+        <Shock f={f} at0={BURST} x={hb[19].TSensor[0]} y={hb[19].TSensor[1]} big={0.65} />
+        <Shock f={f} at0={SNAP + 7} x={hb[98].TSensor[0]} y={hb[98].TSensor[1]} big={0.55} />
+      </>}
+    </AbsoluteFill>
+    {burst && [["Titanium Body", "the strong outer cover", "ring", "#c9d3de", P.TShell, 462, 40], ["Tiny Computer", "the brain of the ring", "chip", "#5aa9ff", P.TBoard, 604, 43], ["Curved Battery", "powers it for days", "battery", "#ffb547", P.TBattery, 746, 46], ["Health Sensors", "they read your body", "sensor", "#4dff9a", P.TSensor, 888, 49]].map(([t, s, ic, c, p, y, t0]) => { const q = p as number[], o = hb[19].TSensor;
+      return <Badge key={t as string} g={f} x={46} y={y as number} title={t as string} sub={s as string} icon={ic as string} color={c as string} a={clamp01((f - (t0 as number)) / 5) * (1 - clamp01((f - 94) / 4))} p={[o[0] + (q[0] - o[0]) * zoom, o[1] + (q[1] - o[1]) * zoom]} />; })}
+    {/* magnifier inset on the sensor band, like the WHOOP board inset */}
+    {burst && (() => { const a = clamp01((f - 54) / 5) * (1 - clamp01((f - 92) / 4)); if (a <= 0) return null; const k = 2.0, cw = 380, chh = 300, cx = 640, cy = 1250;
+      return (<div style={{ position: "absolute", left: cx, top: cy, width: cw, height: chh, borderRadius: 22, overflow: "hidden", border: "2px solid rgba(255,255,255,.75)", boxShadow: "0 0 40px rgba(80,255,150,.25)", opacity: a, transform: `scale(${0.8 + 0.2 * a})`, background: "#000" }}>
+        <Img src={staticFile(`hook/burst/f_${String(fr).padStart(4, "0")}.png`)} style={{ position: "absolute", width: 1080 * k, height: 1920 * k, left: cw / 2 - (P.TSensor[0] - 45) * k, top: chh / 2 - (P.TSensor[1] - 85) * k }} />
+        <div style={{ position: "absolute", left: 16, bottom: 12, font: "600 25px S", color: "#eafff2", textShadow: "0 2px 8px #000" }}>Green light sensors</div></div>); })()}
+    {!burst && f < IN0 && (() => { // "The secret lies in three tiny sensors": push in on the ring, everything else blurs away
+      const RX = 540, RY = 900, u = clamp01((f - 114) / 55), zz = 1 + 1.0 * (1 - (1 - u) ** 3), w = clamp01((f - 114) / 4);
+      const bl = 4 + 14 * u, hole = 300 - 90 * u, xr = clamp01((f - XR0) / 6);
+      const layer = (src: string, op: number) => (<AbsoluteFill style={{ opacity: op }}>
+        <Img src={staticFile(src)} style={{ position: "absolute", width: 1080, height: 1920, filter: `blur(${bl}px) brightness(${1 - 0.45 * u})` }} />
+        <Img src={staticFile(src)} style={{ position: "absolute", width: 1080, height: 1920, WebkitMaskImage: `radial-gradient(circle at ${RX}px ${RY}px, #000 ${hole * 0.55}px, transparent ${hole}px)`, maskImage: `radial-gradient(circle at ${RX}px ${RY}px, #000 ${hole * 0.55}px, transparent ${hole}px)` }} />
+      </AbsoluteFill>);
+      const dots = [[-62, -21, T3], [0, -25, T4], [62, -15, T5]]; const dv = clamp01((f - DIVE) / (IN0 - DIVE)), dive = Math.exp(3.7 * dv * dv);
+      return (<AbsoluteFill style={{ transform: `scale(${zz * dive})`, transformOrigin: `${RX}px ${RY - 7}px`, filter: w < 1 ? `blur(${(1 - w) * 8}px)` : undefined }}>
+        {layer("hook/ang4.png", 1)}
+        {layer("hook/ang4_xray.png", xr)}
+        <Bloom x={RX} y={RY + 20} a={(0.15 + 0.45 * blink(f)) * (1 + 0.5 * xr)} r={80} />
+        {dots.map(([dx, dy, t0], k) => { const a = clamp01((f - t0) / 3); if (a <= 0) return null; const pop = 1 + 0.8 * (1 - clamp01((f - t0) / 6));
+          return <div key={k} style={{ position: "absolute", left: RX + dx - 9, top: RY + dy + 18, width: 18, height: 18, borderRadius: 4, background: "#8dffb8", opacity: a, transform: `scale(${pop / zz * 1.6})`,
+            boxShadow: "0 0 14px 4px rgba(80,255,150,.9), 0 0 40px 10px rgba(80,255,150,.45)" }} />; })}
+      </AbsoluteFill>); })()}
+    {!burst && f >= T3 && f < DIVE && <Badge x={325} y={1290} a={clamp01((f - T3) / 4)} title={f < T4 ? "1 sensor" : f < T5 ? "2 sensors" : "3 sensors"} sub="hidden inside the ring" icon="sensor" color="#4dff9a" />}
+    {f >= IN0 && (() => { const g = f - IN0, z = 1.12 - 0.12 * clamp01(g / 8); // through the sensor: inside the blood vessel
+      return (<AbsoluteFill style={{ background: "#000" }}>
+        <Img src={staticFile(`hook/vqB/${String(Math.min(39, Math.round(g * 1.3))).padStart(3, "0")}.jpg`)} style={{ width: 1080, height: 1920, transform: `scale(${z})` }} />
+        <Badge x={325} y={1400} a={clamp01((g - 4) / 5)} title="Green Light" sub="going into your blood" icon="light" color="#4dff9a" />
+      </AbsoluteFill>); })()}
+    {f >= DIVE + 3 && <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 46%, #d6ffe4, #4dff9a 45%, #0c8a44)", opacity: f < IN0 ? clamp01((f - DIVE - 3) / (IN0 - DIVE - 4)) : 1 - clamp01((f - IN0 + 1) / 6) }} />}
+    <AbsoluteFill style={{ background: "#fff", opacity: fl(BURST, 0.18) + fl(SNAP + 7, 0.1) + fl(114, 0.1), pointerEvents: "none" }} />
+    <div style={{ position: "absolute", left: 1006, top: 828, width: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: 0.85 }}>
+      <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#1c1f2b", border: "2px solid rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Img src={staticFile("logo_invisitech.png")} style={{ width: 40, height: 40 }} /></div>
+      <div style={{ marginTop: 16, writingMode: "vertical-rl", font: "600 21px I", letterSpacing: 0.5, color: "rgba(220,226,232,.75)", textShadow: "0 1px 4px rgba(0,0,0,.8)" }}>@TheInvisiTech</div></div>
+    {f < IN0 && <div style={{ opacity: 1 - clamp01((f - DIVE) / 5) }}><Pulse f={f} /></div>}
+    <HookCaptions />
+  </AbsoluteFill>); };
+
+export const RingShortV8: React.FC = () => { const f = useCurrentFrame();
+  return (<AbsoluteFill style={{ background: "#000" }}>
+    <Sequence from={HK}><Sequence from={-SKIP}><RingShortV7 noMusic /></Sequence></Sequence>
+    <Hook />
+    <AbsoluteFill style={{ background: "#000", opacity: clamp01((f - (TOTAL - 12)) / 12), pointerEvents: "none" }} />
+    <Audio src={staticFile("hook/hook_vo.mp3")} />
+    <Sequence from={SEC0} durationInFrames={HK - SEC0}><Audio src={staticFile("vo7.mp3")} startFrom={151} /></Sequence>
+    <Sequence from={BURST - 1} durationInFrames={40}><Audio src={staticFile("el/hook_hit.mp3")} volume={0.8} /></Sequence>
+    <Sequence from={SNAP + 6} durationInFrames={30}><Audio src={staticFile("el/snap.mp3")} volume={0.7} /></Sequence>
+    {[40, 43, 46, 49].map((s) => <Sequence key={s} from={s} durationInFrames={15}><Audio src={staticFile("el/tick.mp3")} volume={0.35} /></Sequence>)}
+    <Audio src={staticFile("el/music.mp3")} volume={(g) => 0.38 * interpolate(g, [0, 10, TOTAL - 40, TOTAL], [0.6, 1, 1, 0], { extrapolateRight: "clamp" })} />
+  </AbsoluteFill>); };
